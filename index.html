@@ -2,7 +2,7 @@
 <html lang="zh">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>卡牌对决 · TCG Web</title>
 <style>
   :root {
@@ -115,9 +115,40 @@
   .curve .b span { position: absolute; bottom: -18px; left: 0; right: 0; text-align: center; color: var(--dim); font-size: 11px; }
   .curve-wrap { padding-bottom: 20px; }
   input.code { background: #221e18; border: 1px solid var(--line); color: var(--ink); border-radius: 6px; padding: 10px 14px; font-size: 15px; width: 260px; }
+
+  /* ── 背景衬底：竖屏居中清晰，横屏两侧用同图模糊补边 ── */
+  .bg-blur, .bg-core { position: fixed; inset: 0; z-index: -2; pointer-events: none;
+    background-image: url("/bg.webp"); background-repeat: no-repeat; background-position: center; }
+  .bg-blur { background-size: cover; filter: blur(22px) brightness(.55) saturate(1.1);
+    transform: scale(1.08); /* 放大吃掉模糊边缘的发虚白边 */ }
+  /* 中间清晰竖条：宽度随视口，最高约一屏，cover 保证竖构图铺满；与模糊底叠出"画中"景深 */
+  .bg-core { z-index: -1; background-size: cover; filter: brightness(.42) blur(.5px);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+            mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
+
+  /* 手机/窄屏：整张图缩一档，触摸目标与字号保持可读 */
+  @media (max-width: 720px) {
+    #view-home { padding: 18px 12px; }
+    #view-home h1 { font-size: 24px; }
+    .home-grid { grid-template-columns: 1fr; }
+    .zone { min-height: 96px; padding: 6px 8px; gap: 6px; }
+    .hero { width: 74px; }
+    .minion { width: 64px; height: 82px; padding: 34px 4px 4px; }
+    .card { width: 82px; height: 108px; }
+    .hand { gap: 5px; padding: 6px; min-height: 116px; }
+    .bar { flex-wrap: wrap; gap: 8px; padding: 6px 8px; }
+    .bar button { padding: 7px 12px; font-size: 13px; }
+    #log { max-height: 74px; font-size: 11px; }
+    .bg-blur { filter: blur(14px) brightness(.5) saturate(1.1); }
+  }
+  /* 安全区（刘海/Home 条） */
+  #view-battle { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 </style>
 </head>
 <body>
+
+<div class="bg-blur"></div>
+<div class="bg-core"></div>
 
 <!-- ═══ 大厅 ═══ -->
 <div id="view-home">
