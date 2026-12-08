@@ -15,6 +15,13 @@ import {
 } from './fx';
 import { cardArtSVG, minionArtSVG } from './art';
 import {
+  type NetUser, type MatchSession, type MatchResult, type LBRow,
+  whoami, login as netLogin, register as netRegister, logout as netLogout,
+  reportResult, fetchLeaderboard, startMatchmaking,
+  roomGet, roomPutState, roomSendAction, roomResult, roomLeave,
+  serializeState, hydrateState, swapMirror, wireEnd, wirePlay, wireAttack, wireHeroPower, applyWire,
+} from './net';
+import {
   type SaveData, loadSave, saveSave, grantNewbieGift,
   openPack, canOpenPack, craft, disenchant, checkDeck, resolveDeckCards,
   redeemCinemaCode, recordMatch, CINEMA_GRANTS,
@@ -37,6 +44,17 @@ let prevSnap: ReturnType<typeof snapshot> | null = null;
 let aiTimer = 0;
 let aiGuard = 0;
 
+// ── 联机态（与平行宇宙电影院账号打通）──
+let netUser: NetUser | null = null;
+let mm: MatchSession | null = null; // 匹配中会话
+let online: { rid: string; role: 'host' | 'guest'; lastSeq: number; oppSeen: boolean; deckApplied: boolean } | null = null;
+let tickTimer = 0;
+let localVersion = 0; // 房主状态版本号（guest 按版本变化重绘）
+let remoteVersion = -1;
+let netSeed = 0;
+let netPlayerDeck: import('./types').CardDef[] = [];
+let hostActed = false; // 房主已本地行动 → 不再接受 guest 卡组重建
+
 // ────────────────────────── 视图路由 ──────────────────────────
 function show(view: 'home' | 'battle') {
   $('view-home').style.display = view === 'home' ? '' : 'none';
@@ -45,6 +63,7 @@ function show(view: 'home' | 'battle') {
 }
 
 function renderHome() {
+  renderAcctBar();
   const owned = Object.keys(save.collection).length;
   $('homeStats').innerHTML = `
     <div class="stat"><div class="v">${save.wins}胜 ${save.losses}负</div><div class="k">战绩</div></div>
@@ -125,8 +144,8 @@ function startMatch() {
   setTimeout(() => venueIntro(currentVenue!.name, currentVenue!.desc), 350);
 }
 
-function endMatch(won: boolean | null) {
-  // 逃跑(won=null)不计场
+function endMatch(won: boolean | null, serverSettled = false) {
+  // 逃跑(won=null)不计场；serverSettled=联机已由房间结算给双方记账，不再客户端重复上报
   if (won !== null) {
     const before = save.gold;
     save = recordMatch(save, won);
@@ -135,6 +154,7 @@ function endMatch(won: boolean | null) {
       : '输了不扣钱，攒金币靠赢';
   } else $('overR').textContent = '逃跑不计胜负、不发奖励';
   save = saveSave(save);
+  if (!serverSettled && isLoggedIn() && won !== null) reportResult(won, myName()); // 全服战绩（模拟/单机局）
 }
 
 function render() {
@@ -150,18 +170,18 @@ function render() {
 
 function renderZones() {
   const eHero = $('enemyHero');
-  eHero.querySelector('.name')!.textContent = currentOpp.name;
+  eHero.querySelector('.name')!.textContent = currentOpp.name + (online && !online.oppSeen ? "（等待中）" : "");
   eHero.querySelector('.hp')!.textContent = String(st.enemy.health);
   eHero.querySelector('.deck')!.textContent = `牌库 ${st.enemy.deck.length}`;
   eHero.classList.toggle('targetable', pendingAttack >= 0 && isPlayerTurn());
-  eHero.onclick = () => { if (pendingAttack >= 0) { attack(st, 'player', pendingAttack, 'hero'); pendingAttack = -1; render(); } };
+  eHero.onclick = () => { if (pendingAttack >= 0) doAttack('hero'); };
 
   $('enemySlots').innerHTML = '';
   st.enemy.board.forEach((m, i) => {
     const el = minionEl(m, true);
     if (pendingAttack >= 0 && isPlayerTurn()) {
       el.classList.add('targetable');
-      el.onclick = () => { attack(st, 'player', pendingAttack, i); pendingAttack = -1; render(); };
+      el.onclick = () => doAttack(i);
     }
     $('enemySlots').appendChild(el);
   });
@@ -254,7 +274,18 @@ function checkOver() {
   const key = st.phase as 'won';
   const [t, d] = map[key] ?? ['结束', ''];
   $('overT').textContent = t; $('overD').textContent = d;
-  if (!matchSettled) { matchSettled = true; endMatch(st.phase === 'won'); }
+  if (!matchSettled) {
+    matchSettled = true;
+    const wasOnline = !!online;
+    if (wasOnline) {
+      // 联机：房间级结算（服务端给双方记账，重复调用幂等）
+      const meWin = st.phase === "won";
+      const winner: "host" | "guest" = online!.role === "host" ? (meWin ? "host" : "guest") : (meWin ? "guest" : "host");
+      endOnline(winner);
+      $('againBtn').textContent = '再来一局·单机';
+    }
+    endMatch(st.phase === 'won', wasOnline);
+  }
 }
 
 function isPlayerTurn() { return st.activeSide === 'player' && st.phase === 'playing'; }
@@ -301,6 +332,222 @@ function aiTurn() {
     }
   };
   aiTimer = window.setTimeout(step, 500);
+}
+
+// ────────────────────────── 联机：账号 / 匹配 / 真人对局 / 排行榜 ──────────────────────────
+const myName = () => (netUser && (netUser.name || netUser.email.split("@")[0])) || "";
+const isLoggedIn = () => !!netUser;
+/** 结算上报：本地/模拟对战由客户端上报；登录了才报 */
+function reportIfLoggedIn(won: boolean | null) {
+  if (won !== null && isLoggedIn()) reportResult(won, myName());
+}
+
+// ── 账号条 ──
+function renderAcctBar() {
+  const bar = $("acctBar");
+  if (!bar) return;
+  if (netUser) {
+    bar.innerHTML = `<span class="who">☰ ${myName()}</span><span>· 平行宇宙电影院账号已登录</span>
+      <button id="acctLogout">退出</button>`;
+    $("acctLogout").onclick = () => { netLogout(); netUser = null; renderHome(); toast("已退出账号中心"); };
+  } else {
+    bar.innerHTML = `<span>未登录 · 登录电影院账号即可与真人匹配</span><button id="acctLogin">登录 / 注册</button>`;
+    $("acctLogin").onclick = openLogin;
+  }
+}
+function openLogin() {
+  openPanel("登录 · 平行宇宙电影院账号", "与电影院通用同账号", () => {
+    $("panelBody").innerHTML = `
+      <div style="color:var(--dim);font-size:13px;line-height:1.9;margin-bottom:16px">
+        卡牌对决与<b style="color:var(--cyan)">平行宇宙电影院</b>共用一个账号中心：电影院的邮箱密码直接登这边，反之亦然。<br>
+        登录后解锁：<b style="color:var(--gold)">匹配真人对战</b>、<b style="color:var(--gold)">全服战绩排行榜</b>（模拟局也计入）。
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;max-width:360px">
+        <input class="code" id="loginEmail" placeholder="邮箱" />
+        <input class="code" id="loginPass" placeholder="密码（至少 6 位）" type="password" />
+        <div style="display:flex;gap:10px"><button id="loginGo" style="flex:1">登录</button><button id="regGo" style="flex:1">注册新账号</button></div>
+        <div id="loginMsg" style="color:var(--dim);font-size:12px;min-height:18px"></div>
+      </div>`;
+    const go = async (reg: boolean) => {
+      const email = ($("loginEmail") as HTMLInputElement).value.trim();
+      const password = ($("loginPass") as HTMLInputElement).value;
+      if (!email || password.length < 6) { $("loginMsg").textContent = "邮箱和密码都要填对（密码 ≥6 位）"; return; }
+      $("loginMsg").textContent = "连接账号中心…";
+      try {
+        netUser = reg ? await netRegister(email, password) : await netLogin(email, password);
+        closePanel();
+        renderHome();
+        toast(`${reg ? "注册成功，欢迎" : "欢迎回来"}，${myName()}`);
+      } catch (e: any) { $("loginMsg").textContent = e.message; }
+    };
+    $("loginGo").onclick = () => go(false);
+    $("regGo").onclick = () => go(true);
+    $("loginPass").onkeydown = (e) => { if (e.key === "Enter") go(false); };
+  });
+}
+
+// ── 启动时校验 token 有效性（服务器说了算，离线则先留着本地身份）──
+async function refreshWhoami() {
+  const u = await whoami();
+  if (u) { netUser = u; renderHome(); }
+  else if (netUser) { netUser = null; renderHome(); } // token 失效（如服务器库重置）
+}
+
+// ── 匹配（真人优先；5 秒无真人 → 模拟对手代打）──
+function onMatchBtn() {
+  if (!isLoggedIn()) { openLogin(); toast("先登录电影院账号再匹配真人"); return; }
+  if (mm) { mm.cancel(); mm = null; toast("已取消匹配"); return; }
+  unlockAudio();
+  currentVenue = pickVenue();
+  $("battleBtn").textContent = "匹配中…";
+  const deck = save.deck.slice(0, DECK_SIZE);
+  toast("正在寻找真人对手…");
+  mm = startMatchmaking(
+    myName(), deck,
+    (m) => { mm = null; $("battleBtn").textContent = "开始对战"; startOnlineMatch(m); },
+    () => { mm = null; $("battleBtn").textContent = "开始对战"; toast("5 秒没等到真人——模拟对手代打"); startMatch(); },
+    () => { $("battleBtn").textContent = "匹配中…"; },
+  );
+}
+function startOnlineMatch(m: MatchResult) {
+  netPlayerDeck = resolveDeckCards(save.deck);
+  netSeed = m.seed >>> 0;
+  hostActed = false;
+  const oppName = m.you_are === "host" ? (m.guest_name || "挑战者") : (m.host_name || "房主");
+  currentVenue = pickVenue();
+  online = { rid: m.room_id, role: m.you_are, lastSeq: 0, oppSeen: false, deckApplied: false };
+  localVersion = 0; remoteVersion = -1;
+  currentOpp = { name: oppName, desc: "真人玩家", deck: [] };
+  pendingAttack = -1;
+  resetFxCache();
+  prevSnap = null;
+  st = hydrateState({ turn: 0, activeSide: "player", phase: "playing", environment: currentVenue.id, player: emptySide("player"), enemy: emptySide("enemy"), log: [] });
+  show("battle");
+  render();
+  prevSnap = snapshot(st);
+  setTimeout(() => venueIntro(currentVenue!.name, currentVenue!.desc), 350);
+  if (m.you_are === "host") {
+    beginHostLoop();
+    toast(m.guest_name ? `匹配成功：${m.guest_name} 已就位，等他的卡组进场` : "已建房，等待挑战者…");
+  } else {
+    beginGuestLoop();
+    toast(`匹配成功：${m.host_name || "房主"} 开局`);
+  }
+}
+/** 房主收到挑战者卡组后正式开局（挑战者的 80 张 = 敌方卡组） */
+function initHostBattle(guestDeckIds: string[]) {
+  if (!online || online.deckApplied) return;
+  online.deckApplied = true;
+  const enemyDeck = guestDeckIds.length ? deckFromIds(guestDeckIds) : netPlayerDeck;
+  st = newBattle({ seed: netSeed, playerDeck: netPlayerDeck, enemyDeck, environment: currentVenue?.id ?? null, fieldCards: currentVenue ? venueCards(currentVenue) : [] });
+  startBattle(st);
+  render();
+  prevSnap = snapshot(st);
+  pushHostState();
+}
+
+// ── 对局循环（800ms 心跳）──
+function beginHostLoop() {
+  clearInterval(tickTimer);
+  tickTimer = window.setInterval(hostTick, 800);
+}
+async function hostTick() {
+  if (!online || online.role !== "host") return;
+  try {
+    const t = await roomGet(online.rid, online.lastSeq);
+    if (!online.deckApplied && t.guest_deck?.length) initHostBattle(t.guest_deck);
+    for (const a of t.actions) {
+      online.lastSeq = Math.max(online.lastSeq, a.seq);
+      if (!online.oppSeen) { online.oppSeen = true; }
+      if (applyWire(st, "enemy", a.action)) { hostActed = true; pushHostState(); }
+    }
+    if (online.deckApplied && st.phase !== "playing") clearInterval(tickTimer);
+    if (online && st.phase === "playing" && t.phase === "finished") {
+      st.phase = t.winner === "host" ? "won" : "lost"; // 房主视角：winner=host 即我赢
+    }
+    render(); // 心跳顺带刷新对手在线/离线显示
+    if (online && st.phase !== "playing") clearInterval(tickTimer);
+  } catch { /* 抖一下，下轮重试 */ }
+}
+function pushHostState() {
+  if (!online || online.role !== "host") return;
+  localVersion++;
+  roomPutState(online.rid, { ...serializeState(st), _v: localVersion }).catch(() => null);
+}
+function beginGuestLoop() {
+  clearInterval(tickTimer);
+  tickTimer = window.setInterval(guestTick, 800);
+}
+async function guestTick() {
+  if (!online || online.role !== "guest" || !isLoggedIn()) return;
+  try {
+    const t = await roomGet(online.rid, online.lastSeq);
+    for (const a of t.actions) online.lastSeq = Math.max(online.lastSeq, a.seq);
+    if (!online.oppSeen && t.online.host) { online.oppSeen = true; toast(`${t.host_name} 已就位`); }
+    if (t.state) {
+      const mirror = swapMirror(hydrateState(t.state));
+      if ((t.state._v ?? 0) !== remoteVersion) {
+        remoteVersion = t.state._v ?? 0;
+        st = mirror;
+        render();
+      }
+    }
+    // 房主逃跑/认输：服务端 finished 但我的镜像还是 playing → 合成胜负并重绘出结算
+    if (st.phase === "playing" && t.phase === "finished") {
+      st.phase = t.winner === "host" ? "lost" : "won"; // 我是 guest：winner=host 即我输
+      render();
+    }
+    if (t.phase === "finished" && st.phase !== "playing") clearInterval(tickTimer);
+  } catch { /* ignore */ }
+}
+const emptySide = (side: "player" | "enemy"): any => ({ side, health: 20, maxHealth: 20, mana: 0, manaCrystals: 0, hand: [], deck: [], board: [], traps: [], fatigue: 0, heroPowerCooldown: 0, heroPowerUsedThisTurn: false });
+
+/** 攻击统一入口：单机本地执行；联机走线协议（乐观渲染） */
+function doAttack(to: number | "hero") {
+  const from = pendingAttack;
+  pendingAttack = -1;
+  if (online) { onlineSend(wireAttack(from, to), () => attack(st, "player", from, to)); return; }
+  attack(st, "player", from, to);
+  render();
+}
+
+// ── 联机玩家操作：发送 → 立即本地执行（乐观渲染）；房主执行后立即推镜像 ──
+function onlineSend(a: Parameters<typeof applyWire>[2], apply: () => void): boolean {
+  if (!online) return false;
+  roomSendAction(online.rid, a).catch(() => toast("动作发送失败，请检查网络"));
+  apply();
+  if (online.role === "host") pushHostState();
+  render();
+  return true;
+}
+
+/** 联机收尾。surrenderWinner: 逃跑/认输时指定胜方角色；对局自然结束传 null（用 st.phase 推） */
+function endOnline(surrenderWinner: "host" | "guest" | null) {
+  if (!online) return;
+  clearInterval(tickTimer); tickTimer = 0;
+  const meWin = surrenderWinner ? (surrenderWinner === online.role) : st.phase === "won";
+  const winner: "host" | "guest" = surrenderWinner ?? (online.role === "host" ? (meWin ? "host" : "guest") : (meWin ? "guest" : "host"));
+  if (surrenderWinner) roomResult(online.rid, winner).catch(() => null); // 逃跑/认输也记账
+  roomLeave(online.rid).catch(() => null);
+  online = null;
+}
+
+// ── 排行榜 ──
+function openLeaderboard() {
+  openPanel("全服排行榜", "与平行宇宙电影院同账号体系 · 真人/模拟战绩均计入", async () => {
+    const body = $("panelBody");
+    body.innerHTML = `<div style="color:var(--dim);font-size:13px;padding:8px 2px">读取排行榜…</div>`;
+    let lb = null;
+    try { lb = await fetchLeaderboard(); } catch (e: any) { body.innerHTML = `<div style="color:var(--dim);font-size:13px">账号中心不可达：${e.message}</div>`; return; }
+    if (!lb) { body.innerHTML = `<div style="color:var(--dim);font-size:13px">排行榜为空</div>`; return; }
+    const row = (r: LBRow, i: number, me = false) => `
+      <div class="lb-row${me ? " me" : ""}"><span class="rk">#${r.rank}</span><span class="nm">${r.name}</span>
+      <span class="wl">${r.wins}胜 ${r.losses}负</span><span class="stk">${r.streak >= 2 ? `🔥${r.streak}连胜` : r.best_streak ? `最佳${r.best_streak}连胜` : ""}</span></div>`;
+    body.innerHTML = `
+      <div style="color:var(--dim);font-size:13px;margin-bottom:10px">按胜场排名 · 共 ${lb.top.length} 人上榜（登录打一场就能上榜）</div>
+      ${lb.top.map((r, i) => row(r, i, !!lb.me && r.name === lb.me.name)).join("") || '<div style="color:var(--dim)">虚位以待</div>'}
+      ${lb.me && !lb.top.some((r) => r.name === lb.me!.name) ? `<div style="margin-top:8px">${row(lb.me, 0, true)}</div>` : ""}`;
+  });
 }
 
 // ────────────────────────── 弹层框架 ──────────────────────────
@@ -511,23 +758,41 @@ $('deckBtn').onclick = openDeckBuilder;
 $('collBtn').onclick = openCollection;
 $('packBtn').onclick = openPacks;
 $('cinemaBtn').onclick = openCinema;
+$('matchBtn').onclick = onMatchBtn;
+$('rankBtn').onclick = openLeaderboard;
 
 $('endBtn').onclick = () => {
   if (!isPlayerTurn()) return;
   pendingAttack = -1;
+  if (online) { onlineSend(wireEnd(), () => endTurn(st)); return; }
   endTurn(st);
   render();
   if (st.phase === 'playing' && !isPlayerTurn()) setTimeout(aiTurn, 450);
 };
 $('hpBtn').onclick = () => {
+  if (online) {
+    if (st.player.heroPowerUsedThisTurn) { toast('英雄技能本回合已用过'); return; }
+    if (st.player.mana < 2) { toast('英雄技能需要 2 费'); return; }
+    onlineSend(wireHeroPower(), () => useHeroPower(st, 'player'));
+    return;
+  }
   if (useHeroPower(st, 'player')) { render(); return; }
   if (!isPlayerTurn()) toast('现在不是你的回合');
   else if (st.player.heroPowerUsedThisTurn) toast('英雄技能本回合已用过');
   else if (st.player.mana < 2) toast('英雄技能需要 2 费');
 };
-$('fleeBtn').onclick = () => { clearTimeout(aiTimer); endMatch(null); show('home'); };
+$('fleeBtn').onclick = () => {
+  clearTimeout(aiTimer);
+  if (online) { endOnline(online.role === "host" ? "guest" : "host"); } // 逃跑 = 认输
+  endMatch(null);
+  show('home');
+};
 $('againBtn').onclick = () => { $('over').style.display = 'none'; startMatch(); };
-$('homeBtn').onclick = () => { $('over').style.display = 'none'; show('home'); };
+$('homeBtn').onclick = () => {
+  $('over').style.display = 'none';
+  if (online) { endOnline(online.role === "host" ? "guest" : "host"); } // 提前离开 = 认输
+  show('home');
+};
 // 首次任意点击解锁音频（浏览器自动播放策略）
 document.addEventListener('pointerdown', unlockAudio, { once: true });
 
@@ -539,6 +804,10 @@ $('hand').addEventListener('click', (e) => {
   if (idx < 0) return;
   if (!isPlayerTurn()) { toast('现在不是你的回合'); return; }
   if (!canPlayCard(st, 'player', idx)) { toast(playFailReason(idx)); return; }
+  if (online) {
+    onlineSend(wirePlay(idx), () => playCard(st, 'player', idx));
+    return;
+  }
   playCard(st, 'player', idx);
   render();
   if (st.phase === 'playing' && !isPlayerTurn()) setTimeout(aiTurn, 450);
@@ -546,6 +815,7 @@ $('hand').addEventListener('click', (e) => {
 
 // ── 启动 ──
 save = grantNewbieGift(save); // 首次进入即发礼盒
+refreshWhoami();
 if (!save.welcomeShown && save.welcomeCards.length) {
   save.welcomeShown = true;
   saveSave(save);
