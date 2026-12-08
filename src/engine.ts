@@ -1,0 +1,145 @@
+import type { CardDef, EnvironmentDef, PlayerState, BattleState, Minion, Side } from './types';
+import { CONST } from './types';
+import cardsJson from './data_cards.json';
+import envsJson from './data_environments.json';
+
+export const ALL_CARDS = cardsJson as unknown as CardDef[];
+export const ENVS = envsJson as unknown as EnvironmentDef[];
+export const CARD_BY_ID = new Map(ALL_CARDS.map(c => [c.id, c]));
+
+export function envById(id: string | null): EnvironmentDef | null {
+  return id ? ENVS.find(e => e.id === id) ?? null : null;
+}
+
+/** mulberry32 —— 可播种 PRNG，保证模拟可复现 */
+export function makeRng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function shuffle<T>(arr: T[], rng: () => number): T[] {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+let uidCounter = 1;
+export function resetUids() { uidCounter = 1; }
+export function nextUid() { return uidCounter++; }
+
+/** 起手卡组：优先本职业 starter 池，否则从可收集池抽（对齐 Unity 版 starter 逻辑） */
+export function buildDeck(pool: CardDef[], size = 20, rng: () => number = Math.random): CardDef[] {
+  const collectible = pool.filter(c => !c.isToken && !c.folder.includes('/Special'));
+  const starters = collectible.filter(c => c.isStarter);
+  const deck: CardDef[] = [];
+  // 每张最多 2 份（炉石式，对齐 Unity 版卡组上限）
+  const add = (c: CardDef, cap = 2) => {
+    if (deck.filter(d => d.id === c.id).length < cap && deck.length < size) deck.push(c);
+  };
+  for (const c of starters) add(c);
+  for (const c of collectible) add(c);
+  while (deck.length < size && collectible.length) deck.push(collectible[Math.floor(rng() * collectible.length)]);
+  return deck.slice(0, size);
+}
+
+function newPlayer(side: Side, deck: CardDef[]): PlayerState {
+  return {
+    side,
+    health: CONST.STARTING_HEALTH,
+    maxHealth: CONST.STARTING_HEALTH,
+    mana: 0,
+    manaCrystals: 0,
+    deck: [...deck],
+    hand: [],
+    board: [],
+    traps: [],
+    fatigue: 0,
+    heroPowerCooldown: 0,
+    heroPowerUsedThisTurn: false,
+  };
+}
+
+export interface NewBattleOpts {
+  seed?: number;
+  playerDeck?: CardDef[];
+  enemyDeck?: CardDef[];
+  startingHealth?: number;
+}
+
+export function newBattle(opts: NewBattleOpts = {}): BattleState {
+  const rng = makeRng(opts.seed ?? (Date.now() ^ (Math.random() * 1e9)));
+  const pDeck = opts.playerDeck ?? buildDeck(ALL_CARDS, 20, rng);
+  const eDeck = opts.enemyDeck ?? buildDeck(ALL_CARDS, 20, rng);
+  const st: BattleState = {
+    rng,
+    turn: 0,
+    activeSide: 'player',
+    phase: 'playing',
+    environment: null,
+    player: newPlayer('player', pDeck),
+    enemy: newPlayer('enemy', eDeck),
+    log: [],
+  };
+  if (opts.startingHealth) {
+    st.player.health = st.player.maxHealth = opts.startingHealth;
+    st.enemy.health = st.enemy.maxHealth = opts.startingHealth;
+  }
+  return st;
+}
+
+export function otherSide(s: Side): Side { return s === 'player' ? 'enemy' : 'player'; }
+export function activePlayer(st: BattleState): PlayerState { return st[st.activeSide]; }
+export function idlePlayer(st: BattleState): PlayerState { return st[otherSide(st.activeSide)]; }
+
+export function logLine(st: BattleState, side: Side | 'system', text: string) {
+  st.log.push({ side, text });
+}
+
+/**
+ * 抽牌（含疲劳 + 冰原减抽由调用方处理）。每张独立结算：
+ * 牌库空 → 疲劳+1 并对自己造成等量伤害（对齐 BattleManager: fatigue++ 递增）。
+ */
+export function drawCard(st: BattleState, side: Side): CardDef | null {
+  const p = st[side];
+  if (p.deck.length === 0) {
+    p.fatigue += CONST.FATIGUE_START;
+    p.health -= p.fatigue;
+    logLine(st, side, `${sideName(side)}牌库已空，疲劳造成 ${p.fatigue} 点伤害。`);
+    return null;
+  }
+  const card = p.deck.shift()!;
+  if (p.hand.length >= CONST.MAX_HAND) {
+    logLine(st, side, `${sideName(side)}手牌已满（${CONST.MAX_HAND}），烧掉了「${card.name}」。`);
+    return null;
+  }
+  p.hand.push(card);
+  return card;
+}
+
+export function sideName(s: Side): string { return s === 'player' ? '你' : '对手'; }
+
+/** 回合开始（对应 C# StartPlayerTurn/StartEnemyTurn）：升水晶→重置攻击→减眩晕/技能冷却→抽牌（减冰原） */
+export function beginTurn(st: BattleState, side: Side) {
+  const p = st[side];
+  if (p.manaCrystals < CONST.MAX_MANA) p.manaCrystals++;
+  p.mana = p.manaCrystals;
+  for (const m of p.board) {
+    if (m.keywords.includes('Stun')) { m.keywords = m.keywords.filter(k => k !== 'Stun'); }
+    // 非眩晕、非本回合刚上场的随从可以攻击（眩晕在进场时被剔除前这里处理）
+    m.canAttack = !m.keywords.includes('Stun');
+    m.hasAttackedThisTurn = false;
+  }
+  if (p.heroPowerCooldown > 0) p.heroPowerCooldown--;
+  p.heroPowerUsedThisTurn = false;
+
+  const env = envById(st.environment);
+  const n = Math.max(0, 1 - (env?.cardDrawReduction ?? 0)); // 冰原：本回合不抽牌
+  for (let i = 0; i < n; i++) drawCard(st, side);
+}

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>卡牌对决 · TCG Web</title>
+<style>
+  :root {
+    --bg: #14120f; --panel: #1e1b16; --line: #3a352c;
+    --gold: #c9a55c; --ink: #ece6da; --dim: #98907f;
+    --hp: #c25b4e; --mana: #4e7fc2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: "Microsoft YaHei", system-ui, sans-serif; }
+  #app { display: grid; grid-template-rows: auto 1fr auto auto; height: 100vh; max-width: 1060px; margin: 0 auto; }
+
+  .zone { display: flex; gap: 10px; align-items: center; padding: 8px 14px; min-height: 122px; }
+  .zone .slots { display: flex; gap: 8px; flex: 1; }
+
+  .hero { width: 92px; text-align: center; border: 2px solid var(--line); border-radius: 10px; padding: 6px; background: var(--panel); }
+  .hero .name { font-size: 12px; color: var(--dim); }
+  .hero .hp { font-size: 22px; color: var(--hp); font-weight: 700; }
+  .hero.targetable { outline: 2px solid var(--gold); cursor: pointer; }
+
+  .minion { width: 86px; height: 104px; border: 2px solid var(--line); border-radius: 8px; background: #26221b;
+            position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: 42px 6px 6px; font-size: 11px; }
+  .minion .n { position: absolute; top: 4px; left: 4px; right: 4px; color: var(--dim); font-size: 11px; line-height: 1.2; }
+  .minion .atk { color: var(--gold); font-weight: 700; }
+  .minion .hp { color: var(--hp); font-weight: 700; }
+  .minion .kw { color: #8fbf6f; font-size: 10px; position: absolute; bottom: 26px; left: 6px; right: 6px; }
+  .minion .poison { position: absolute; top: 20px; right: 4px; color: #a86fd0; font-size: 10px; }
+  .minion.ready { border-color: var(--gold); cursor: pointer; }
+  .minion.targetable { outline: 2px dashed #8fbf6f; }
+  .minion.dead { opacity: .35; }
+
+  .hand { display: flex; gap: 8px; justify-content: center; padding: 10px; min-height: 128px; }
+  .card { width: 110px; height: 140px; border: 2px solid var(--line); border-radius: 8px; background: #221e18;
+          padding: 24px 6px 6px; font-size: 11px; position: relative; cursor: pointer; }
+  .card .cost { position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 50%;
+                background: var(--mana); display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+  .card .n { position: absolute; top: 26px; left: 6px; right: 6px; font-weight: 600; }
+  .card .d { position: absolute; top: 44px; left: 6px; right: 6px; bottom: 24px; color: var(--dim); font-size: 10px; overflow: hidden; }
+  .card .s { position: absolute; bottom: 4px; left: 6px; right: 6px; display: flex; justify-content: space-between; }
+  .card.playable { border-color: var(--gold); }
+  .card.selected { border-color: #8fbf6f; outline: 2px solid #8fbf6f; }
+
+  .bar { display: flex; gap: 14px; align-items: center; padding: 8px 14px; background: var(--panel); border-top: 1px solid var(--line); }
+  .bar button { background: none; border: 1px solid var(--gold); color: var(--gold); border-radius: 6px; padding: 8px 18px; cursor: pointer; font-size: 14px; }
+  .bar button:hover { background: rgba(201,165,92,.15); }
+  .bar .info { color: var(--dim); font-size: 13px; }
+  .env { color: #d0a050; }
+
+  #log { max-height: 110px; overflow-y: auto; font-size: 12px; padding: 6px 14px; border-top: 1px solid var(--line); color: var(--dim); }
+  #log div { padding: 1px 0; }
+  #log .system { color: #d0a050; }
+
+  #over { position: fixed; inset: 0; background: rgba(0,0,0,.75); display: none; place-items: center; }
+  #over .box { background: var(--panel); border: 2px solid var(--gold); border-radius: 12px; padding: 40px 60px; text-align: center; }
+  #over h1 { color: var(--gold); margin-bottom: 16px; }
+  #over button { margin-top: 18px; background: none; border: 1px solid var(--gold); color: var(--gold); border-radius: 6px; padding: 8px 20px; cursor: pointer; }
+  .traps { position: absolute; top: 2px; right: 2px; color: #d05050; font-size: 12px; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="zone" id="enemyZone">
+    <div class="hero" id="enemyHero"><div class="name">对手</div><div class="hp">20</div></div>
+    <div class="slots" id="enemySlots"></div>
+  </div>
+  <div class="zone" id="playerZone">
+    <div class="slots" id="playerSlots"></div>
+    <div class="hero" id="playerHero"><div class="name">你</div><div class="hp">20</div></div>
+  </div>
+  <div class="hand" id="hand"></div>
+  <div class="bar">
+    <span class="info" id="mana"></span>
+    <span class="info env" id="env"></span>
+    <span class="info" id="turn"></span>
+    <button id="endBtn">结束回合</button>
+    <button id="hpBtn">英雄技能 (2费治疗2)</button>
+    <span class="info" id="hint"></span>
+  </div>
+  <div id="log"></div>
+  <div id="over"><div class="box"><h1 id="overT"></h1><p id="overD" style="color:#98907f"></p><button id="againBtn">再来一局</button></div></div>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

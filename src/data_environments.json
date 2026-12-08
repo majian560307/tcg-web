@@ -1,0 +1,6 @@
+[
+  {"id":"Forest","name":"森林","envType":0,"fireDamagePerTurn":0,"healMultiplier":1,"cardDrawReduction":0,"affectsAll":true,"desc":"平静的森林，没有任何特殊效果——公平对决的中立之地。"},
+  {"id":"Vulcano","name":"火山","envType":1,"fireDamagePerTurn":1,"healMultiplier":1,"cardDrawReduction":0,"affectsAll":true,"desc":"火山灼热炙烤场上所有生物——每回合结束受到1点伤害。"},
+  {"id":"Arctic","name":"冰原","envType":2,"fireDamagePerTurn":0,"healMultiplier":0.5,"cardDrawReduction":1,"affectsAll":true,"desc":"严寒麻痹战士：治疗只有一半效果，且每回合少抽1张牌。"},
+  {"id":"HolyGround","name":"圣地","envType":3,"fireDamagePerTurn":0,"healMultiplier":1.5,"cardDrawReduction":0,"affectsAll":false,"affectedType":1,"desc":"圣地使法术系治疗提升50%。"}
+]
