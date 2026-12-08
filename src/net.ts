@@ -9,7 +9,7 @@
 import type { BattleState, Side } from './types';
 import { playCard, attack, endTurn, useHeroPower } from './battle';
 
-export const DEFAULT_BASE = 'https://pc.gomnci.com/pc-submit';
+export const DEFAULT_BASE = 'https://app.osmaigc.com/pc-submit';
 /** 本机开发默认打到本地 pc-center（联调用），生产域名走线上账号中心 */
 const DEV_BASE = ['127.0.0.1', 'localhost'].includes(location.hostname)
   ? 'http://127.0.0.1:3310/pc-submit' : '';
