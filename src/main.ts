@@ -44,7 +44,7 @@ function renderHome() {
   $('homeStats').innerHTML = `
     <div class="stat"><div class="v">${save.wins}胜 ${save.losses}负</div><div class="k">战绩</div></div>
     <div class="stat"><div class="v" style="color:var(--gold)">🪙 ${save.gold}</div><div class="k">金币（100 = 1 包）</div></div>
-    <div class="stat"><div class="v" style="color:#a86fd0">💎 ${save.dust}</div><div class="k">粉尘（合成用）</div></div>
+    <div class="stat"><div class="v" style="color:var(--r-Epic)">💎 ${save.dust}</div><div class="k">粉尘（合成用）</div></div>
     <div class="stat"><div class="v">${owned}/${COLLECTIBLE.length}</div><div class="k">已收藏卡种</div></div>`;
 }
 
@@ -125,7 +125,7 @@ function renderZones() {
 
 function emptyHint(label: string) {
   const d = document.createElement('div');
-  d.style.cssText = 'color:#3a352c;font-size:12px;padding:38px 12px;';
+  d.style.cssText = 'color:var(--dim);font-size:12px;padding:38px 12px;letter-spacing:1px;';
   d.textContent = `（${label}为空）`;
   return d;
 }
@@ -317,7 +317,7 @@ function openDeckBuilder() {
       const inDeck = save.deck.filter(x => x === c.id).length;
       const el = document.createElement('div');
       el.className = 'gcard' + (inDeck ? ' in-deck' : '');
-      el.style.borderColor = inDeck ? '#8fbf6f' : `var(--r-${c.rarity})`;
+      el.style.borderColor = inDeck ? 'var(--r-Uncommon)' : `var(--r-${c.rarity})`;
       el.innerHTML = `
         <div class="cost">${c.cost}</div>
         <div class="own">进${inDeck}/有${own}</div>
