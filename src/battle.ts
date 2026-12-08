@@ -12,8 +12,9 @@
  *  - 陷阱 EnemyAttacks 先于伤害触发 (BM1633)；EnemyTurnStart 在对方回合开始触发
  */
 import type { BattleState, CardDef, Minion, Side, TrapOnField } from './types';
-import { activePlayer, idlePlayer, otherSide, beginTurn, drawCard, logLine, sideName, envById } from './engine';
-import { applyEffect, cleanupDeaths, damageMinion, makeMinion, spawnTokens, checkGameOver } from './effects';
+import { activePlayer, idlePlayer, otherSide, beginTurn, drawCard, sideName, logLine, CARD_BY_ID, envById } from './engine';
+import { applyEffect, damageMinion, cleanupDeaths, makeMinion, spawnTokens, checkGameOver } from './effects';
+import { fireSkills, fireSpellSkill } from './skills';
 
 /* ---------- 出牌 ---------- */
 
@@ -62,7 +63,10 @@ export function playCard(st: BattleState, side: Side, handIndex: number, target?
 
   if (card.type === 'Spell') {
     applyEffect(st, side, card.spellEffect, card.effectValue, card, { healChannel: 'Spell' });
-    if (card.spellEffect === 'DrawCard') { /* baseVal 已处理 */ }
+    // 法术/陷阱技能：onPlay 一次性追加（fireSkills 无 subject=遍历己方场，法术本体不在场→用 spellSkill 直发）
+    if (card.skill && card.skill.trigger === 'onPlay' && st.phase === 'playing') {
+      fireSpellSkill(st, side, card);
+    }
     checkGameOver(st);
     return true;
   }
@@ -76,6 +80,12 @@ export function playCard(st: BattleState, side: Side, handIndex: number, target?
   if (card.tokensToSpawn?.length) spawnTokens(st, side, card);
   cleanupDeaths(st);
   checkGameOver(st);
+  // 技能挂点：本体进场(onPlay) + 敌方打出角色(onEnemyPlay)
+  if (st.phase === 'playing') {
+    fireSkills(st, side, 'onPlay', m);
+    fireSkills(st, otherSide(side), 'onEnemyPlay', null, { playedCard: card });
+    cleanupDeaths(st); checkGameOver(st);
+  }
   return true;
 }
 
@@ -112,12 +122,15 @@ export function attack(st: BattleState, side: Side, attackerIndex: number, targe
       logLine(st, 'system', '不能直打分身！必须先摧毁拥有嘲讽的敌方角色。');
       return false;
     }
+    fireSkills(st, side, 'onAttack', atk, { target: 'hero' }); // 技能先于伤害（可加攻）
+    if (atk.health <= 0 || !st[side].board.includes(atk)) { cleanupDeaths(st); checkGameOver(st); return true; }
     // 直打英雄
     foe.health -= atk.attack;
     healLifesteal(st, side, atk.attack, atk);
     logLine(st, side, `「${atk.name}」攻击${sideName(foeSide)}分身，造成 ${atk.attack} 点伤害！`);
     if (foe.health <= 0) { checkGameOver(st); afterAttack(atk); return true; }
-    // 反伤圣盾判定：英雄没有盾，跳过
+    fireSkills(st, foeSide, 'onHeroDamaged', null, { attacker: atk }); // 受击方技能
+    cleanupDeaths(st);
     afterAttack(atk);
     checkGameOver(st);
     return true;
@@ -134,6 +147,8 @@ export function attack(st: BattleState, side: Side, attackerIndex: number, targe
     return false;
   }
 
+  fireSkills(st, side, 'onAttack', atk, { target }); // 技能先于伤害
+  if (atk.health <= 0 || !st[side].board.includes(atk)) { cleanupDeaths(st); checkGameOver(st); return true; }
   const attackerDmg = atk.attack;
   const counterDmg = def.stunned ? 0 : def.attack; // BM1700: 运行时 isStunned 则反击归零
 
@@ -144,6 +159,7 @@ export function attack(st: BattleState, side: Side, attackerIndex: number, targe
     stunHit: atk.keywords.includes('Stun'),
   });
   if (landed) healLifesteal(st, side, attackerDmg, atk); // BM1698: 仅落地才吸血
+  if (landed && def.health > 0) fireSkills(st, foeSide, 'onDamaged', def, { attacker: atk }); // 守方受伤存活
   // 守方反击（活着且反击>0）BM1718: targetStillAlive && counterDmg>0
   if (def.health > 0 && counterDmg > 0) {
     const counterLanded = damageMinion(st, atk, counterDmg, {
@@ -151,15 +167,27 @@ export function attack(st: BattleState, side: Side, attackerIndex: number, targe
       stunHit: def.keywords.includes('Stun'), // BM1750: 守方持 Stun 词，反击致攻方眩晕
     });
     if (counterLanded) healLifesteal(st, foeSide, counterDmg, def); // BM1744
+    if (counterLanded && atk.health > 0) fireSkills(st, side, 'onDamaged', atk, { attacker: def }); // 攻方受反击存活
   }
   logLine(st, side, `「${atk.name}」攻击「${def.name}」（${attackerDmg}/${counterDmg}）。`);
 
   atk.keywords = atk.keywords.filter(k => k !== 'Stealth'); // BM1790 攻击后潜行解除
   afterAttack(atk);
+  const defDead = def.health <= 0;
   cleanupDeaths(st);
+  // 击杀/友方死亡技能（清尸后判定：死者确实离场才算）
+  if (st.phase === 'playing') {
+    if (defDead && !foe.board.includes(def) && st[side].board.includes(atk)) fireSkills(st, side, 'onKill', atk, { victim: def });
+    if (defDead && !foe.board.includes(def)) fireSkills(st, foeSide, 'onAllyDeath', null, { victim: def });
+    if (atk.health <= 0 && !st[side].board.includes(atk)) fireSkills(st, side, 'onAllyDeath', null, { victim: atk });
+    cleanupDeaths(st);
+  }
   checkGameOver(st);
   return true;
 }
+
+/* ---------- 合体召唤（游戏王式特殊召唤，转发 skills.ts 实现） ---------- */
+export { doFusion as fusionSummon } from './skills';
 
 function healLifesteal(st: BattleState, side: Side, dmg: number, source?: Minion) {
   if (dmg <= 0 || !source || !source.keywords.includes('Lifesteal')) return;
@@ -203,6 +231,10 @@ export function endTurn(st: BattleState) {
   const finishing = st.activeSide;
   const next = otherSide(finishing);
 
+  fireSkills(st, finishing, 'turnEnd'); // 回合结束技能（先于环境结算）
+  cleanupDeaths(st);
+  if (st.phase !== 'playing') return;
+
   // 火山：全场随从 fireDamagePerTurn
   const env = envById(st.environment);
   if (env && env.affectsAll && env.fireDamagePerTurn > 0) {
@@ -232,6 +264,9 @@ export function endTurn(st: BattleState) {
   st.activeSide = next;
   if (next === 'player') st.turn++;
   beginTurn(st, next);
+  fireSkills(st, next, 'turnStart'); // 回合开始技能（抽牌后）
+  cleanupDeaths(st);
+  checkGameOver(st);
 }
 
 /* ---------- 英雄技能 ---------- */

@@ -34,6 +34,8 @@ export interface CardDef {
   folder: string;
   tokensToSpawn: string[];
   targetEnvironment: string | null;
+  /** 附条件技能（三国杀式）；运行时由 skills.ts 分发。可选=旧卡/测试卡无技能也合法 */
+  skill?: import('./skills').Skill;
 }
 
 export interface EnvironmentDef {

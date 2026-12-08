@@ -7,7 +7,7 @@
  * 战绩 = tcg_players 表（服务器记账），排行榜 GET /api/tcg/leaderboard。
  */
 import type { BattleState, Side } from './types';
-import { playCard, attack, endTurn, useHeroPower } from './battle';
+import { playCard, attack, endTurn, useHeroPower, fusionSummon } from './battle';
 
 export const DEFAULT_BASE = 'https://app.osmaigc.com/pc-submit';
 /** 本机开发默认打到本地 pc-center（联调用），生产域名走线上账号中心 */
@@ -122,6 +122,7 @@ export type WireAction =
   | { t: 'end' }
   | { t: 'play'; idx: number }
   | { t: 'atk'; from: number; to: number | 'hero' }
+  | { t: 'fus'; recipeId: string }
   | { t: 'hp' }
   | { t: 'sur' };
 
@@ -172,6 +173,7 @@ export const wireEnd = (): WireAction => ({ t: 'end' });
 export const wirePlay = (idx: number): WireAction => ({ t: 'play', idx });
 export const wireAttack = (from: number, to: number | 'hero'): WireAction => ({ t: 'atk', from, to });
 export const wireHeroPower = (): WireAction => ({ t: 'hp' });
+export const wireFusion = (recipeId: string): WireAction => ({ t: 'fus', recipeId });
 export const wireSurrender = (): WireAction => ({ t: 'sur' });
 
 /**
@@ -183,6 +185,7 @@ export function applyWire(st: BattleState, side: Side, a: WireAction): boolean {
     case 'end': endTurn(st); return true;
     case 'play': return playCard(st, side, a.idx);
     case 'atk': return attack(st, side, a.from, a.to);
+    case 'fus': return fusionSummon(st, side, a.recipeId);
     case 'hp': return useHeroPower(st, side);
     case 'sur': return false; // 认输由调用方处理
   }

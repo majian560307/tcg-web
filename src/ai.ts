@@ -1,10 +1,16 @@
 /** AI 对手 —— 语义对齐 C# BattleAI（贪心：优先解嘲讽、能打脸且对面斩杀线危险就抢血、能换就换）。 */
 import type { BattleState, Side } from './types';
-import { playCard, attack, endTurn, canPlayCard } from './battle';
+import { playCard, attack, endTurn, canPlayCard, fusionSummon } from './battle';
+import { availableFusions } from './skills';
 import { activePlayer, otherSide } from './engine';
 
 export function aiTakeTurn(st: BattleState, side: Side) {
   let guard = 0;
+  // 0. 合体召唤：有配方就合（不耗法力，白赚场面）
+  while (guard++ < 4 && st.phase === 'playing') {
+    const f = availableFusions(st, side)[0];
+    if (!f || !fusionSummon(st, side, f.recipe.id)) break;
+  }
   // 1. 先尽量出牌（按费用从高到低，能出就出——贪心法力利用）
   while (guard++ < 30 && st.phase === 'playing') {
     const p = st[side];
@@ -50,6 +56,9 @@ export function aiTakeTurn(st: BattleState, side: Side) {
 export function aiStep(st: BattleState, side: Side): boolean {
   if (st.phase !== 'playing' || st.activeSide !== side) return false;
   const p = st[side];
+  // 0. 合体召唤优先（不耗法力）
+  const fus = availableFusions(st, side)[0];
+  if (fus && fusionSummon(st, side, fus.recipe.id)) return true;
   // 1. 出牌：费用最高的可出牌
   const playable = p.hand
     .map((c, i) => ({ c, i }))

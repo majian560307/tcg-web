@@ -2,6 +2,7 @@ import type { CardDef, EnvironmentDef, PlayerState, BattleState, Minion, Side } 
 import { CONST } from './types';
 import cardsJson from './data_cards.json';
 import envsJson from './data_environments.json';
+import { resetSkillTurn } from './skills';
 
 export const ALL_CARDS = cardsJson as unknown as CardDef[];
 export const ENVS = envsJson as unknown as EnvironmentDef[];
@@ -143,6 +144,7 @@ export function sideName(s: Side): string { return s === 'player' ? '你' : '对
 /** 回合开始（对应 C# StartPlayerTurn/StartEnemyTurn）：升水晶→重置攻击→减眩晕/技能冷却→抽牌（减冰原） */
 export function beginTurn(st: BattleState, side: Side) {
   const p = st[side];
+  resetSkillTurn(); // 技能每回合限次重置（延迟 import 防循环依赖）
   if (p.manaCrystals < CONST.MAX_MANA) p.manaCrystals++;
   p.mana = p.manaCrystals;
   for (const m of p.board) {

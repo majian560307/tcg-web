@@ -6,7 +6,9 @@
  */
 import type { BattleState, Side, Minion, CardDef, Rarity } from './types';
 import { newBattle, sideName, CARD_BY_ID } from './engine';
-import { startBattle, playCard, attack, endTurn, useHeroPower, canPlayCard } from './battle';
+import { startBattle, playCard, attack, endTurn, useHeroPower, canPlayCard, fusionSummon } from './battle';
+import { FUSIONS, availableFusions } from './skills';
+import { makeMinion } from './effects';
 import { aiStep } from './ai';
 import { envById } from './engine';
 import {
@@ -19,7 +21,7 @@ import {
   whoami, login as netLogin, register as netRegister, logout as netLogout,
   reportResult, fetchLeaderboard, startMatchmaking,
   roomGet, roomPutState, roomSendAction, roomResult, roomLeave,
-  serializeState, hydrateState, swapMirror, wireEnd, wirePlay, wireAttack, wireHeroPower, applyWire,
+  serializeState, hydrateState, swapMirror, wireEnd, wirePlay, wireAttack, wireHeroPower, wireFusion, applyWire,
 } from './net';
 import {
   type SaveData, loadSave, saveSave, grantNewbieGift,
@@ -39,6 +41,7 @@ const RARITY_ZH: Record<Rarity, string> = { Common: '普通', Uncommon: '精良'
 let save: SaveData = loadSave();
 let st: BattleState;
 let pendingAttack = -1;
+let pendingFusion: string | null = null; // 合体召唤：已选配方，等点第二个素材
 let currentOpp = OPPONENTS[0];
 let prevSnap: ReturnType<typeof snapshot> | null = null;
 let aiTimer = 0;
@@ -193,11 +196,16 @@ function renderZones() {
   pHero.querySelector('.hp')!.textContent = String(st.player.health);
   pHero.querySelector('.deck')!.textContent = `牌库 ${st.player.deck.length}`;
   $('playerSlots').innerHTML = '';
+  const fusRecipe = pendingFusion ? FUSIONS.find(f => f.id === pendingFusion) : null;
   st.player.board.forEach((m, i) => {
     const el = minionEl(m, false);
-    if (isPlayerTurn() && m.canAttack && !m.hasAttackedThisTurn && !m.stunned && m.attack > 0) {
+    if (fusRecipe && fusRecipe.materials.includes(m.cardId)) {
+      // 合体选材中：素材高亮，点击执行合体
+      el.classList.add('fusion-mat');
+      el.onclick = () => doFusion(fusRecipe.id);
+    } else if (isPlayerTurn() && m.canAttack && !m.hasAttackedThisTurn && !m.stunned && m.attack > 0) {
       el.classList.add('ready');
-      el.onclick = () => { pendingAttack = i; render(); };
+      el.onclick = () => { pendingAttack = i; pendingFusion = null; render(); };
     }
     $('playerSlots').appendChild(el);
   });
@@ -216,9 +224,10 @@ function minionEl(m: Minion, enemy: boolean) {
   el.className = 'minion';
   el.dataset.uid = String(m.uid);
   const card = CARD_BY_ID.get(m.cardId);
+  const skillTip = card?.skill ? ` title="技能：${card.skill.text}"` : '';
   el.innerHTML = `
     <div class="mart">${card ? minionArtSVG(m.cardId, card.rarity, m.keywords) : ''}</div>
-    <div class="n">${m.name}</div>
+    <div class="n"${skillTip}>${m.name}${card?.skill ? ' <span class="sk">技</span>' : ''}</div>
     ${m.poisonStacks ? `<div class="poison">毒×${m.poisonStacks}</div>` : ''}
     <div class="kw">${m.keywords.map(k => KW_ZH[k] ?? k).join(' ')}</div>
     <div style="display:flex;justify-content:space-between"><span class="atk">⚔${m.attack}</span><span class="hp">♥${m.health}</span></div>`;
@@ -235,7 +244,8 @@ function renderHand() {
     const playable = isPlayerTurn() && canPlayCard(st, 'player', i);
     el.classList.add(playable ? 'playable' : 'unplayable');
     const atkHp = c.type === 'Monster' ? `<span class="s"><span class="atk" style="color:var(--gold)">⚔${c.attack}</span><span class="hp" style="color:var(--hp)">♥${c.health}</span></span>` : '';
-    el.innerHTML = `<div class="cost">${c.cost}</div><div class="art">${cardArtSVG(c)}</div><div class="n">${c.name}</div><div class="d">${c.desc ?? ''}</div>${atkHp}`;
+    const skillLine = c.skill ? `<div class="sk">✦ ${c.skill.text}</div>` : '';
+    el.innerHTML = `<div class="cost">${c.cost}</div><div class="art">${cardArtSVG(c)}</div><div class="n">${c.name}</div><div class="d">${c.desc ?? ''}</div>${skillLine}${atkHp}`;
     el.style.borderColor = `var(--r-${c.rarity})`;
     h.appendChild(el);
   });
@@ -258,7 +268,15 @@ function renderBar() {
   $('turn').textContent = `第 ${st.turn} 回合 · ${isPlayerTurn() ? '你的回合' : `${currentOpp.name}行动中`}`;
   ($('endBtn') as HTMLButtonElement).disabled = !isPlayerTurn();
   ($('hpBtn') as HTMLButtonElement).disabled = !isPlayerTurn();
-  $('hint').textContent = pendingAttack >= 0 ? '选择攻击目标（点击敌方角色或分身）' : '';
+  // 合体按钮：有可用配方才亮
+  const fbtn = $('fusBtn') as HTMLButtonElement;
+  const avail = isPlayerTurn() ? availableFusions(st, 'player') : [];
+  fbtn.style.display = avail.length || pendingFusion ? '' : 'none';
+  fbtn.disabled = !isPlayerTurn();
+  fbtn.textContent = pendingFusion ? '取消合体' : `合体召唤 (${avail.length})`;
+  $('hint').textContent = pendingFusion
+    ? `合体：点击场上任一发光素材，两条时间线合一（不耗法力）`
+    : pendingAttack >= 0 ? '选择攻击目标（点击敌方角色或分身）' : '';
 }
 
 function renderLog() {
@@ -513,6 +531,15 @@ function doAttack(to: number | "hero") {
   render();
 }
 
+/** 合体召唤：点素材即执行（引擎校验配方），联机走 'fus' 线协议 */
+function doFusion(recipeId: string) {
+  pendingFusion = null;
+  pendingAttack = -1;
+  if (online) { onlineSend(wireFusion(recipeId), () => fusionSummon(st, "player", recipeId)); return; }
+  if (fusionSummon(st, "player", recipeId)) { SFX.draw(); render(); }
+  else { toast("合体失败：素材或场面不满足"); render(); }
+}
+
 // ── 联机玩家操作：发送 → 立即本地执行（乐观渲染）；房主执行后立即推镜像 ──
 function onlineSend(a: Parameters<typeof applyWire>[2], apply: () => void): boolean {
   if (!online) return false;
@@ -589,6 +616,7 @@ function openCollection() {
         <div class="art">${cardArtSVG(c)}</div>
         <div class="n">${c.name}</div>
         <div style="color:var(--dim);font-size:10px">${(c.desc ?? '').slice(0, 30)}</div>
+        ${c.skill ? `<div style="color:#8fe8ff;font-size:10px;line-height:1.3;margin-top:2px">✦ ${c.skill.text}</div>` : ''}
         ${c.type === 'Monster' ? `<div class="atk-hp">⚔${c.attack} ♥${c.health}</div>` : ''}
         <div class="r" style="color:var(--r-${c.rarity})">${rarityDot(c.rarity)}${RARITY_ZH[c.rarity]}</div>`;
       el.onclick = () => {
@@ -766,10 +794,22 @@ $('rankBtn').onclick = openLeaderboard;
 $('endBtn').onclick = () => {
   if (!isPlayerTurn()) return;
   pendingAttack = -1;
+  pendingFusion = null;
   if (online) { onlineSend(wireEnd(), () => endTurn(st)); return; }
   endTurn(st);
   render();
   if (st.phase === 'playing' && !isPlayerTurn()) setTimeout(aiTurn, 450);
+};
+$('fusBtn').onclick = () => {
+  if (!isPlayerTurn()) return;
+  if (pendingFusion) { pendingFusion = null; render(); return; }
+  const avail = availableFusions(st, 'player');
+  if (!avail.length) { toast('没有可合体的素材对'); return; }
+  pendingFusion = avail[0].recipe.id;
+  pendingAttack = -1;
+  const r = avail[0].recipe;
+  toast(`合体「${CARD_BY_ID.get(r.id)?.name}」：${r.materials.map(id => CARD_BY_ID.get(id)?.name ?? id).join(' + ')}`);
+  render();
 };
 $('hpBtn').onclick = () => {
   if (online) {
@@ -814,6 +854,16 @@ $('hand').addEventListener('click', (e) => {
   render();
   if (st.phase === 'playing' && !isPlayerTurn()) setTimeout(aiTurn, 450);
 });
+
+// ── 调试钩子（E2E 验收用；只读状态+引擎函数，不改玩法） ──
+if (import.meta.env.DEV) {
+  (window as any).__tcg = {
+    get st() { return st; },
+    render, playCard, attack, endTurn, useHeroPower, fusionSummon,
+    availableFusions, CARD_BY_ID, makeMinion, startMatch,
+    get save() { return save; }, setSave: (s: any) => { save = s; },
+  };
+}
 
 // ── 启动 ──
 save = grantNewbieGift(save); // 首次进入即发礼盒

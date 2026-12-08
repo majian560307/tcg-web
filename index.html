@@ -260,7 +260,14 @@
   .card .n { margin:2px 0 4px 28px; font-weight:700; font-size:13px; color:#e8f0ff; letter-spacing:.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .card .art { flex:1 1 auto; min-height:0; display:flex; align-items:center; justify-content:center; margin:0 0 4px; border:1px solid rgba(63,230,255,.14); background:radial-gradient(ellipse at 50% 40%,rgba(63,230,255,.07),rgba(4,8,16,.4)); }
   .card .art svg { width:86%; height:86%; max-height:104px; }
-  .card .d { flex:0 0 auto; height:46px; color:#9fb0d8; font-size:11px; overflow:hidden; line-height:1.4; }
+  .card .d { flex:0 0 auto; height:32px; color:#9fb0d8; font-size:10.5px; overflow:hidden; line-height:1.4; }
+  .card .sk { flex:0 0 auto; height:28px; color:#8fe8ff; font-size:10px; overflow:hidden; line-height:1.35;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .minion .sk { font-size:9px; color:#8fe8ff; }
+  .minion.fusion-mat { border-color:#b98cff !important; cursor:pointer;
+    box-shadow:0 0 14px rgba(185,140,255,.8), inset 0 0 10px rgba(185,140,255,.35);
+    animation:fusPulse 1s ease-in-out infinite alternate; }
+  @keyframes fusPulse { from { transform:scale(1); } to { transform:scale(1.05); } }
   .card .s { flex:0 0 auto; display:flex; justify-content:space-between; font-size:13px; margin-top:2px; }
   .card .s .atk { font-family:"Consolas","Cascadia Code","Courier New",monospace; }
   .card.playable {
@@ -454,6 +461,7 @@
     <span class="info env" id="env"></span>
     <span class="info" id="turn"></span>
     <button id="endBtn">结束回合</button>
+    <button id="fusBtn" style="display:none">合体召唤</button>
     <button id="hpBtn">回溯 (2费·治疗2)</button>
     <button id="fleeBtn">逃跑</button>
     <span class="info" id="hint"></span>

@@ -24,7 +24,16 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/04_Epic/Abyssal_Horror.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onKill",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "击杀角色：深渊多看一眼（+1攻）"
+    }
   },
   {
     "id": "Ambush_Coven",
@@ -49,7 +58,15 @@
     "tokenCount": 1,
     "folder": "Cards/Trap/04_Epic/Ambush_Coven.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "draw",
+        "v": 1
+      },
+      "text": "追加：伏击剧组就位顺手记一条（抽1）"
+    }
   },
   {
     "id": "Apocalypse_Flame",
@@ -74,7 +91,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/05_Legendary/Apocalypse_Flame.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageEnemyHero",
+        "v": 2
+      },
+      "text": "追加：终幕焰火余烬烫手（敌分身2伤）"
+    }
   },
   {
     "id": "Arcane_Barrage",
@@ -99,7 +124,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/02_Uncommon/Arcane_Barrage.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageRandomEnemy",
+        "v": 1
+      },
+      "text": "追加：弹幕扫到谁算谁（随机敌1伤）"
+    }
   },
   {
     "id": "Arcane_Blast",
@@ -124,7 +157,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/02_Uncommon/Arcane_Blast.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageEnemyHero",
+        "v": 1
+      },
+      "text": "追加：冲击波震一下（敌分身1伤）"
+    }
   },
   {
     "id": "Arcane_Familiar",
@@ -151,7 +192,20 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/02_Uncommon/Arcane_Familiar.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "turnStart",
+      "effect": {
+        "k": "draw",
+        "v": 1
+      },
+      "text": "回合开始：若手牌为空，场记补一页（抽1）",
+      "cond": {
+        "c": "handCount",
+        "op": "<=",
+        "v": 0
+      }
+    }
   },
   {
     "id": "Arcane_Missile",
@@ -176,7 +230,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/01_Common/Arcane_Missile.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageRandomEnemy",
+        "v": 1
+      },
+      "text": "追加：信号弹照亮一个敌人（随机敌1伤）"
+    }
   },
   {
     "id": "Arcane_Storm",
@@ -201,7 +263,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/03_Rare/Arcane_Storm.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageRandomEnemy",
+        "v": 1
+      },
+      "text": "追加：乱天气劈一道（随机敌1伤）"
+    }
   },
   {
     "id": "Arcane_Surge",
@@ -226,7 +296,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/01_Common/Arcane_Surge.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "draw",
+        "v": 1
+      },
+      "text": "追加：广播里夹带一页剧透（抽1）"
+    }
   },
   {
     "id": "Arctic",
@@ -251,7 +329,15 @@
     "tokenCount": 1,
     "folder": "Cards/Special/Arctic.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": "ENV_Arctic.asset"
+    "targetEnvironment": "ENV_Arctic.asset",
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "gainMana",
+        "v": 1
+      },
+      "text": "追加：沙漏倒回一点时间（+1法力）"
+    }
   },
   {
     "type": "Monster",
@@ -278,7 +364,15 @@
     "attack": 2,
     "health": 4,
     "desc": "吸血。她以梦为食，你醒来的那一刻，她已经吃饱了。",
-    "folder": "Cards/Monster/05_Legendary/Avatar_Child_Star.asset"
+    "folder": "Cards/Monster/05_Legendary/Avatar_Child_Star.asset",
+    "skill": {
+      "trigger": "onKill",
+      "effect": {
+        "k": "healHero",
+        "v": 2
+      },
+      "text": "击杀角色：吃掉这个梦（分身奶2）"
+    }
   },
   {
     "type": "Monster",
@@ -305,7 +399,19 @@
     "attack": 5,
     "health": 5,
     "desc": "战吼：对所有敌方角色造成 2 点伤害。她站在所有宇宙的尽头回望——所有故事同时落幕。",
-    "folder": "Cards/Monster/05_Legendary/Avatar_Director.asset"
+    "folder": "Cards/Monster/05_Legendary/Avatar_Director.asset",
+    "skill": {
+      "trigger": "onEnemyPlay",
+      "effect": {
+        "k": "damageRandomEnemy",
+        "v": 1
+      },
+      "text": "敌方打出≥5费角色：提前给它的故事落幕（随机敌1伤）",
+      "cond": {
+        "c": "playedCostAbove",
+        "v": 5
+      }
+    }
   },
   {
     "type": "Monster",
@@ -332,7 +438,16 @@
     "attack": 2,
     "health": 3,
     "desc": "战吼：己方全体角色 +1/+1。她的宇宙引力是温柔的——把所有人往彼此身边拉。",
-    "folder": "Cards/Monster/05_Legendary/Avatar_Gaffer.asset"
+    "folder": "Cards/Monster/05_Legendary/Avatar_Gaffer.asset",
+    "skill": {
+      "trigger": "onAllyDeath",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 1
+      },
+      "text": "友方角色死亡：引力把悲伤织成力量（+1/+1）"
+    }
   },
   {
     "type": "Monster",
@@ -359,7 +474,19 @@
     "attack": 2,
     "health": 4,
     "desc": "主角光环。她走到哪个宇宙，哪个宇宙的物理法则就给她让路。",
-    "folder": "Cards/Monster/05_Legendary/Avatar_Heroine.asset"
+    "folder": "Cards/Monster/05_Legendary/Avatar_Heroine.asset",
+    "skill": {
+      "trigger": "onDamaged",
+      "effect": {
+        "k": "grantKeyword",
+        "kw": "Shield"
+      },
+      "text": "受伤后：物理法则再次让路（重获圣盾）",
+      "cond": {
+        "c": "selfHpBelow",
+        "v": 1
+      }
+    }
   },
   {
     "type": "Monster",
@@ -384,7 +511,19 @@
     "attack": 4,
     "health": 3,
     "desc": "河水倒着流的宇宙。她记得所有明天，所以从不犹豫。",
-    "folder": "Cards/Monster/05_Legendary/Avatar_Long_Take.asset"
+    "folder": "Cards/Monster/05_Legendary/Avatar_Long_Take.asset",
+    "skill": {
+      "trigger": "onAttack",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "攻击时：她记得这个明天（本次+1攻）",
+      "cond": {
+        "c": "attackerIsHero"
+      }
+    }
   },
   {
     "type": "Monster",
@@ -411,7 +550,20 @@
     "attack": 5,
     "health": 3,
     "desc": "复生。她的宇宙带自动存档——死亡只是读档重来。",
-    "folder": "Cards/Monster/05_Legendary/Avatar_Method.asset"
+    "folder": "Cards/Monster/05_Legendary/Avatar_Method.asset",
+    "skill": {
+      "trigger": "turnStart",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 0,
+        "hp": 1
+      },
+      "text": "回合开始：自动存档覆盖（+1血）",
+      "cond": {
+        "c": "selfHpBelow",
+        "v": 2
+      }
+    }
   },
   {
     "type": "Monster",
@@ -438,7 +590,19 @@
     "attack": 2,
     "health": 2,
     "desc": "战吼：为分身恢复 2 点生命。那个宇宙没有太阳，亿万只发光水母替她亮着。",
-    "folder": "Cards/Monster/05_Legendary/Avatar_Props.asset"
+    "folder": "Cards/Monster/05_Legendary/Avatar_Props.asset",
+    "skill": {
+      "trigger": "turnEnd",
+      "effect": {
+        "k": "healHero",
+        "v": 1
+      },
+      "text": "回合结束：水母替分身亮一点（奶1）",
+      "cond": {
+        "c": "heroHpBelow",
+        "v": 15
+      }
+    }
   },
   {
     "type": "Monster",
@@ -465,7 +629,20 @@
     "attack": 2,
     "health": 2,
     "desc": "战吼：抽 1 张牌。她的宇宙是折出来的——撕开一页，就是一次穿越。",
-    "folder": "Cards/Monster/05_Legendary/Avatar_Script.asset"
+    "folder": "Cards/Monster/05_Legendary/Avatar_Script.asset",
+    "skill": {
+      "trigger": "turnStart",
+      "effect": {
+        "k": "draw",
+        "v": 1
+      },
+      "text": "回合开始：若手牌≤1，折一页新的（抽1）",
+      "cond": {
+        "c": "handCount",
+        "op": "<=",
+        "v": 1
+      }
+    }
   },
   {
     "type": "Monster",
@@ -492,7 +669,20 @@
     "attack": 2,
     "health": 3,
     "desc": "嘲讽。镜子里的她先伸出手：打我，别打镜子外面那个。",
-    "folder": "Cards/Monster/05_Legendary/Avatar_Stand_In.asset"
+    "folder": "Cards/Monster/05_Legendary/Avatar_Stand_In.asset",
+    "skill": {
+      "trigger": "onDamaged",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "受伤后：镜中的她更清晰（+1攻）",
+      "cond": {
+        "c": "selfHpBelow",
+        "v": 2
+      }
+    }
   },
   {
     "type": "Monster",
@@ -519,7 +709,15 @@
     "attack": 3,
     "health": 3,
     "desc": "冲锋。那个宇宙里她把自己寄了出去——签收之前，先撞开一条时间线。",
-    "folder": "Cards/Monster/05_Legendary/Avatar_Stunt.asset"
+    "folder": "Cards/Monster/05_Legendary/Avatar_Stunt.asset",
+    "skill": {
+      "trigger": "onKill",
+      "effect": {
+        "k": "gainMana",
+        "v": 1
+      },
+      "text": "击杀角色：签收成功，运费返还（+1法力）"
+    }
   },
   {
     "type": "Monster",
@@ -546,7 +744,15 @@
     "attack": 3,
     "health": 6,
     "desc": "嘲讽，亡语：随机对敌方角色造成 3 点伤害。她替所有宇宙送信，退回的信都堆在事件视界里。",
-    "folder": "Cards/Monster/05_Legendary/Avatar_Stuntman.asset"
+    "folder": "Cards/Monster/05_Legendary/Avatar_Stuntman.asset",
+    "skill": {
+      "trigger": "onAllyDeath",
+      "effect": {
+        "k": "damageRandomEnemy",
+        "v": 1
+      },
+      "text": "友方角色死亡：一封退信弹出事件视界（随机敌1伤）"
+    }
   },
   {
     "type": "Monster",
@@ -573,7 +779,19 @@
     "attack": 4,
     "health": 4,
     "desc": "战吼：获得 1 颗法力水晶。她的口袋里装着还没点燃的恒星。",
-    "folder": "Cards/Monster/05_Legendary/Avatar_Writer.asset"
+    "folder": "Cards/Monster/05_Legendary/Avatar_Writer.asset",
+    "skill": {
+      "trigger": "turnEnd",
+      "effect": {
+        "k": "gainMana",
+        "v": 1
+      },
+      "text": "回合结束：点燃一颗小恒星（+1法力）",
+      "cond": {
+        "c": "manaAbove",
+        "v": 3
+      }
+    }
   },
   {
     "id": "Battle_Hound",
@@ -600,7 +818,16 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/01_Common/Battle_Hound.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onKill",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "击杀角色：追车戏加一条（+1攻）"
+    }
   },
   {
     "id": "Blaze_Hydra",
@@ -628,7 +855,19 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/03_Rare/Blaze_Hydra.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onDamaged",
+      "effect": {
+        "k": "damageRandomEnemy",
+        "v": 1
+      },
+      "text": "受伤后：一个头喷火报复（随机敌1伤）",
+      "cond": {
+        "c": "selfHpBelow",
+        "v": 3
+      }
+    }
   },
   {
     "id": "Blazing_Imp",
@@ -655,7 +894,18 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/02_Uncommon/Blazing_Imp.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onAttack",
+      "effect": {
+        "k": "damageEnemyHero",
+        "v": 1
+      },
+      "text": "攻击时：顺手点一把火（敌分身1伤）",
+      "cond": {
+        "c": "attackerIsHero"
+      }
+    }
   },
   {
     "id": "Blazing_Phoenix",
@@ -683,7 +933,19 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/03_Rare/Blazing_Phoenix.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onDamaged",
+      "effect": {
+        "k": "healHero",
+        "v": 1
+      },
+      "text": "受伤后：余温反哺（分身奶1）",
+      "cond": {
+        "c": "selfHpBelow",
+        "v": 2
+      }
+    }
   },
   {
     "id": "Blizzard",
@@ -708,7 +970,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/03_Rare/Blizzard.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageRandomEnemy",
+        "v": 1
+      },
+      "text": "追加：弹头冻裂一角（随机敌1伤）"
+    }
   },
   {
     "id": "Blooming_Retribution",
@@ -733,7 +1003,15 @@
     "tokenCount": 1,
     "folder": "Cards/Trap/04_Epic/Blooming_Retribution.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageRandomEnemy",
+        "v": 1
+      },
+      "text": "追加：引信先爆一小节（随机敌1伤）"
+    }
   },
   {
     "id": "Bog_Toad",
@@ -758,7 +1036,20 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/01_Common/Bog_Toad.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onDamaged",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 0,
+        "hp": 1
+      },
+      "text": "受伤后：沼泽泥糊住伤口（+1血）",
+      "cond": {
+        "c": "selfHpBelow",
+        "v": 1
+      }
+    }
   },
   {
     "id": "Bone_Archer",
@@ -785,7 +1076,15 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/02_Uncommon/Bone_Archer.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onKill",
+      "effect": {
+        "k": "draw",
+        "v": 1
+      },
+      "text": "击杀角色：从骸骨堆里翻出线索（抽1）"
+    }
   },
   {
     "id": "Bone_Knight",
@@ -812,7 +1111,16 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/03_Rare/Bone_Knight.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onAllyDeath",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "友方角色死亡：骑士默哀后举剑（+1攻）"
+    }
   },
   {
     "id": "Bramble_Cat",
@@ -837,7 +1145,19 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/01_Common/Bramble_Cat.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onAttack",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "攻击时：荆棘缠上爪尖（本次+1攻）",
+      "cond": {
+        "c": "attackerIsHero"
+      }
+    }
   },
   {
     "id": "Cantrip",
@@ -862,7 +1182,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/01_Common/Cantrip.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "draw",
+        "v": 1
+      },
+      "text": "追加：场记板多记一行（抽1）"
+    }
   },
   {
     "id": "Cataclysm",
@@ -887,7 +1215,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/05_Legendary/Cataclysm.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageEnemyHero",
+        "v": 2
+      },
+      "text": "追加：对撞冲击波（敌分身2伤）"
+    }
   },
   {
     "id": "Cave_Spider",
@@ -914,7 +1250,20 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/01_Common/Cave_Spider.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onDamaged",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "受伤后：影子里的牙更毒（+1攻）",
+      "cond": {
+        "c": "selfHpBelow",
+        "v": 1
+      }
+    }
   },
   {
     "id": "Chain_Lightning",
@@ -939,7 +1288,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/02_Uncommon/Chain_Lightning.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageRandomEnemy",
+        "v": 1
+      },
+      "text": "追加：线圈余电（随机敌1伤）"
+    }
   },
   {
     "id": "Chaos_Serpent",
@@ -967,7 +1324,15 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/04_Epic/Chaos_Serpent.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onKill",
+      "effect": {
+        "k": "damageAllEnemies",
+        "v": 1
+      },
+      "text": "击杀角色：混沌涟漪（敌全体1伤）"
+    }
   },
   {
     "id": "Charging_Boar",
@@ -994,7 +1359,19 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/03_Rare/Charging_Boar.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onAttack",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "攻击时：特技油门踩死（本次+1攻）",
+      "cond": {
+        "c": "attackerIsHero"
+      }
+    }
   },
   {
     "id": "Cinder_Blast",
@@ -1019,7 +1396,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/02_Uncommon/Cinder_Blast.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageRandomEnemy",
+        "v": 1
+      },
+      "text": "追加：尘土迷眼（随机敌1伤）"
+    }
   },
   {
     "id": "Cinder_Imp",
@@ -1044,7 +1429,19 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/01_Common/Cinder_Imp.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "turnEnd",
+      "effect": {
+        "k": "damageEnemyHero",
+        "v": 1
+      },
+      "text": "回合结束：火星溅到对面（敌分身1伤）",
+      "cond": {
+        "c": "heroHpAbove",
+        "v": 18
+      }
+    }
   },
   {
     "id": "Consecration",
@@ -1069,7 +1466,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/04_Epic/Consecration.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "healHero",
+        "v": 2
+      },
+      "text": "追加：清场后灯还亮着（奶2）"
+    }
   },
   {
     "id": "Coral_Fish",
@@ -1094,7 +1499,16 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/01_Common/Coral_Fish.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onAllyDeath",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "友方角色死亡：鱼群受惊聚拢（+1攻）"
+    }
   },
   {
     "id": "Crypt_Guardian",
@@ -1122,7 +1536,16 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/03_Rare/Crypt_Guardian.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onHeroDamaged",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 0,
+        "hp": 1
+      },
+      "text": "分身受伤：守夜人把墓门抵得更紧（+1血）"
+    }
   },
   {
     "id": "Crystal_Golem",
@@ -1149,7 +1572,20 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/02_Uncommon/Crystal_Golem.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onDamaged",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 0,
+        "hp": 1
+      },
+      "text": "受伤后：晶壳再结晶（+1血）",
+      "cond": {
+        "c": "selfHpBelow",
+        "v": 3
+      }
+    }
   },
   {
     "id": "Death_Harbinger",
@@ -1177,7 +1613,15 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/04_Epic/Death_Harbinger.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onKill",
+      "effect": {
+        "k": "healHero",
+        "v": 2
+      },
+      "text": "击杀角色：预告片兑现（分身奶2）"
+    }
   },
   {
     "id": "Divination",
@@ -1202,7 +1646,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/02_Uncommon/Divination.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "draw",
+        "v": 1
+      },
+      "text": "追加：透印多显一行（抽1）"
+    }
   },
   {
     "id": "Divine_Light",
@@ -1227,7 +1679,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/03_Rare/Divine_Light.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "healHero",
+        "v": 1
+      },
+      "text": "追加：顶光多照一寸（奶1）"
+    }
   },
   {
     "id": "Dusk_Bat",
@@ -1254,7 +1714,20 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/01_Common/Dusk_Bat.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onAttack",
+      "effect": {
+        "k": "draw",
+        "v": 1
+      },
+      "text": "攻击时：夜幕捎回一封信（抽1）",
+      "cond": {
+        "c": "handCount",
+        "op": "<=",
+        "v": 1
+      }
+    }
   },
   {
     "id": "Echo_Wraith",
@@ -1281,7 +1754,16 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/02_Uncommon/Echo_Wraith.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onAllyDeath",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "友方角色死亡：残像多叠一层（+1攻）"
+    }
   },
   {
     "id": "Ember_Elemental",
@@ -1308,7 +1790,15 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/04_Epic/Ember_Elemental.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "turnEnd",
+      "effect": {
+        "k": "damageRandomEnemy",
+        "v": 1
+      },
+      "text": "回合结束：余烬乱飘（随机敌1伤）"
+    }
   },
   {
     "id": "Ember_Fox",
@@ -1333,7 +1823,15 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/01_Common/Ember_Fox.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onKill",
+      "effect": {
+        "k": "gainMana",
+        "v": 1
+      },
+      "text": "击杀角色：狐火点亮（+1法力）"
+    }
   },
   {
     "id": "Ember_Shot",
@@ -1358,7 +1856,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/01_Common/Ember_Shot.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageRandomEnemy",
+        "v": 1
+      },
+      "text": "追加：信号枪走火（随机敌1伤）"
+    }
   },
   {
     "id": "Eternal_Guardian",
@@ -1386,7 +1892,15 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/04_Epic/Eternal_Guardian.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onHeroDamaged",
+      "effect": {
+        "k": "healHero",
+        "v": 1
+      },
+      "text": "分身受伤：守卫把灯挑亮（奶1）"
+    }
   },
   {
     "id": "Eternitys_Call",
@@ -1411,7 +1925,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/05_Legendary/Eternitys_Call.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "draw",
+        "v": 1
+      },
+      "text": "追加：重拍送一条备用胶片（抽1）"
+    }
   },
   {
     "id": "Fireball",
@@ -1436,7 +1958,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/01_Common/Fireball.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageEnemyHero",
+        "v": 1
+      },
+      "text": "追加：手雷破片（敌分身1伤）"
+    }
   },
   {
     "id": "Firebolt",
@@ -1461,7 +1991,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/02_Uncommon/Firebolt.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageRandomEnemy",
+        "v": 1
+      },
+      "text": "追加：火漆溅一点（随机敌1伤）"
+    }
   },
   {
     "id": "Flame_Imp",
@@ -1488,7 +2026,18 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/03_Rare/Flame_Imp.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onAttack",
+      "effect": {
+        "k": "damageEnemyHero",
+        "v": 1
+      },
+      "text": "攻击时：打火机再摁一下（敌分身1伤）",
+      "cond": {
+        "c": "attackerIsHero"
+      }
+    }
   },
   {
     "id": "Flame_Pup",
@@ -1513,7 +2062,16 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/01_Common/Flame_Pup.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onKill",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "击杀角色：学徒出师（+1攻）"
+    }
   },
   {
     "id": "Flash_Flood",
@@ -1538,7 +2096,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/02_Uncommon/Flash_Flood.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageRandomEnemy",
+        "v": 1
+      },
+      "text": "追加：水炮冲倒一个（随机敌1伤）"
+    }
   },
   {
     "id": "Forest",
@@ -1563,7 +2129,15 @@
     "tokenCount": 1,
     "folder": "Cards/Special/Forest.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": "ENV_Forest.asset"
+    "targetEnvironment": "ENV_Forest.asset",
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "draw",
+        "v": 1
+      },
+      "text": "追加：日常场记多一格（抽1）"
+    }
   },
   {
     "id": "Forest_Wolf",
@@ -1590,7 +2164,19 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/01_Common/Forest_Wolf.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onAttack",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "攻击时：林线伏击得手（本次+1攻）",
+      "cond": {
+        "c": "attackerIsHero"
+      }
+    }
   },
   {
     "id": "Frost_Ambush",
@@ -1615,7 +2201,15 @@
     "tokenCount": 1,
     "folder": "Cards/Trap/02_Uncommon/Frost_Ambush.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageRandomEnemy",
+        "v": 1
+      },
+      "text": "追加：埋伏先冻一下（随机敌1伤）"
+    }
   },
   {
     "id": "Frost_Beetle",
@@ -1640,7 +2234,20 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/01_Common/Frost_Beetle.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onDamaged",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 0,
+        "hp": 1
+      },
+      "text": "受伤后：冰壳冻合（+1血）",
+      "cond": {
+        "c": "selfHpBelow",
+        "v": 1
+      }
+    }
   },
   {
     "id": "Frost_Nova",
@@ -1665,7 +2272,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/02_Uncommon/Frost_Nova.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageRandomEnemy",
+        "v": 1
+      },
+      "text": "追加：喷雾冻伤一处（随机敌1伤）"
+    }
   },
   {
     "id": "Frost_Warden",
@@ -1693,7 +2308,16 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/03_Rare/Frost_Warden.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onHeroDamaged",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "分身受伤：关主落闸（+1攻）"
+    }
   },
   {
     "id": "Frost_Wisp",
@@ -1720,7 +2344,15 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/02_Uncommon/Frost_Wisp.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onDamaged",
+      "effect": {
+        "k": "debuffAttacker",
+        "atk": 1
+      },
+      "text": "受伤后：霜雾缠住打它的手（攻方-1攻）"
+    }
   },
   {
     "id": "Frostbite_Owl",
@@ -1747,7 +2379,126 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/02_Uncommon/Frostbite_Owl.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onAttack",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "攻击时：狙镜结霜校准（本次+1攻）",
+      "cond": {
+        "c": "attackerIsHero"
+      }
+    }
+  },
+  {
+    "id": "Fusion_Event_Horizon",
+    "name": "衍月·视界尽头",
+    "desc": "合体召唤：黑洞邮差 + 终幕观测者。所有退信与所有落幕堆在同一个视界——她站在边上，替一切签收。",
+    "type": "Monster",
+    "rarity": "Legendary",
+    "cost": 0,
+    "attack": 7,
+    "health": 7,
+    "spellEffect": "None",
+    "effectValue": 0,
+    "battlecryEffect": "None",
+    "battlecryValue": 0,
+    "deathrattleEffect": "None",
+    "deathrattleValue": 0,
+    "keywords": [
+      "Taunt",
+      "Lifesteal"
+    ],
+    "trapTrigger": "None",
+    "trapThreshold": 0,
+    "isToken": true,
+    "isStarter": false,
+    "tokenCount": 1,
+    "folder": "Cards/Monster/06_Fusion/Fusion_Event_Horizon.asset",
+    "tokensToSpawn": [],
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onKill",
+      "effect": {
+        "k": "damageAllEnemies",
+        "v": 2
+      },
+      "text": "击杀角色：视界坍缩（敌全体2伤）"
+    }
+  },
+  {
+    "id": "Fusion_Starforge",
+    "name": "衍月·燃星投递员",
+    "desc": "合体召唤：造星者 + 逐星信使。她把还没点燃的恒星塞进邮包，一路烧着送过去。",
+    "type": "Monster",
+    "rarity": "Legendary",
+    "cost": 0,
+    "attack": 6,
+    "health": 5,
+    "spellEffect": "None",
+    "effectValue": 0,
+    "battlecryEffect": "None",
+    "battlecryValue": 0,
+    "deathrattleEffect": "None",
+    "deathrattleValue": 0,
+    "keywords": [
+      "Charge"
+    ],
+    "trapTrigger": "None",
+    "trapThreshold": 0,
+    "isToken": true,
+    "isStarter": false,
+    "tokenCount": 1,
+    "folder": "Cards/Monster/06_Fusion/Fusion_Starforge.asset",
+    "tokensToSpawn": [],
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onKill",
+      "effect": {
+        "k": "gainMana",
+        "v": 2
+      },
+      "text": "击杀角色：恒星签收（+2法力）"
+    }
+  },
+  {
+    "id": "Fusion_Twin_Moon",
+    "name": "衍月·双月同天",
+    "desc": "合体召唤：镜影少女 + 溯流少女。镜里镜外两个她同时抬头——两轮月亮挂在同一片天上。",
+    "type": "Monster",
+    "rarity": "Legendary",
+    "cost": 0,
+    "attack": 4,
+    "health": 7,
+    "spellEffect": "None",
+    "effectValue": 0,
+    "battlecryEffect": "None",
+    "battlecryValue": 0,
+    "deathrattleEffect": "None",
+    "deathrattleValue": 0,
+    "keywords": [
+      "Taunt",
+      "Shield"
+    ],
+    "trapTrigger": "None",
+    "trapThreshold": 0,
+    "isToken": true,
+    "isStarter": false,
+    "tokenCount": 1,
+    "folder": "Cards/Monster/06_Fusion/Fusion_Twin_Moon.asset",
+    "tokensToSpawn": [],
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onHeroDamaged",
+      "effect": {
+        "k": "healHero",
+        "v": 2
+      },
+      "text": "分身受伤：双月交辉（奶2）"
+    }
   },
   {
     "id": "Genesis",
@@ -1772,7 +2523,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/05_Legendary/Genesis.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "healHero",
+        "v": 3
+      },
+      "text": "追加：重启自检修复（奶3）"
+    }
   },
   {
     "id": "Gravel_Hound",
@@ -1797,7 +2556,16 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/01_Common/Gravel_Hound.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onAllyDeath",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "友方角色死亡：看门犬红了眼（+1攻）"
+    }
   },
   {
     "id": "Greater_Heal",
@@ -1822,7 +2590,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/02_Uncommon/Greater_Heal.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "healHero",
+        "v": 1
+      },
+      "text": "追加：急救舱多输一袋（奶1）"
+    }
   },
   {
     "id": "Healing_Touch",
@@ -1847,7 +2623,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/01_Common/Healing_Touch.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "healHero",
+        "v": 1
+      },
+      "text": "追加：医疗贴边角料（奶1）"
+    }
   },
   {
     "id": "Healing_Wisp",
@@ -1874,7 +2658,19 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/02_Uncommon/Healing_Wisp.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "turnEnd",
+      "effect": {
+        "k": "healHero",
+        "v": 1
+      },
+      "text": "回合结束：医疗包漏一点光（奶1）",
+      "cond": {
+        "c": "heroHpBelow",
+        "v": 12
+      }
+    }
   },
   {
     "id": "Hellfire",
@@ -1899,7 +2695,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/04_Epic/Hellfire.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageEnemyHero",
+        "v": 1
+      },
+      "text": "追加：燃烧弹燎到分身（敌分身1伤）"
+    }
   },
   {
     "id": "Hollow_Shade",
@@ -1926,7 +2730,16 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/01_Common/Hollow_Shade.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onAllyDeath",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "友方角色死亡：替身把空缺演上（+1攻）"
+    }
   },
   {
     "id": "Holy_Ground",
@@ -1951,7 +2764,15 @@
     "tokenCount": 1,
     "folder": "Cards/Special/Holy_Ground.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": "ENV_HolyGround.asset"
+    "targetEnvironment": "ENV_HolyGround.asset",
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "healHero",
+        "v": 2
+      },
+      "text": "追加：聚光灯下暖一点（奶2）"
+    }
   },
   {
     "id": "Holy_Nova",
@@ -1976,7 +2797,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/04_Epic/Holy_Nova.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "healHero",
+        "v": 2
+      },
+      "text": "追加：氙灯余晖（奶2）"
+    }
   },
   {
     "id": "Inferno_Drake",
@@ -2004,7 +2833,15 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/04_Epic/Inferno_Drake.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onKill",
+      "effect": {
+        "k": "damageEnemyHero",
+        "v": 2
+      },
+      "text": "击杀角色：龙息扫过片场（敌分身2伤）"
+    }
   },
   {
     "id": "Iron_Bulwark",
@@ -2032,7 +2869,20 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/02_Uncommon/Iron_Bulwark.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onDamaged",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 0,
+        "hp": 1
+      },
+      "text": "受伤后：武行组再叠一层垫（+1血）",
+      "cond": {
+        "c": "selfHpBelow",
+        "v": 3
+      }
+    }
   },
   {
     "id": "Iron_Squire",
@@ -2057,7 +2907,16 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/01_Common/Iron_Squire.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onAllyDeath",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "友方角色死亡：见习场务顶班（+1攻）"
+    }
   },
   {
     "id": "Lava_Hound",
@@ -2084,7 +2943,18 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/02_Uncommon/Lava_Hound.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onAttack",
+      "effect": {
+        "k": "damageEnemyHero",
+        "v": 1
+      },
+      "text": "攻击时：熔岩甩尾（敌分身1伤）",
+      "cond": {
+        "c": "attackerIsHero"
+      }
+    }
   },
   {
     "id": "Life_Tap",
@@ -2109,7 +2979,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/02_Uncommon/Life_Tap.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "draw",
+        "v": 1
+      },
+      "text": "追加：输血泵顺带抽一管（抽1）"
+    }
   },
   {
     "id": "Malachar_Doomcaller",
@@ -2137,7 +3015,15 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/05_Legendary/Malachar_Doomcaller.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onKill",
+      "effect": {
+        "k": "damageAllEnemies",
+        "v": 2
+      },
+      "text": "击杀角色：末日呼唤回响（敌全体2伤）"
+    }
   },
   {
     "id": "Mana_Trap",
@@ -2162,7 +3048,15 @@
     "tokenCount": 1,
     "folder": "Cards/Trap/02_Uncommon/Mana_Trap.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "gainMana",
+        "v": 1
+      },
+      "text": "追加：电量陷阱回充（+1法力）"
+    }
   },
   {
     "id": "Mass_Renewal",
@@ -2187,7 +3081,16 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/03_Rare/Mass_Renewal.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "buffAllies",
+        "atk": 0,
+        "hp": 1
+      },
+      "text": "追加：群演醒来活动筋骨（己方全体+1血）"
+    }
   },
   {
     "id": "Mending_Light",
@@ -2212,7 +3115,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/01_Common/Mending_Light.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "healHero",
+        "v": 1
+      },
+      "text": "追加：焊枪余光（奶1）"
+    }
   },
   {
     "id": "Meteor_Fall",
@@ -2237,7 +3148,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/04_Epic/Meteor_Fall.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageEnemyHero",
+        "v": 1
+      },
+      "text": "追加：陨石余波（敌分身1伤）"
+    }
   },
   {
     "id": "Meteor_Strike",
@@ -2262,7 +3181,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/04_Epic/Meteor_Strike.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageEnemyHero",
+        "v": 1
+      },
+      "text": "追加：炮击许可附带震波（敌分身1伤）"
+    }
   },
   {
     "id": "Minor_Flame",
@@ -2287,7 +3214,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/01_Common/Minor_Flame.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageRandomEnemy",
+        "v": 1
+      },
+      "text": "追加：打火机燎一下（随机敌1伤）"
+    }
   },
   {
     "id": "Mirror_Shade",
@@ -2315,7 +3250,20 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/03_Rare/Mirror_Shade.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onDamaged",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "受伤后：镜面裂纹折射杀意（+1攻）",
+      "cond": {
+        "c": "selfHpBelow",
+        "v": 2
+      }
+    }
   },
   {
     "id": "Moss_Creeper",
@@ -2340,7 +3288,20 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/01_Common/Moss_Creeper.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "turnEnd",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 0,
+        "hp": 1
+      },
+      "text": "回合结束：苔藓慢慢长（+1血）",
+      "cond": {
+        "c": "selfHpBelow",
+        "v": 2
+      }
+    }
   },
   {
     "id": "Mud_Golem",
@@ -2367,7 +3328,20 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/01_Common/Mud_Golem.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onDamaged",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 0,
+        "hp": 1
+      },
+      "text": "受伤后：河泥补身（+1血）",
+      "cond": {
+        "c": "selfHpBelow",
+        "v": 2
+      }
+    }
   },
   {
     "id": "Night_Owl",
@@ -2394,7 +3368,20 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/01_Common/Night_Owl.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onAttack",
+      "effect": {
+        "k": "draw",
+        "v": 1
+      },
+      "text": "攻击时：夜巡捎回情报（抽1）",
+      "cond": {
+        "c": "handCount",
+        "op": "<=",
+        "v": 1
+      }
+    }
   },
   {
     "id": "Overlord_Trap",
@@ -2419,7 +3406,15 @@
     "tokenCount": 1,
     "folder": "Cards/Trap/03_Rare/Overlord_Trap.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageEnemyHero",
+        "v": 1
+      },
+      "text": "追加：巨物警报震一下（敌分身1伤）"
+    }
   },
   {
     "id": "Phantom_Assassin",
@@ -2447,7 +3442,15 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/03_Rare/Phantom_Assassin.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onKill",
+      "effect": {
+        "k": "gainMana",
+        "v": 1
+      },
+      "text": "击杀角色：幻影收刀返场（+1法力）"
+    }
   },
   {
     "id": "Plague_Bearer",
@@ -2475,7 +3478,15 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/03_Rare/Plague_Bearer.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onAllyDeath",
+      "effect": {
+        "k": "damageRandomEnemy",
+        "v": 1
+      },
+      "text": "友方角色死亡：疫信扩散（随机敌1伤）"
+    }
   },
   {
     "id": "Plague_Rat",
@@ -2502,7 +3513,16 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/02_Uncommon/Plague_Rat.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onAllyDeath",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "友方角色死亡：拾疫壮大（+1攻）"
+    }
   },
   {
     "id": "Premonition",
@@ -2527,7 +3547,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/01_Common/Premonition.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "draw",
+        "v": 1
+      },
+      "text": "追加：笔记里夹着下一页（抽1）"
+    }
   },
   {
     "id": "Prophetic_Vision",
@@ -2552,7 +3580,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/03_Rare/Prophetic_Vision.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "draw",
+        "v": 1
+      },
+      "text": "追加：分镜多画一格（抽1）"
+    }
   },
   {
     "id": "Quick_Draw",
@@ -2577,7 +3613,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/01_Common/Quick_Draw.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "gainMana",
+        "v": 1
+      },
+      "text": "追加：快进省下半格电（+1法力）"
+    }
   },
   {
     "id": "Raging_Wolf",
@@ -2604,7 +3648,16 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/03_Rare/Raging_Wolf.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onKill",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "击杀角色：群演头目立威（+1攻）"
+    }
   },
   {
     "id": "Rain_of_Arrows",
@@ -2629,7 +3682,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/04_Epic/Rain_of_Arrows.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageRandomEnemy",
+        "v": 1
+      },
+      "text": "追加：箭阵漏网一支（随机敌1伤）"
+    }
   },
   {
     "id": "Rally_the_Ancients",
@@ -2654,7 +3715,16 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/05_Legendary/Rally_the_Ancients.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "buffAllies",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "追加：重聚提气（己方全体+1攻）"
+    }
   },
   {
     "id": "Reckless_Berserker",
@@ -2681,7 +3751,16 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/04_Epic/Reckless_Berserker.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onDamaged",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 2,
+        "hp": 0
+      },
+      "text": "受伤后：不要替身不要命（+2攻）"
+    }
   },
   {
     "id": "Restore",
@@ -2706,7 +3785,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/01_Common/Restore.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "healHero",
+        "v": 1
+      },
+      "text": "追加：修复台顺手抛光（奶1）"
+    }
   },
   {
     "id": "Revelation",
@@ -2731,7 +3818,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/04_Epic/Revelation.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "draw",
+        "v": 1
+      },
+      "text": "追加：完整剧本附赠番外（抽1）"
+    }
   },
   {
     "id": "River_Sprite",
@@ -2756,7 +3851,19 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/01_Common/River_Sprite.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "turnEnd",
+      "effect": {
+        "k": "healHero",
+        "v": 1
+      },
+      "text": "回合结束：拾光者递一点暖（奶1）",
+      "cond": {
+        "c": "heroHpBelow",
+        "v": 10
+      }
+    }
   },
   {
     "id": "Rock_Tortoise",
@@ -2783,7 +3890,16 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/01_Common/Rock_Tortoise.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onHeroDamaged",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 0,
+        "hp": 1
+      },
+      "text": "分身受伤：老僧把壳缩紧（+1血）"
+    }
   },
   {
     "id": "Sand_Crawler",
@@ -2808,7 +3924,16 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/01_Common/Sand_Crawler.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onAllyDeath",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "友方角色死亡：沙海吞悲（+1攻）"
+    }
   },
   {
     "id": "Scorch",
@@ -2833,7 +3958,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/01_Common/Scorch.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageRandomEnemy",
+        "v": 1
+      },
+      "text": "追加：烧录过热（随机敌1伤）"
+    }
   },
   {
     "id": "Shadow_Stalker",
@@ -2861,7 +3994,15 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/02_Uncommon/Shadow_Stalker.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onKill",
+      "effect": {
+        "k": "draw",
+        "v": 1
+      },
+      "text": "击杀角色：卧底拿到名单（抽1）"
+    }
   },
   {
     "id": "Shadow_Wraith",
@@ -2889,7 +4030,15 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/04_Epic/Shadow_Wraith.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onKill",
+      "effect": {
+        "k": "healHero",
+        "v": 2
+      },
+      "text": "击杀角色：掠食反哺（分身奶2）"
+    }
   },
   {
     "id": "Shield_Bearer",
@@ -2916,7 +4065,16 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/01_Common/Shield_Bearer.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onHeroDamaged",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 0,
+        "hp": 1
+      },
+      "text": "分身受伤：人墙再举高一点（+1血）"
+    }
   },
   {
     "id": "Siege_Colossus",
@@ -2943,7 +4101,20 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/03_Rare/Siege_Colossus.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onDamaged",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "受伤后：攻城装甲过载（+1攻）",
+      "cond": {
+        "c": "selfHpBelow",
+        "v": 4
+      }
+    }
   },
   {
     "id": "Solarius_the_Radiant",
@@ -2972,7 +4143,15 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/05_Legendary/Solarius_the_Radiant.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "turnStart",
+      "effect": {
+        "k": "healHero",
+        "v": 2
+      },
+      "text": "回合开始：光辉照拂（分身奶2）"
+    }
   },
   {
     "id": "Soul_Drain",
@@ -2997,7 +4176,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/03_Rare/Soul_Drain.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "healHero",
+        "v": 1
+      },
+      "text": "追加：虹吸回漏（奶1）"
+    }
   },
   {
     "id": "Soul_Reaper",
@@ -3024,7 +4211,16 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/03_Rare/Soul_Reaper.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onKill",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 1
+      },
+      "text": "击杀角色：收割主角戏份（+1/+1）"
+    }
   },
   {
     "id": "Spark",
@@ -3049,7 +4245,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/03_Rare/Spark.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageRandomEnemy",
+        "v": 1
+      },
+      "text": "追加：火花塞跳电（随机敌1伤）"
+    }
   },
   {
     "id": "Spirit_Mend",
@@ -3074,7 +4278,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/02_Uncommon/Spirit_Mend.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "healHero",
+        "v": 1
+      },
+      "text": "追加：缝合仪顺手补一针（奶1）"
+    }
   },
   {
     "id": "Starfall",
@@ -3099,7 +4311,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/03_Rare/Starfall.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageRandomEnemy",
+        "v": 1
+      },
+      "text": "追加：投影漏一颗星（随机敌1伤）"
+    }
   },
   {
     "id": "Stone_Elemental",
@@ -3124,7 +4344,20 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/01_Common/Stone_Elemental.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onDamaged",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "受伤后：岩灵崩出棱角（+1攻）",
+      "cond": {
+        "c": "selfHpBelow",
+        "v": 2
+      }
+    }
   },
   {
     "id": "Stone_Guard",
@@ -3151,7 +4384,16 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/01_Common/Stone_Guard.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onHeroDamaged",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 0,
+        "hp": 1
+      },
+      "text": "分身受伤：石垒再垒一层（+1血）"
+    }
   },
   {
     "id": "Stone_Sentinel",
@@ -3178,7 +4420,16 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/02_Uncommon/Stone_Sentinel.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onAllyDeath",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "友方角色死亡：纪念石像睁眼（+1攻）"
+    }
   },
   {
     "id": "Storm_Crow",
@@ -3205,7 +4456,20 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/01_Common/Storm_Crow.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onAttack",
+      "effect": {
+        "k": "draw",
+        "v": 1
+      },
+      "text": "攻击时：邮差顺路取件（抽1）",
+      "cond": {
+        "c": "handCount",
+        "op": "<=",
+        "v": 1
+      }
+    }
   },
   {
     "id": "Storm_Rider",
@@ -3232,7 +4496,15 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/04_Epic/Storm_Rider.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onKill",
+      "effect": {
+        "k": "gainMana",
+        "v": 1
+      },
+      "text": "击杀角色：骑手借风（+1法力）"
+    }
   },
   {
     "id": "Storm_Titan",
@@ -3260,7 +4532,15 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/04_Epic/Storm_Titan.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onHeroDamaged",
+      "effect": {
+        "k": "damageRandomEnemy",
+        "v": 2
+      },
+      "text": "分身受伤：泰坦落雷（随机敌2伤）"
+    }
   },
   {
     "id": "Sudden_Insight",
@@ -3285,7 +4565,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/02_Uncommon/Sudden_Insight.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "draw",
+        "v": 1
+      },
+      "text": "追加：提词器多滚一行（抽1）"
+    }
   },
   {
     "id": "Swamp_Rat",
@@ -3310,7 +4598,16 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/01_Common/Swamp_Rat.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onAllyDeath",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "友方角色死亡：拾荒者捡漏（+1攻）"
+    }
   },
   {
     "id": "The_Coin",
@@ -3360,7 +4657,15 @@
     "tokenCount": 1,
     "folder": "Cards/Trap/05_Legendary/The_Reckoning.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageEnemyHero",
+        "v": 2
+      },
+      "text": "追加：清算利息（敌分身2伤）"
+    }
   },
   {
     "id": "Thorn_Snare",
@@ -3385,7 +4690,15 @@
     "tokenCount": 1,
     "folder": "Cards/Trap/01_Common/Thorn_Snare.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageRandomEnemy",
+        "v": 1
+      },
+      "text": "追加：绊索先勒一道（随机敌1伤）"
+    }
   },
   {
     "id": "Thunder_Drake",
@@ -3412,7 +4725,15 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/03_Rare/Thunder_Drake.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onKill",
+      "effect": {
+        "k": "damageEnemyHero",
+        "v": 2
+      },
+      "text": "击杀角色：战姬追雷（敌分身2伤）"
+    }
   },
   {
     "id": "Tide_Caller",
@@ -3439,7 +4760,21 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/02_Uncommon/Tide_Caller.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "turnEnd",
+      "effect": {
+        "k": "buffAllies",
+        "atk": 0,
+        "hp": 1
+      },
+      "text": "回合结束：潮水托起全员（己方全体+1血）",
+      "cond": {
+        "c": "boardCount",
+        "op": ">=",
+        "v": 3
+      }
+    }
   },
   {
     "id": "Vengeful_Barrier",
@@ -3464,7 +4799,15 @@
     "tokenCount": 1,
     "folder": "Cards/Trap/03_Rare/Vengeful_Barrier.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageRandomEnemy",
+        "v": 1
+      },
+      "text": "追加：回波先弹一下（随机敌1伤）"
+    }
   },
   {
     "id": "Venom_Fang",
@@ -3492,7 +4835,16 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/02_Uncommon/Venom_Fang.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onKill",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "击杀角色：毒刃饮血开锋（+1攻）"
+    }
   },
   {
     "id": "Vine_Lurker",
@@ -3517,7 +4869,20 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/01_Common/Vine_Lurker.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onDamaged",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 0,
+        "hp": 1
+      },
+      "text": "受伤后：藤蔓缠合伤口（+1血）",
+      "cond": {
+        "c": "selfHpBelow",
+        "v": 1
+      }
+    }
   },
   {
     "id": "Void_Bolt",
@@ -3542,7 +4907,15 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/04_Epic/Void_Bolt.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageEnemyHero",
+        "v": 1
+      },
+      "text": "追加：虚空钉穿透（敌分身1伤）"
+    }
   },
   {
     "id": "Void_Sovereign",
@@ -3571,7 +4944,15 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/05_Legendary/Void_Sovereign.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onKill",
+      "effect": {
+        "k": "damageAllEnemies",
+        "v": 2
+      },
+      "text": "击杀角色：影后谢幕，虚空鼓掌（敌全体2伤）"
+    }
   },
   {
     "id": "Void_Stalker",
@@ -3599,7 +4980,16 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/03_Rare/Void_Stalker.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onKill",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "击杀角色：影猎手记下一笔（+1攻）"
+    }
   },
   {
     "id": "Vulcano",
@@ -3624,7 +5014,15 @@
     "tokenCount": 1,
     "folder": "Cards/Special/Vulcano.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": "ENV_Vulcano.asset"
+    "targetEnvironment": "ENV_Vulcano.asset",
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageRandomEnemy",
+        "v": 1
+      },
+      "text": "追加：引爆器火星（随机敌1伤）"
+    }
   },
   {
     "id": "War_Banner",
@@ -3649,7 +5047,16 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/04_Epic/War_Banner.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "buffAllies",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "追加：扩音器提气（己方全体+1攻）"
+    }
   },
   {
     "id": "Warning_Ward",
@@ -3674,7 +5081,15 @@
     "tokenCount": 1,
     "folder": "Cards/Trap/01_Common/Warning_Ward.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "draw",
+        "v": 1
+      },
+      "text": "追加：感应器提前报一页（抽1）"
+    }
   },
   {
     "id": "Wind_Dancer",
@@ -3701,7 +5116,19 @@
     "tokenCount": 1,
     "folder": "Cards/Monster/02_Uncommon/Wind_Dancer.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onAttack",
+      "effect": {
+        "k": "buffSelf",
+        "atk": 1,
+        "hp": 0
+      },
+      "text": "攻击时：威亚荡到最高点（本次+1攻）",
+      "cond": {
+        "c": "attackerIsHero"
+      }
+    }
   },
   {
     "id": "World_Ender",
@@ -3726,6 +5153,14 @@
     "tokenCount": 1,
     "folder": "Cards/Spell/04_Epic/World_Ender.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "skill": {
+      "trigger": "onPlay",
+      "effect": {
+        "k": "damageEnemyHero",
+        "v": 2
+      },
+      "text": "追加：拆迁令扬尘（敌分身2伤）"
+    }
   }
 ]
