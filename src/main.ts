@@ -13,8 +13,8 @@ import {
   type SaveData, loadSave, saveSave, grantNewbieGift,
   openPack, canOpenPack, craft, disenchant, checkDeck, resolveDeckCards,
   redeemCinemaCode, recordMatch, CINEMA_GRANTS,
-  OPPONENTS, pickOpponent, deckFromIds,
-  COLLECTIBLE, PACK_COST, DECK_SIZE, MAX_COPIES, CRAFT_COST, DISCARD_GAIN,
+  OPPONENTS, pickOpponent, deckFromIds, pickVenue, venueCards,
+  COLLECTIBLE, PACK_COST, DECK_SIZE, FIELD_SIZE, MAX_COPIES, CRAFT_COST, DISCARD_GAIN,
 } from './meta';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -49,13 +49,18 @@ function renderHome() {
 }
 
 // ────────────────────────── 对战流程 ──────────────────────────
+let currentVenue: ReturnType<typeof pickVenue> | null = null;
+
 function startMatch() {
   save = grantNewbieGift(save); // 幂等；首次进入发礼盒
+  currentVenue = pickVenue();
   const playerDeck = resolveDeckCards(save.deck);
   const enemyDeck = deckFromIds(currentOpp.deck);
+  const field = venueCards(currentVenue);
   st = newBattle({
     seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0,
     playerDeck, enemyDeck,
+    environment: currentVenue.id, fieldCards: field,
   });
   startBattle(st);
   pendingAttack = -1;
@@ -88,6 +93,7 @@ function renderZones() {
   const eHero = $('enemyHero');
   eHero.querySelector('.name')!.textContent = currentOpp.name;
   eHero.querySelector('.hp')!.textContent = String(st.enemy.health);
+  eHero.querySelector('.deck')!.textContent = `牌库 ${st.enemy.deck.length}`;
   eHero.classList.toggle('targetable', pendingAttack >= 0 && isPlayerTurn());
   eHero.onclick = () => { if (pendingAttack >= 0) { attack(st, 'player', pendingAttack, 'hero'); pendingAttack = -1; render(); } };
 
@@ -104,6 +110,7 @@ function renderZones() {
 
   const pHero = $('playerHero');
   pHero.querySelector('.hp')!.textContent = String(st.player.health);
+  pHero.querySelector('.deck')!.textContent = `牌库 ${st.player.deck.length}`;
   $('playerSlots').innerHTML = '';
   st.player.board.forEach((m, i) => {
     const el = minionEl(m, false);
@@ -152,7 +159,7 @@ function renderHand() {
 function renderBar() {
   $('mana').textContent = `法力 ${st.player.mana}/${st.player.manaCrystals}`;
   const env = envById(st.environment);
-  $('env').textContent = env ? `环境：${env.name}` : '';
+  $('env').textContent = env ? `场地：${env.name}` : '';
   $('turn').textContent = `第 ${st.turn} 回合 · ${isPlayerTurn() ? '你的回合' : `${currentOpp.name}行动中`}`;
   ($('endBtn') as HTMLButtonElement).disabled = !isPlayerTurn();
   ($('hpBtn') as HTMLButtonElement).disabled = !isPlayerTurn();
@@ -300,7 +307,7 @@ function openDeckBuilder() {
         while (d.length < DECK_SIZE && count(c.id) < Math.min(own, MAX_COPIES)) d.push(c.id);
       }
       save = saveSave({ ...save, deck: d });
-      toast(d.length === DECK_SIZE ? '已按收藏补满 20 张' : `收藏不够，只凑到 ${d.length} 张`);
+      toast(d.length === DECK_SIZE ? `已按收藏补满 ${DECK_SIZE} 张` : `收藏不够，只凑到 ${d.length} 张`);
       (window as any).__panelRerender();
     };
     const g = $('deckGrid');
@@ -394,7 +401,8 @@ function showWelcome() {
   $('panel').classList.add('open');
   $('panelBody').innerHTML = `
     <div style="color:var(--dim);font-size:14px;line-height:1.9;margin-bottom:18px">
-      一套 20 张新手牌组已组好，直接开打就行。<br>
+      一套 <b style="color:var(--gold)">${DECK_SIZE} 张</b>新手牌组已组好，直接开打就行。<br>
+      每场固定 100 张进场：你的 ${DECK_SIZE} 张卡组 ＋ 场地借给双方的 ${FIELD_SIZE} 张场地卡（双方相同、不占卡组名额）。<br>
       另外随机抽了 <b style="color:var(--gold)">${cards.length} 张散卡</b>给你——对战赢金币、开包、找电影院领赠礼码，慢慢攒出自己的卡池。<br>
       你的对手也是玩家（由程序代打），各有各的主题牌组，打赢一个换一个。
     </div>

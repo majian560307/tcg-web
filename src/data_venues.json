@@ -1,0 +1,46 @@
+[
+  {
+    "id": "Forest",
+    "name": "森林",
+    "desc": "平静的森林，没有任何特殊效果——公平对决的中立之地。",
+    "cards": [
+      "Forest_Wolf", "Bog_Toad", "Bramble_Cat", "Cave_Spider", "Ember_Fox", "Moss_Creeper",
+      "Mud_Golem", "Night_Owl", "River_Sprite", "Sand_Crawler", "Stone_Guard", "Storm_Crow",
+      "Swamp_Rat", "Vine_Lurker", "Wind_Dancer", "Venom_Fang", "Raging_Wolf", "Charging_Boar",
+      "Thorn_Snare", "Warning_Ward"
+    ]
+  },
+  {
+    "id": "Vulcano",
+    "name": "火山",
+    "desc": "火山灼热炙烤场上所有生物——每回合结束受到1点伤害。",
+    "cards": [
+      "Flame_Pup", "Cinder_Imp", "Blazing_Imp", "Lava_Hound", "Flame_Imp", "Ember_Elemental",
+      "Blaze_Hydra", "Inferno_Drake", "Fireball", "Fireball", "Scorch", "Minor_Flame",
+      "Firebolt", "Cinder_Blast", "Hellfire", "Meteor_Fall", "Rain_of_Arrows", "Spark",
+      "Apocalypse_Flame", "Blazing_Phoenix"
+    ]
+  },
+  {
+    "id": "Arctic",
+    "name": "冰原",
+    "desc": "严寒麻痹战士：治疗只有一半效果，且每回合少抽1张牌。",
+    "cards": [
+      "Frost_Beetle", "Frostbite_Owl", "Frost_Wisp", "Frost_Warden", "Frost_Nova", "Frost_Nova",
+      "Blizzard", "Crystal_Golem", "Shield_Bearer", "Iron_Squire", "Arcane_Missile", "Cantrip",
+      "Divination", "Mana_Trap", "Arcane_Familiar", "Premonition", "Echo_Wraith", "Flash_Flood",
+      "Starfall", "Void_Bolt"
+    ]
+  },
+  {
+    "id": "HolyGround",
+    "name": "圣地",
+    "desc": "圣地使法术系治疗提升50%。",
+    "cards": [
+      "Healing_Wisp", "Divine_Light", "Spirit_Mend", "Greater_Heal", "Mending_Light", "Healing_Touch",
+      "Holy_Nova", "Consecration", "Mass_Renewal", "Revelation", "Restore", "Iron_Bulwark",
+      "Eternal_Guardian", "Stone_Sentinel", "Rally_the_Ancients", "Genesis", "Prophetic_Vision",
+      "The_Reckoning", "Blazing_Phoenix", "Divination"
+    ]
+  }
+]

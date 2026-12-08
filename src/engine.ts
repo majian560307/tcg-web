@@ -34,8 +34,13 @@ let uidCounter = 1;
 export function resetUids() { uidCounter = 1; }
 export function nextUid() { return uidCounter++; }
 
+// ── 进场规模（每场固定 100 张 = 卡组 80 + 场地卡 20，双方对称）──
+export const DECK_SIZE = 80; // 玩家自带卡组张数
+export const FIELD_SIZE = 20; // 场地借给每方各一份的「场地专属卡」，不占卡组名额
+export const MAX_COPIES = 2; // 同名上限（全稀有度统一 2）
+
 /** 起手卡组：优先本职业 starter 池，否则从可收集池抽（对齐 Unity 版 starter 逻辑） */
-export function buildDeck(pool: CardDef[], size = 20, rng: () => number = Math.random): CardDef[] {
+export function buildDeck(pool: CardDef[], size = DECK_SIZE, rng: () => number = Math.random): CardDef[] {
   const collectible = pool.filter(c => !c.isToken && !c.folder.includes('/Special'));
   const starters = collectible.filter(c => c.isStarter);
   const deck: CardDef[] = [];
@@ -71,22 +76,32 @@ export interface NewBattleOpts {
   playerDeck?: CardDef[];
   enemyDeck?: CardDef[];
   startingHealth?: number;
+  environment?: string | null; // 场地 id（决定环境效果 + 场地卡）
+  fieldCards?: CardDef[]; // 场地借给双方的专属卡（各发一份相同，不占卡组名额）
 }
 
+/**
+ * 建一局。进场规模固定为「卡组 80 + 场地卡 20 = 100 张/方」：
+ * 场地卡是环境借给双方的同一份，双方对称——谁也不能多带。
+ */
 export function newBattle(opts: NewBattleOpts = {}): BattleState {
   const rng = makeRng(opts.seed ?? (Date.now() ^ (Math.random() * 1e9)));
-  const pDeck = opts.playerDeck ?? buildDeck(ALL_CARDS, 20, rng);
-  const eDeck = opts.enemyDeck ?? buildDeck(ALL_CARDS, 20, rng);
+  const pDeck = opts.playerDeck ?? buildDeck(ALL_CARDS, DECK_SIZE, rng);
+  const eDeck = opts.enemyDeck ?? buildDeck(ALL_CARDS, DECK_SIZE, rng);
+  const field = opts.fieldCards ?? [];
   const st: BattleState = {
     rng,
     turn: 0,
     activeSide: 'player',
     phase: 'playing',
-    environment: null,
-    player: newPlayer('player', pDeck),
-    enemy: newPlayer('enemy', eDeck),
+    environment: opts.environment ?? null,
+    player: newPlayer('player', [...pDeck, ...field]),
+    enemy: newPlayer('enemy', [...eDeck, ...field]),
     log: [],
   };
+  // 洗牌：双方各自洗自己的 100 张（场地卡已混入）
+  shuffle(st.player.deck, rng);
+  shuffle(st.enemy.deck, rng);
   if (opts.startingHealth) {
     st.player.health = st.player.maxHealth = opts.startingHealth;
     st.enemy.health = st.enemy.maxHealth = opts.startingHealth;

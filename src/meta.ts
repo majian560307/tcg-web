@@ -8,7 +8,9 @@
  * 本文件不碰 DOM，全部纯函数 + 一个 localStorage 读写边界，方便单测。
  */
 import type { CardDef, Rarity } from './types';
-import { ALL_CARDS, CARD_BY_ID, makeRng } from './engine';
+import { ALL_CARDS, CARD_BY_ID, makeRng, DECK_SIZE, FIELD_SIZE, MAX_COPIES } from './engine';
+
+export { DECK_SIZE, FIELD_SIZE, MAX_COPIES }; // 规模常量单一来源在 engine
 
 // ── 可收集卡池（排除 token 与 Special 环境卡，对齐 buildDeck 的可收集口径）──
 export const COLLECTIBLE: CardDef[] = ALL_CARDS.filter(
@@ -19,8 +21,6 @@ export const COLLECTIBLE: CardDef[] = ALL_CARDS.filter(
 export const PACK_COST = 100; // 一包含金币
 export const PACK_SIZE = 5; // 一包几张
 export const WIN_GOLD = 60; // 对战胜利奖励
-export const DECK_SIZE = 20; // 一副牌库张数（沿用引擎）
-export const MAX_COPIES = 2; // 同名上限（引擎 buildDeck 口径，全稀有度统一 2）
 
 /** 合成一张需要的粉尘 / 分解一张回收的粉尘 */
 export const CRAFT_COST: Record<Rarity, number> = {
@@ -53,7 +53,7 @@ export interface SaveData {
 }
 
 const SAVE_KEY = 'tcg-web-save-v1';
-const SAVE_VERSION = 1;
+const SAVE_VERSION = 2; // v2: 卡组 20→80（每场 100 张 = 80+20 场地卡），旧档自动补组
 
 export function emptySave(): SaveData {
   return {
@@ -76,10 +76,25 @@ export function loadSave(): SaveData {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return emptySave();
     const parsed = JSON.parse(raw) as Partial<SaveData>;
-    return { ...emptySave(), ...parsed };
+    const s: SaveData = { ...emptySave(), ...parsed };
+    // v1→v2 迁移：卡组规模 20→80。旧牌库不足 80 张则按收藏自动补满，避免一加载就「构筑非法」。
+    if (s.deck.length < DECK_SIZE) s.deck = autoFillDeck(s.deck, s.collection);
+    s.version = SAVE_VERSION;
+    return s;
   } catch {
     return emptySave();
   }
+}
+
+/** 用收藏把一副不完整的牌库补到 DECK_SIZE（同名≤min(拥有,上限)）。 */
+export function autoFillDeck(deck: string[], collection: Collection): string[] {
+  const d = [...deck];
+  const count = (id: string) => d.filter((x) => x === id).length;
+  for (const c of COLLECTIBLE) {
+    const own = collection[c.id] ?? 0;
+    while (d.length < DECK_SIZE && count(c.id) < Math.min(own, MAX_COPIES)) d.push(c.id);
+  }
+  return d.slice(0, DECK_SIZE);
 }
 
 export function saveSave(s: SaveData): SaveData {
@@ -248,41 +263,43 @@ export function recordMatch(s: SaveData, won: boolean): SaveData {
 // ── AI 对手预设牌库（分难度/主题：让对手用「他自己的」构筑，而非抄你的）──
 export interface OpponentDef { name: string; desc: string; deck: string[] }
 
-/** 按主题关键词从卡池挑一张（找不到则按稀有度回退），用于手工拼主题预设 */
-function pickByName(...nameParts: string[]): string | null {
-  const hit = COLLECTIBLE.find((c) => nameParts.some((p) => c.name.includes(p)));
-  return hit?.id ?? null;
-}
 const RARE_UP = COLLECTIBLE.filter((c) => c.rarity === 'Rare' || c.rarity === 'Epic' || c.rarity === 'Legendary');
 const COMMON_LOW = COLLECTIBLE.filter((c) => (c.rarity === 'Common') && c.cost <= 3);
 
-/** 从一组「优先卡 id」拼到 20 张，不足用指定池补足（每张 ≤2）*/
-function makePresetDeck(preferred: string[], filler: () => string): string[] {
+/**
+ * 从一组「优先卡」拼到 DECK_SIZE 张：先主题卡（≤2 份），主题池用尽后按 filler 次序逐级兜底。
+ * （80 张规模下，仅靠 17 种嘲讽/盾卡 ×2 是填不满的——必须兜底，故设计成池序列。）
+ */
+function makePresetDeck(theme: string[], fillerPools: CardDef[][]): string[] {
   const deck: string[] = [];
-  const add = (id: string) => { if (deck.filter((x) => x === id).length < MAX_COPIES && deck.length < DECK_SIZE) deck.push(id); };
-  for (const id of preferred) add(id);
-  while (deck.length < DECK_SIZE) add(filler());
+  const count = (id: string) => deck.filter((x) => x === id).length;
+  const add = (id: string) => { if (count(id) < MAX_COPIES && deck.length < DECK_SIZE) deck.push(id); };
+  for (const id of theme) add(id);
+  for (const pool of fillerPools) {
+    for (const c of pool) { if (deck.length >= DECK_SIZE) break; add(c.id); }
+  }
   return deck.slice(0, DECK_SIZE);
 }
 
-/** 三副 AI 预设：新手(低费杂牌)、嘲讽墙(防守)、快攻(低费冲锋)。难度即卡质量。 */
+const BY_COST_ASC = [...COLLECTIBLE].sort((a, b) => a.cost - b.cost);
+const TAUNT_SHIELD = COLLECTIBLE.filter((c) => c.keywords.includes('Taunt') || c.keywords.includes('Shield'));
+const RAMP_LATE = COLLECTIBLE.filter((c) => c.cost >= 5).sort((a, b) => b.cost - a.cost);
+
+/** 三副 AI 预设：新手(低费杂牌)、嘲讽墙(防守)、快攻(低费冲锋)。难度即卡质量，全部满 80 张。 */
 export const OPPONENTS: OpponentDef[] = [
   {
     name: '流浪训练师', desc: '用一套基础牌练手的新手', deck: starterDeckIds(),
   },
   {
     name: '铁壁守望者', desc: '堆嘲讽与圣盾的防守流', deck: makePresetDeck(
-      [
-        pickByName('石', '守卫', 'Sentinel', 'Bulwark', 'Guardian', 'Tortoise') ?? '',
-        pickByName('Shield', '盾', '护') ?? '',
-      ].filter(Boolean),
-      () => COLLECTIBLE.filter((c) => c.keywords.includes('Taunt') || c.keywords.includes('Shield'))[Math.floor(Math.random() * 13)]?.id ?? COMMON_LOW[0].id,
+      TAUNT_SHIELD.flatMap((c) => [c.id, c.id]), // 嘲讽/盾全要、各满 2 份
+      [RAMP_LATE, BY_COST_ASC], // 后期大块头撑厚度 → 低费杂牌兜底
     ),
   },
   {
     name: '熔岩快攻手', desc: '低费冲锋抢脸的节奏', deck: makePresetDeck(
-      [pickByName('Wolf', '狼', 'Imp', '小恶魔', 'Hound', '犬') ?? ''].filter(Boolean),
-      () => COMMON_LOW[Math.floor(Math.random() * COMMON_LOW.length)].id,
+      COLLECTIBLE.filter((c) => c.keywords.includes('Charge') && c.cost <= 4).flatMap((c) => [c.id, c.id]),
+      [COMMON_LOW, BY_COST_ASC.filter((c) => c.cost <= 3)], // 低费普卡 → 低费杂牌兜底
     ),
   },
 ];
@@ -291,6 +308,28 @@ export const OPPONENTS: OpponentDef[] = [
 export function pickOpponent(save: SaveData): OpponentDef {
   const n = save.wins + save.losses;
   return OPPONENTS[n % OPPONENTS.length];
+}
+
+// ── 场地（比赛场地 = 环境效果 + 一套「场地专属卡」借给双方各一份）──────
+// 规模铁律：每场固定 100 张/方 = 自带卡组 80 + 场地卡 20。场地卡双方相同、不占卡组名额。
+import venuesJson from './data_venues.json';
+
+export interface VenueDef { id: string; name: string; desc: string; cards: string[] }
+export const VENUES: VenueDef[] = venuesJson as unknown as VenueDef[];
+const VENUE_BY_ID = new Map(VENUES.map((v) => [v.id, v]));
+
+export function venueById(id: string | null): VenueDef | null {
+  return id ? VENUE_BY_ID.get(id) ?? null : null;
+}
+
+/** 把场地卡 id 束解析成 CardDef[]（剔除卡池里不存在的，容错）。 */
+export function venueCards(v: VenueDef): CardDef[] {
+  return v.cards.map((id) => CARD_BY_ID.get(id)!).filter(Boolean);
+}
+
+/** 随机选一个场地（rng 可注入以测试）。 */
+export function pickVenue(rng: () => number = Math.random): VenueDef {
+  return VENUES[Math.floor(rng() * VENUES.length)];
 }
 
 // 供测试/调试：可注入 rng 的洗牌抽卡组封装

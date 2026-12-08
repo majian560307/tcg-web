@@ -3,10 +3,12 @@
  */
 import { describe, it, expect } from 'vitest';
 import {
-  COLLECTIBLE, PACK_SIZE, PACK_COST, DECK_SIZE, MAX_COPIES, CRAFT_COST, DISCARD_GAIN,
+  COLLECTIBLE, PACK_SIZE, PACK_COST, DECK_SIZE, FIELD_SIZE, MAX_COPIES, CRAFT_COST, DISCARD_GAIN,
   emptySave, grantNewbieGift, openPack, canOpenPack, craft, disenchant,
   checkDeck, redeemCinemaCode, recordMatch,
+  VENUES, venueCards, OPPONENTS, deckFromIds,
 } from '../meta';
+import { envById, newBattle } from '../engine';
 import { makeRng } from '../engine';
 
 describe('新手礼盒', () => {
@@ -84,7 +86,7 @@ describe('构筑校验', () => {
   it('张数不足报错', () => {
     const r = checkDeck(deckIds.slice(0, 10), grantNewbieGift(emptySave(), makeRng(7)).collection);
     expect(r.ok).toBe(false);
-    expect(r.errors.join()).toContain('20');
+    expect(r.errors.join()).toContain(`${DECK_SIZE}`);
   });
   it('超收藏份数报错', () => {
     const s = { collection: { [deckIds[0]]: 1 } };
@@ -117,6 +119,45 @@ describe('平行宇宙电影院联动', () => {
     const r = redeemCinemaCode(s, 'NOPE');
     expect(r.ok).toBe(false);
     expect(r.save).toBe(s);
+  });
+});
+
+describe('场地与 100 张进场规模', () => {
+  it('每个场地都正好配 FIELD_SIZE 张场地卡，且 id 全合法', () => {
+    for (const v of VENUES) {
+      expect(v.cards.length).toBe(FIELD_SIZE);
+      const cards = venueCards(v);
+      expect(cards.length).toBe(FIELD_SIZE);
+      expect(new Set(cards.map((c) => c.id)).size).toBeGreaterThan(8); // 不能是垃圾单卡堆
+    }
+  });
+  it('场地 id 与环境表对齐（环境效果可生效）', () => {
+    for (const v of VENUES) expect(envById(v.id)).not.toBeNull();
+  });
+  it('一场对局进场 = 卡组80 + 场地20 = 100/方，双方场地卡相同', () => {
+    const v = VENUES[0];
+    const field = venueCards(v);
+    const pDeck = deckFromIds(grantNewbieGift(emptySave(), makeRng(3)).deck);
+    const eDeck = deckFromIds(OPPONENTS[0].deck);
+    const st = newBattle({ seed: 1, playerDeck: pDeck, enemyDeck: eDeck, environment: v.id, fieldCards: field });
+    expect(st.player.deck.length).toBe(DECK_SIZE + FIELD_SIZE);
+    expect(st.enemy.deck.length).toBe(DECK_SIZE + FIELD_SIZE);
+    expect(st.environment).toBe(v.id);
+    // 场地卡双方各得完整一份：局内该id出现数 = 卡组自带同名 + 场地20（按 id 集合算，卡组可能与场地撞名）
+    const fieldIds = new Set(field.map((c) => c.id));
+    const baseP = pDeck.filter((c) => fieldIds.has(c.id)).length;
+    const baseE = eDeck.filter((c) => fieldIds.has(c.id)).length;
+    const pField = st.player.deck.filter((c) => fieldIds.has(c.id)).length;
+    const eField = st.enemy.deck.filter((c) => fieldIds.has(c.id)).length;
+    expect(pField).toBe(baseP + FIELD_SIZE);
+    expect(eField).toBe(baseE + FIELD_SIZE);
+  });
+  it('洗牌确定性：同 seed 牌序稳定', () => {
+    const mk = () => {
+      const v = VENUES[1];
+      return newBattle({ seed: 42, environment: v.id, fieldCards: venueCards(v) }).player.deck.slice(0, 12).map((c) => c.id);
+    };
+    expect(mk()).toEqual(mk());
   });
 });
 
