@@ -43,6 +43,10 @@ export function playCard(st: BattleState, side: Side, handIndex: number, target?
   p.hand.splice(handIndex, 1);
   p.mana -= card.cost;
   logLine(st, side, `${sideName(side)}打出「${card.name}」（${card.cost}费）。`);
+  // C# 1336: 出牌后立即检查对方的 EnemyPlaysCard 陷阱（按法力阈值判定）
+  triggerTraps(st, otherSide(side), 'EnemyPlaysCard', card);
+  cleanupDeaths(st); checkGameOver(st);
+  if (st.phase !== 'playing') return true;
 
   if (card.type === 'Trap') {
     p.traps.push({
@@ -111,6 +115,7 @@ export function attack(st: BattleState, side: Side, attackerIndex: number, targe
     // 直打英雄
     foe.health -= atk.attack;
     healLifesteal(st, side, atk.attack, atk);
+    logLine(st, side, `「${atk.name}」攻击${sideName(foeSide)}英雄，造成 ${atk.attack} 点伤害！`);
     if (foe.health <= 0) { checkGameOver(st); afterAttack(atk); return true; }
     // 反伤圣盾判定：英雄没有盾，跳过
     afterAttack(atk);
