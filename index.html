@@ -86,6 +86,118 @@
   .home-menu { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .home-menu button { padding:14px 10px; }
 
+  /* ── 对手三选一 ── */
+  .opp-picker { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:14px; }
+  .opp-card {
+    border:1px solid var(--line); background:rgba(10,14,26,.6); padding:10px 8px; cursor:pointer;
+    clip-path:var(--clip-sm); position:relative; transition:border-color .15s, box-shadow .15s, transform .15s;
+  }
+  .opp-card:hover { border-color:var(--cyan); transform:translateY(-2px); }
+  .opp-card.sel {
+    border-color:var(--cyan);
+    box-shadow:0 0 14px rgba(63,230,255,.35), inset 0 0 18px rgba(63,230,255,.08);
+  }
+  .opp-card .on { font-weight:700; font-size:13px; color:var(--ink); margin-bottom:4px; }
+  .opp-card.sel .on { color:var(--cyan); text-shadow:0 0 8px rgba(63,230,255,.6); }
+  .opp-card .od { font-size:11px; color:var(--dim); line-height:1.5; }
+  .opp-card .om { font-size:10px; color:var(--dim); margin-top:5px; font-family:"Consolas",monospace; }
+  .opp-card .rec {
+    position:absolute; top:-1px; right:-1px; font-size:9px; padding:2px 6px;
+    background:var(--magenta); color:#fff; letter-spacing:1px;
+    clip-path:polygon(0 0,100% 0,100% 100%,8px 100%);
+  }
+  .fx-toggles { display:flex; gap:8px; margin-top:12px; }
+  .fx-toggle {
+    flex:1; padding:7px 4px !important; font-size:12px !important; letter-spacing:1px;
+    border:1px solid var(--line) !important; background:rgba(10,14,26,.6) !important; color:var(--dim) !important;
+    clip-path:var(--clip-sm); cursor:pointer; transition:all .15s;
+  }
+  .fx-toggle.on {
+    border-color:var(--cyan) !important; color:var(--cyan) !important;
+    box-shadow:0 0 10px rgba(63,230,255,.25), inset 0 0 12px rgba(63,230,255,.06);
+    text-shadow:0 0 8px rgba(63,230,255,.5);
+  }
+
+  /* ── 程序化卡面 ── */
+  .card .art, .gcard .art, .pack-card .art { display:flex; justify-content:center; margin:4px 0 2px; pointer-events:none; }
+  .card .art svg { width:64px; height:64px; }
+  .gcard .art svg { width:52px; height:52px; }
+  .pack-card .art svg { width:60px; height:60px; }
+  .minion .mart { position:absolute; top:2px; right:2px; opacity:.5; pointer-events:none; }
+  .minion .mart svg { width:30px; height:30px; }
+  .minion { position:relative; }
+
+  /* ── 特效覆盖层 ── */
+  #fxLayer { position:fixed; inset:0; pointer-events:none; z-index:95; overflow:hidden; }
+  .fx-float {
+    position:absolute; transform:translate(-50%,-50%); font-weight:800; font-size:22px;
+    font-family:"Consolas","Cascadia Code",monospace; text-shadow:0 0 12px currentColor, 0 2px 4px #000;
+    animation:fxFloat 1.05s ease-out forwards; white-space:nowrap;
+  }
+  .fx-float.big { font-size:34px; }
+  @keyframes fxFloat {
+    0% { opacity:0; margin-top:6px; scale:.6; }
+    15% { opacity:1; scale:1.15; }
+    30% { scale:1; }
+    100% { opacity:0; margin-top:-56px; }
+  }
+  .fx-p {
+    position:absolute; border-radius:50%; transform:translate(-50%,-50%);
+    animation:fxP .7s cubic-bezier(.1,.8,.3,1) forwards;
+  }
+  @keyframes fxP {
+    0% { opacity:1; translate:0 0; scale:1; }
+    100% { opacity:0; translate:var(--dx) var(--dy); scale:.2; }
+  }
+  .fx-ring {
+    position:absolute; width:14px; height:14px; border:2px solid; border-radius:50%;
+    transform:translate(-50%,-50%); animation:fxRing .6s ease-out forwards;
+  }
+  @keyframes fxRing {
+    0% { opacity:1; scale:1; }
+    100% { opacity:0; scale:7; }
+  }
+  .fx-fly {
+    position:absolute; width:16px; height:22px; border-radius:3px;
+    transform:translate(-50%,-50%); animation:fxFly .32s cubic-bezier(.3,.1,.4,1) forwards;
+  }
+  @keyframes fxFly {
+    0% { opacity:1; translate:0 0; scale:1; }
+    80% { opacity:1; }
+    100% { opacity:0; translate:var(--fx) var(--fy); scale:.5; }
+  }
+  .fx-shake { animation:fxShake .38s linear; }
+  @keyframes fxShake {
+    0%,100% { translate:0 0; }
+    15% { translate:calc(var(--shake-amp,4px) * -1) var(--shake-amp,4px); }
+    35% { translate:var(--shake-amp,4px) calc(var(--shake-amp,4px) * -1); }
+    55% { translate:calc(var(--shake-amp,4px) * -.6) 0; }
+    75% { translate:calc(var(--shake-amp,4px) * .4) calc(var(--shake-amp,4px) * .3); }
+  }
+  .fx-banner {
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:radial-gradient(ellipse at center, rgba(6,7,13,.55), rgba(6,7,13,.85));
+    animation:fxBannerIn .35s cubic-bezier(.2,1.4,.4,1) forwards; gap:10px;
+  }
+  .fx-banner .t { font-size:52px; font-weight:800; letter-spacing:14px; }
+  .fx-banner .s { color:var(--dim); font-size:14px; letter-spacing:3px; max-width:70vw; text-align:center; }
+  .fx-banner.out { animation:fxBannerOut .45s ease-in forwards; }
+  @keyframes fxBannerIn { 0% { opacity:0; scale:1.25; } 100% { opacity:1; scale:1; } }
+  @keyframes fxBannerOut { 0% { opacity:1; } 100% { opacity:0; scale:.94; } }
+  /* 随从进场/受击 */
+  .fx-enter { animation:fxEnter .4s cubic-bezier(.2,1.5,.4,1); }
+  @keyframes fxEnter { 0% { opacity:0; scale:.4; filter:brightness(3); } 100% { opacity:1; scale:1; filter:brightness(1); } }
+  .fx-hurt { animation:fxHurt .35s linear; }
+  @keyframes fxHurt {
+    0%,100% { filter:none; translate:0 0; }
+    25% { filter:brightness(2.2) saturate(2); translate:-3px 0; }
+    60% { filter:brightness(1.5); translate:3px 0; }
+  }
+  .fx-draw { animation:fxDraw .45s cubic-bezier(.2,1.3,.4,1); }
+  @keyframes fxDraw { 0% { opacity:0; translate:40px 30px; rotate:8deg; } 100% { opacity:1; translate:0 0; rotate:0deg; } }
+  /* 开包逐张弹入（animation-delay 由 JS 逐张设置） */
+  @keyframes packIn { 0% { opacity:0; scale:.3; rotate:-8deg; } 100% { opacity:1; scale:1; rotate:0deg; } }
+
   /* ── 对战 ── */
   #view-battle { display:grid; grid-template-rows:auto 1fr auto auto; height:100dvh; max-width:1060px; margin:0 auto; position:relative; z-index:2; }
   .zone { display:flex; gap:10px; align-items:center; padding:8px 14px; min-height:122px; }
@@ -220,11 +332,11 @@
 
   .pack-cards { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; padding:30px 0; }
   .pack-card {
-    width:130px; height:170px; border:1px solid var(--line); border-radius:0;
+    width:130px; border:1px solid var(--line); border-radius:0;
     background:linear-gradient(180deg,rgba(22,30,52,.97),rgba(8,11,20,.97));
-    padding:30px 10px 10px; position:relative; text-align:left; animation:pop .4s cubic-bezier(.2,1.4,.4,1); clip-path:var(--clip);
+    padding:26px 10px 10px; position:relative; text-align:left; clip-path:var(--clip);
+    animation:packIn .5s cubic-bezier(.2,1.5,.4,1) backwards;
   }
-  @keyframes pop { from { transform:translateY(40px) scale(.7); opacity:0; } to { transform:none; opacity:1; } }
   .pack-card .n { font-weight:800; font-size:14px; color:#fff; }
   .pack-card .tag { font-size:11px; margin-top:6px; letter-spacing:2px; }
   .dup { color:var(--magenta); } .new { color:var(--r-Uncommon); }
@@ -284,7 +396,9 @@
     <div class="home-card">
       <h2 id="oppName"></h2>
       <div class="desc" id="oppDesc"></div>
+      <div class="opp-picker" id="oppPicker"></div>
       <button id="battleBtn">开始对战</button>
+      <div class="fx-toggles" id="fxToggles"></div>
     </div>
     <div class="home-card">
       <h2>我的</h2>

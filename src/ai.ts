@@ -41,3 +41,38 @@ export function aiTakeTurn(st: BattleState, side: Side) {
   // 3. 结束回合
   if (st.phase === 'playing') endTurn(st);
 }
+
+/**
+ * 单步 AI 动作（供 UI 分步播放动画）：与 aiTakeTurn 同一贪心语义，
+ * 每次只做一个动作（出一张牌 / 一次攻击 / 结束回合）。
+ * 返回 false = 本回合已无动作可做（调用方应结束）。
+ */
+export function aiStep(st: BattleState, side: Side): boolean {
+  if (st.phase !== 'playing' || st.activeSide !== side) return false;
+  const p = st[side];
+  // 1. 出牌：费用最高的可出牌
+  const playable = p.hand
+    .map((c, i) => ({ c, i }))
+    .filter(x => canPlayCard(st, side, x.i))
+    .sort((a, b) => b.c.cost - a.c.cost);
+  if (playable.length) return playCard(st, side, playable[0].i);
+  // 2. 攻击：有嘲讽先解嘲讽，否则打脸
+  const foe = st[otherSide(side)];
+  const attackers = p.board
+    .map((m, i) => ({ m, i }))
+    .filter(x => x.m.canAttack && !x.m.hasAttackedThisTurn && x.m.attack > 0 && !x.m.keywords.includes('Stun'));
+  if (attackers.length) {
+    const a = attackers[0];
+    const taunts = foe.board
+      .map((m, i) => ({ m, i }))
+      .filter(x => x.m.keywords.includes('Taunt') && !x.m.keywords.includes('Stealth'));
+    if (taunts.length) {
+      const kill = taunts.find(x => x.m.health <= a.m.attack);
+      return attack(st, side, a.i, kill ? kill.i : taunts[0].i);
+    }
+    return attack(st, side, a.i, 'hero');
+  }
+  // 3. 无事可做 → 结束回合
+  endTurn(st);
+  return false;
+}

@@ -7,13 +7,18 @@
 import type { BattleState, Side, Minion, CardDef, Rarity } from './types';
 import { newBattle, sideName, CARD_BY_ID } from './engine';
 import { startBattle, playCard, attack, endTurn, useHeroPower, canPlayCard } from './battle';
-import { aiTakeTurn } from './ai';
+import { aiStep } from './ai';
 import { envById } from './engine';
+import {
+  snapshot, diffAndPlayFx, cacheMinionPositions, resetFxCache, venueIntro,
+  unlockAudio, getFxSettings, setFxSettings, SFX,
+} from './fx';
+import { cardArtSVG, minionArtSVG } from './art';
 import {
   type SaveData, loadSave, saveSave, grantNewbieGift,
   openPack, canOpenPack, craft, disenchant, checkDeck, resolveDeckCards,
   redeemCinemaCode, recordMatch, CINEMA_GRANTS,
-  OPPONENTS, pickOpponent, deckFromIds, pickVenue, venueCards,
+  OPPONENTS, deckFromIds, pickVenue, venueCards,
   COLLECTIBLE, PACK_COST, DECK_SIZE, FIELD_SIZE, MAX_COPIES, CRAFT_COST, DISCARD_GAIN,
 } from './meta';
 
@@ -28,6 +33,9 @@ let save: SaveData = loadSave();
 let st: BattleState;
 let pendingAttack = -1;
 let currentOpp = OPPONENTS[0];
+let prevSnap: ReturnType<typeof snapshot> | null = null;
+let aiTimer = 0;
+let aiGuard = 0;
 
 // ────────────────────────── 视图路由 ──────────────────────────
 function show(view: 'home' | 'battle') {
@@ -37,15 +45,57 @@ function show(view: 'home' | 'battle') {
 }
 
 function renderHome() {
-  currentOpp = pickOpponent(save);
-  $('oppName').textContent = `对手：${currentOpp.name}`;
-  $('oppDesc').textContent = `${currentOpp.desc}。他也是玩家——有自己攒的牌组，只是由程序代打。`;
   const owned = Object.keys(save.collection).length;
   $('homeStats').innerHTML = `
     <div class="stat"><div class="v">${save.wins}胜 ${save.losses}负</div><div class="k">战绩</div></div>
     <div class="stat"><div class="v" style="color:var(--gold)">🪙 ${save.gold}</div><div class="k">金币（100 = 1 包）</div></div>
     <div class="stat"><div class="v" style="color:var(--r-Epic)">💎 ${save.dust}</div><div class="k">粉尘（合成用）</div></div>
     <div class="stat"><div class="v">${owned}/${COLLECTIBLE.length}</div><div class="k">已收藏卡种</div></div>`;
+  renderOppPicker();
+  renderFxToggles();
+}
+
+// ── 对手三选一 ──
+function renderOppPicker() {
+  const host = $('oppPicker');
+  if (!host) return;
+  host.innerHTML = '';
+  const recIdx = (save.wins + save.losses) % OPPONENTS.length;
+  OPPONENTS.forEach((o, i) => {
+    const el = document.createElement('div');
+    el.className = 'opp-card' + (o === currentOpp ? ' sel' : '');
+    el.innerHTML = `
+      ${i === recIdx ? '<div class="rec">推荐</div>' : ''}
+      <div class="on">${o.name}</div>
+      <div class="od">${o.desc}</div>
+      <div class="om">${o.deck.length} 张牌组</div>`;
+    el.onclick = () => { currentOpp = o; renderOppPicker(); SFX.draw(); };
+    host.appendChild(el);
+  });
+  $('oppName').textContent = `对手：${currentOpp.name}`;
+  $('oppDesc').textContent = `${currentOpp.desc}。他也是玩家——有自己攒的牌组，只是由程序代打。`;
+}
+
+// ── 特效/音效开关 ──
+function renderFxToggles() {
+  const host = $('fxToggles');
+  if (!host) return;
+  const s = getFxSettings();
+  host.innerHTML = '';
+  const mk = (label: string, key: 'sound' | 'motion') => {
+    const b = document.createElement('button');
+    b.className = 'fx-toggle' + (s[key] ? ' on' : '');
+    b.textContent = `${label} ${s[key] ? '开' : '关'}`;
+    b.onclick = () => {
+      const cur = getFxSettings();
+      setFxSettings({ ...cur, [key]: !cur[key] });
+      if (key === 'sound' && !cur[key]) { unlockAudio(); SFX.turn(); }
+      renderFxToggles();
+    };
+    host.appendChild(b);
+  };
+  mk('🔊 音效', 'sound');
+  mk('✨ 特效', 'motion');
 }
 
 // ────────────────────────── 对战流程 ──────────────────────────
@@ -53,6 +103,8 @@ let currentVenue: ReturnType<typeof pickVenue> | null = null;
 
 function startMatch() {
   save = grantNewbieGift(save); // 幂等；首次进入发礼盒
+  unlockAudio();
+  clearTimeout(aiTimer);
   currentVenue = pickVenue();
   const playerDeck = resolveDeckCards(save.deck);
   const enemyDeck = deckFromIds(currentOpp.deck);
@@ -64,9 +116,13 @@ function startMatch() {
   });
   startBattle(st);
   pendingAttack = -1;
+  resetFxCache();
+  prevSnap = null;
   save = saveSave(save);
   show('battle');
   render();
+  prevSnap = snapshot(st); // 首帧不 diff（避免开局手牌被当成"出牌"）
+  setTimeout(() => venueIntro(currentVenue!.name, currentVenue!.desc), 350);
 }
 
 function endMatch(won: boolean | null) {
@@ -82,11 +138,14 @@ function endMatch(won: boolean | null) {
 }
 
 function render() {
+  cacheMinionPositions(); // 先缓存旧 DOM 位置（死亡碎裂要用）
   renderZones();
   renderHand();
   renderBar();
   renderLog();
   checkOver();
+  if (prevSnap) diffAndPlayFx(prevSnap, st);
+  prevSnap = snapshot(st);
 }
 
 function renderZones() {
@@ -133,7 +192,10 @@ function emptyHint(label: string) {
 function minionEl(m: Minion, enemy: boolean) {
   const el = document.createElement('div');
   el.className = 'minion';
+  el.dataset.uid = String(m.uid);
+  const card = CARD_BY_ID.get(m.cardId);
   el.innerHTML = `
+    <div class="mart">${card ? minionArtSVG(m.cardId, card.rarity, m.keywords) : ''}</div>
     <div class="n">${m.name}</div>
     ${m.poisonStacks ? `<div class="poison">毒×${m.poisonStacks}</div>` : ''}
     <div class="kw">${m.keywords.map(k => KW_ZH[k] ?? k).join(' ')}</div>
@@ -151,7 +213,8 @@ function renderHand() {
     const playable = isPlayerTurn() && canPlayCard(st, 'player', i);
     el.classList.add(playable ? 'playable' : 'unplayable');
     const atkHp = c.type === 'Monster' ? `<span class="s"><span class="atk" style="color:var(--gold)">⚔${c.attack}</span><span class="hp" style="color:var(--hp)">♥${c.health}</span></span>` : '';
-    el.innerHTML = `<div class="cost">${c.cost}</div><div class="n">${c.name}</div><div class="d">${c.desc ?? ''}</div>${atkHp}`;
+    el.innerHTML = `<div class="cost">${c.cost}</div><div class="art">${cardArtSVG(c)}</div><div class="n">${c.name}</div><div class="d">${c.desc ?? ''}</div>${atkHp}`;
+    el.style.borderColor = `var(--r-${c.rarity})`;
     h.appendChild(el);
   });
 }
@@ -213,9 +276,21 @@ function toastPanel(msg: string) {
 }
 
 function aiTurn() {
-  if (st.phase !== 'playing') { render(); return; }
-  aiTakeTurn(st, 'enemy');
-  render();
+  // 分步驱动：每 550ms 一个动作，让特效有节奏；guard 防死循环
+  aiGuard = 0;
+  const step = () => {
+    if (st.phase !== 'playing' || isPlayerTurn()) { render(); return; }
+    if (aiGuard++ > 40) { render(); return; }
+    const acted = aiStep(st, 'enemy');
+    render();
+    if (st.phase === 'playing' && !isPlayerTurn() && acted) {
+      aiTimer = window.setTimeout(step, 550);
+    } else if (st.phase === 'playing' && !isPlayerTurn()) {
+      // aiStep 返回 false 时已 endTurn；若仍非玩家回合（异常兜底）再走一步
+      aiTimer = window.setTimeout(step, 300);
+    }
+  };
+  aiTimer = window.setTimeout(step, 500);
 }
 
 // ────────────────────────── 弹层框架 ──────────────────────────
@@ -252,6 +327,7 @@ function openCollection() {
       el.style.borderColor = own > 0 ? `var(--r-${c.rarity})` : '';
       el.innerHTML = `
         <div class="cost">${c.cost}</div><div class="own">${own ? '×' + own : ''}</div>
+        <div class="art">${cardArtSVG(c)}</div>
         <div class="n">${c.name}</div>
         <div style="color:var(--dim);font-size:10px">${(c.desc ?? '').slice(0, 30)}</div>
         ${c.type === 'Monster' ? `<div class="atk-hp">⚔${c.attack} ♥${c.health}</div>` : ''}
@@ -351,13 +427,18 @@ function openPacks() {
       if (!canOpenPack(save)) return;
       const r = openPack(save);
       save = saveSave(r.save);
-      $('packOut').innerHTML = r.cards.map(c => `
-        <div class="pack-card" style="border-color:var(--r-${c.rarity})">
+      $('packOut').innerHTML = r.cards.map((c, i) => `
+        <div class="pack-card" style="border-color:var(--r-${c.rarity});animation-delay:${i * 0.12}s">
+          <div class="art">${cardArtSVG(CARD_BY_ID.get(c.id)!)}</div>
           <div class="n">${c.name}</div>
           <div class="tag" style="color:var(--r-${c.rarity})">${RARITY_ZH[c.rarity]}</div>
           <div class="tag ${c.duplicate ? 'dup' : 'new'}">${c.duplicate ? `重复 → 💎+${c.dustRefund}` : '新卡！'}</div>
         </div>`).join('');
-      (window as any).__panelRerender();
+      SFX.pack();
+      if (r.cards.some(c => c.rarity === 'Legendary')) setTimeout(() => SFX.legendary(), 400);
+      // 只刷新货币显示，不重建面板（否则开包揭示会被清空）
+      $('panelMeta').textContent = panelMetaFor();
+      ($('buyPack') as HTMLButtonElement).disabled = !canOpenPack(save);
     };
   });
 }
@@ -386,7 +467,8 @@ function openCinema() {
           <div class="tag new">已入收藏</div>
         </div>`).join('');
       ($('codeInput') as HTMLInputElement).value = '';
-      (window as any).__panelRerender();
+      $('panelMeta').textContent = panelMetaFor();
+      SFX.pack();
     };
     $('redeemBtn').onclick = doRedeem;
     $('codeInput').onkeydown = (e) => { if (e.key === 'Enter') doRedeem(); };
@@ -433,9 +515,11 @@ $('hpBtn').onclick = () => {
   else if (st.player.heroPowerUsedThisTurn) toast('英雄技能本回合已用过');
   else if (st.player.mana < 2) toast('英雄技能需要 2 费');
 };
-$('fleeBtn').onclick = () => { endMatch(null); show('home'); };
+$('fleeBtn').onclick = () => { clearTimeout(aiTimer); endMatch(null); show('home'); };
 $('againBtn').onclick = () => { $('over').style.display = 'none'; startMatch(); };
 $('homeBtn').onclick = () => { $('over').style.display = 'none'; show('home'); };
+// 首次任意点击解锁音频（浏览器自动播放策略）
+document.addEventListener('pointerdown', unlockAudio, { once: true });
 
 // 点击手牌：可出则单击直接打出；不可出则弹出原因
 $('hand').addEventListener('click', (e) => {
