@@ -1,6 +1,43 @@
 [
-  {"id":"Forest","name":"森林","envType":0,"fireDamagePerTurn":0,"healMultiplier":1,"cardDrawReduction":0,"affectsAll":true,"desc":"平静的森林，没有任何特殊效果——公平对决的中立之地。"},
-  {"id":"Vulcano","name":"火山","envType":1,"fireDamagePerTurn":1,"healMultiplier":1,"cardDrawReduction":0,"affectsAll":true,"desc":"火山灼热炙烤场上所有生物——每回合结束受到1点伤害。"},
-  {"id":"Arctic","name":"冰原","envType":2,"fireDamagePerTurn":0,"healMultiplier":0.5,"cardDrawReduction":1,"affectsAll":true,"desc":"严寒麻痹战士：治疗只有一半效果，且每回合少抽1张牌。"},
-  {"id":"HolyGround","name":"圣地","envType":3,"fireDamagePerTurn":0,"healMultiplier":1.5,"cardDrawReduction":0,"affectsAll":false,"affectedType":1,"desc":"圣地使法术系治疗提升50%。"}
+ {
+  "id": "Forest",
+  "name": "日常宇宙",
+  "envType": 0,
+  "fireDamagePerTurn": 0,
+  "healMultiplier": 1,
+  "cardDrawReduction": 0,
+  "affectsAll": true,
+  "desc": "最接近你出发地的那个时空：没有加成也没有惩罚，公平乱斗的中立之地。"
+ },
+ {
+  "id": "Vulcano",
+  "name": "熔核宇宙",
+  "envType": 1,
+  "fireDamagePerTurn": 1,
+  "healMultiplier": 1,
+  "cardDrawReduction": 0,
+  "affectsAll": true,
+  "desc": "时间线正在过热的宇宙：所有角色每回合结束受到1点灼烧伤害。"
+ },
+ {
+  "id": "Arctic",
+  "name": "静默宇宙",
+  "envType": 2,
+  "fireDamagePerTurn": 0,
+  "healMultiplier": 0.5,
+  "cardDrawReduction": 1,
+  "affectsAll": true,
+  "desc": "被冻结的时间线：治疗只有一半效果，且每回合少抽1张牌。"
+ },
+ {
+  "id": "HolyGround",
+  "name": "长明宇宙",
+  "envType": 3,
+  "fireDamagePerTurn": 0,
+  "healMultiplier": 1.5,
+  "cardDrawReduction": 0,
+  "affectsAll": false,
+  "affectedType": 1,
+  "desc": "片场永不熄灯的宇宙：道具系治疗提升50%。"
+ }
 ]

@@ -76,7 +76,7 @@ export function applyEffect(
     case 'Heal5': {
       const heal = Math.round(baseVal * envHealMult(st, ctx.healChannel));
       me.health = Math.min(me.maxHealth, me.health + heal);
-      logLine(st, side, `${sideName(side)}英雄获得 ${heal} 点治疗。`);
+      logLine(st, side, `${sideName(side)}分身获得 ${heal} 点治疗。`);
       break;
     }
     case 'DamageEnemy5': {
@@ -85,7 +85,7 @@ export function applyEffect(
       // 火山环境：名字含 fire 的牌 +2（C# 1416 行原文如此）
       if (env?.id === 'Vulcano' && card.name.toLowerCase().includes('fire')) dmg += 2;
       foe.health -= dmg;
-      logLine(st, side, `${sideName(side)}对敌方英雄造成 ${dmg} 点伤害。`);
+      logLine(st, side, `${sideName(side)}对敌方分身造成 ${dmg} 点伤害。`);
       break;
     }
     case 'DrawCard': {
@@ -94,31 +94,31 @@ export function applyEffect(
     }
     case 'GainManaCrystal': {
       me.mana = Math.min(10, me.mana + baseVal);
-      logLine(st, side, `硬币！${sideName(side)}本回合+${baseVal}点法力。`);
+      logLine(st, side, `⚡ ${sideName(side)}本回合+${baseVal}点法力。`);
       break;
     }
     case 'ChangeEnvironment': {
       if (card.targetEnvironment) {
         st.environment = card.targetEnvironment;
-        logLine(st, 'system', `环境变为「${envById(card.targetEnvironment)?.name ?? card.targetEnvironment}」。`);
+        logLine(st, 'system', `宇宙变为「${envById(card.targetEnvironment)?.name ?? card.targetEnvironment}」。`);
       }
       break;
     }
     case 'DamageAllEnemyMinions': {
       for (const m of foe.board) damageMinion(st, m, baseVal);
-      logLine(st, side, `${sideName(side)}对敌方全体随从造成 ${baseVal} 点伤害。`);
+      logLine(st, side, `${sideName(side)}对敌方全体角色造成 ${baseVal} 点伤害。`);
       cleanupDeaths(st);
       break;
     }
     case 'DamageAllMinions': {
       for (const s of [me, foe]) for (const m of s.board) damageMinion(st, m, baseVal);
-      logLine(st, side, `全场随从受到 ${baseVal} 点伤害。`);
+      logLine(st, side, `全场角色受到 ${baseVal} 点伤害。`);
       cleanupDeaths(st);
       break;
     }
     case 'BuffAllFriendlyMinions': {
       for (const m of me.board) { m.attack += baseVal; m.health += baseVal; m.maxHealth += baseVal; }
-      logLine(st, side, `${sideName(side)}己方全体随从+${baseVal}/+${baseVal}。`);
+      logLine(st, side, `${sideName(side)}己方全体角色+${baseVal}/+${baseVal}。`);
       break;
     }
   }

@@ -76,13 +76,13 @@ export interface NewBattleOpts {
   playerDeck?: CardDef[];
   enemyDeck?: CardDef[];
   startingHealth?: number;
-  environment?: string | null; // 场地 id（决定环境效果 + 场地卡）
+  environment?: string | null; // 场地 id（决定宇宙效果 + 宇宙卡）
   fieldCards?: CardDef[]; // 场地借给双方的专属卡（各发一份相同，不占卡组名额）
 }
 
 /**
  * 建一局。进场规模固定为「卡组 80 + 场地卡 20 = 100 张/方」：
- * 场地卡是环境借给双方的同一份，双方对称——谁也不能多带。
+ * 宇宙卡是该宇宙借给双方的同一份，双方对称——谁也不能多带。
  */
 export function newBattle(opts: NewBattleOpts = {}): BattleState {
   const rng = makeRng(opts.seed ?? (Date.now() ^ (Math.random() * 1e9)));

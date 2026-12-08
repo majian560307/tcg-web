@@ -17,7 +17,7 @@ function card(p: Partial<CardDef>): CardDef {
 
 describe('复现用户问题：我出牌为什么我掉血', () => {
   it('对手埋「领主陷阱」→ 我打出 ≥5 费随从 → 我英雄吃 5 点', () => {
-    const trap = [...CARD_BY_ID.values()].find(c => c.name === '领主陷阱')!;
+    const trap = CARD_BY_ID.get('Overlord_Trap')!; // 按 id 找，抗世界观改名
     expect(trap.type).toBe('Trap');
     const st = newBattle({ seed: 7 });
     st.activeSide = 'player';
@@ -36,6 +36,6 @@ describe('复现用户问题：我出牌为什么我掉血', () => {
     expect(st.player.health).toBe(hpBefore - 5); // 领主陷阱打脸 5
     expect(st.enemy.traps.length).toBe(0);
     const lines = st.log.map(l => l.text).join('\n');
-    expect(lines).toContain('陷阱「领主陷阱」触发');
+    expect(lines).toContain(`陷阱「${trap.name}」触发`);
   });
 });

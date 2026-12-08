@@ -109,13 +109,13 @@ export function attack(st: BattleState, side: Side, attackerIndex: number, targe
 
   if (target === 'hero') {
     if (taunts.length > 0) {
-      logLine(st, 'system', '不能直打英雄！必须先摧毁拥有嘲讽的敌方随从。');
+      logLine(st, 'system', '不能直打分身！必须先摧毁拥有嘲讽的敌方角色。');
       return false;
     }
     // 直打英雄
     foe.health -= atk.attack;
     healLifesteal(st, side, atk.attack, atk);
-    logLine(st, side, `「${atk.name}」攻击${sideName(foeSide)}英雄，造成 ${atk.attack} 点伤害！`);
+    logLine(st, side, `「${atk.name}」攻击${sideName(foeSide)}分身，造成 ${atk.attack} 点伤害！`);
     if (foe.health <= 0) { checkGameOver(st); afterAttack(atk); return true; }
     // 反伤圣盾判定：英雄没有盾，跳过
     afterAttack(atk);
@@ -126,11 +126,11 @@ export function attack(st: BattleState, side: Side, attackerIndex: number, targe
   const def = foe.board[target];
   if (!def) return false;
   if (def.keywords.includes('Stealth')) {
-    logLine(st, 'system', '潜行随从不能成为目标。');
+    logLine(st, 'system', '潜行角色不能成为目标。');
     return false;
   }
   if (taunts.length > 0 && !def.keywords.includes('Taunt')) {
-    logLine(st, 'system', '必须先摧毁嘲讽随从。');
+    logLine(st, 'system', '必须先摧毁嘲讽角色。');
     return false;
   }
 
@@ -165,7 +165,7 @@ function healLifesteal(st: BattleState, side: Side, dmg: number, source?: Minion
   if (dmg <= 0 || !source || !source.keywords.includes('Lifesteal')) return;
   const p = st[side];
   p.health = Math.min(p.maxHealth, p.health + dmg);
-  logLine(st, side, `吸血：${sideName(side)}英雄回复 ${dmg} 点。`);
+  logLine(st, side, `吸血：${sideName(side)}分身回复 ${dmg} 点。`);
 }
 
 function afterAttack(m: Minion) {
@@ -208,7 +208,7 @@ export function endTurn(st: BattleState) {
   if (env && env.affectsAll && env.fireDamagePerTurn > 0) {
     for (const s of ['player', 'enemy'] as Side[])
       for (const m of st[s].board) damageMinion(st, m, env.fireDamagePerTurn);
-    logLine(st, 'system', `火山灼热：全场随从受到 ${env.fireDamagePerTurn} 点伤害。`);
+    logLine(st, 'system', `熔核宇宙灼热：全场角色受到 ${env.fireDamagePerTurn} 点伤害。`);
     cleanupDeaths(st);
     if (st.phase !== 'playing') return;
   }
@@ -248,7 +248,7 @@ export function useHeroPower(st: BattleState, side: Side): boolean {
   p.mana -= cost;
   p.health = Math.min(p.maxHealth, p.health + heal);
   p.heroPowerUsedThisTurn = true;
-  logLine(st, side, `${sideName(side)}使用英雄技能，治疗 ${heal}。`);
+  logLine(st, side, `${sideName(side)}使用回溯，治疗 ${heal}。`);
   return true;
 }
 

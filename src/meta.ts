@@ -285,19 +285,20 @@ const BY_COST_ASC = [...COLLECTIBLE].sort((a, b) => a.cost - b.cost);
 const TAUNT_SHIELD = COLLECTIBLE.filter((c) => c.keywords.includes('Taunt') || c.keywords.includes('Shield'));
 const RAMP_LATE = COLLECTIBLE.filter((c) => c.cost >= 5).sort((a, b) => b.cost - a.cost);
 
-/** 三副 AI 预设：新手(低费杂牌)、嘲讽墙(防守)、快攻(低费冲锋)。难度即卡质量，全部满 80 张。 */
+/** 模拟玩家 = 其他时间线的衍月分身（她们拿着衍月在其他剧组用过的牌）。
+ *  三副预设：新手(低费杂牌)、嘲讽墙(防守)、快攻(低费冲锋)。难度即卡质量，全部满 80 张。 */
 export const OPPONENTS: OpponentDef[] = [
   {
-    name: '流浪训练师', desc: '用一套基础牌练手的新手', deck: starterDeckIds(),
+    name: '衍月·片场见习', desc: '刚进组那年的分身，用一套基础牌练手', deck: starterDeckIds(),
   },
   {
-    name: '铁壁守望者', desc: '堆嘲讽与圣盾的防守流', deck: makePresetDeck(
+    name: '衍月·铁壁', desc: '拍战争片那年的分身，堆嘲讽与圣盾的死守流', deck: makePresetDeck(
       TAUNT_SHIELD.flatMap((c) => [c.id, c.id]), // 嘲讽/盾全要、各满 2 份
       [RAMP_LATE, BY_COST_ASC], // 后期大块头撑厚度 → 低费杂牌兜底
     ),
   },
   {
-    name: '熔岩快攻手', desc: '低费冲锋抢脸的节奏', deck: makePresetDeck(
+    name: '衍月·爆破组', desc: '拍动作片那年的分身，低费冲锋抢脸的节奏', deck: makePresetDeck(
       COLLECTIBLE.filter((c) => c.keywords.includes('Charge') && c.cost <= 4).flatMap((c) => [c.id, c.id]),
       [COMMON_LOW, BY_COST_ASC.filter((c) => c.cost <= 3)], // 低费普卡 → 低费杂牌兜底
     ),

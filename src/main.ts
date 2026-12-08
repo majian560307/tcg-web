@@ -92,7 +92,7 @@ function renderOppPicker() {
     host.appendChild(el);
   });
   $('oppName').textContent = `对手：${currentOpp.name}`;
-  $('oppDesc').textContent = `${currentOpp.desc}。他也是玩家——有自己攒的牌组，只是由程序代打。`;
+  $('oppDesc').textContent = `${currentOpp.desc}。她是其他时间线的衍月——也是玩家，有自己攒的牌组，只是由程序代打。`;
 }
 
 // ── 特效/音效开关 ──
@@ -252,11 +252,11 @@ function renderHand() {
 function renderBar() {
   $('mana').textContent = `法力 ${st.player.mana}/${st.player.manaCrystals}`;
   const env = envById(st.environment);
-  $('env').textContent = env ? `场地：${env.name}` : '';
+  $('env').textContent = env ? `宇宙：${env.name}` : '';
   $('turn').textContent = `第 ${st.turn} 回合 · ${isPlayerTurn() ? '你的回合' : `${currentOpp.name}行动中`}`;
   ($('endBtn') as HTMLButtonElement).disabled = !isPlayerTurn();
   ($('hpBtn') as HTMLButtonElement).disabled = !isPlayerTurn();
-  $('hint').textContent = pendingAttack >= 0 ? '选择攻击目标（点击敌方随从或英雄）' : '';
+  $('hint').textContent = pendingAttack >= 0 ? '选择攻击目标（点击敌方角色或分身）' : '';
 }
 
 function renderLog() {
@@ -270,7 +270,7 @@ function checkOver() {
   const over = $('over');
   if (st.phase === 'playing') { over.style.display = 'none'; matchSettled = false; return; }
   over.style.display = 'grid';
-  const map = { won: ['胜利！', '对手的牌打光了。'], lost: ['战败', '你的英雄倒下了。'], draw: ['平局', '双方同时倒下。'] } as const;
+  const map = { won: ['胜利！', '对手的牌打光了。'], lost: ['战败', '你的分身退回了她自己的时间线。'], draw: ['平局', '两条时间线同时崩塌。'] } as const;
   const key = st.phase as 'won';
   const [t, d] = map[key] ?? ['结束', ''];
   $('overT').textContent = t; $('overD').textContent = d;
@@ -359,7 +359,7 @@ function openLogin() {
   openPanel("登录 · 平行宇宙电影院账号", "与电影院通用同账号", () => {
     $("panelBody").innerHTML = `
       <div style="color:var(--dim);font-size:13px;line-height:1.9;margin-bottom:16px">
-        卡牌对决与<b style="color:var(--cyan)">平行宇宙电影院</b>共用一个账号中心：电影院的邮箱密码直接登这边，反之亦然。<br>
+        平行宇宙大乱斗与<b style="color:var(--cyan)">平行宇宙电影院</b>共用一个账号中心：电影院的邮箱密码直接登这边，反之亦然。<br>
         登录后解锁：<b style="color:var(--gold)">匹配真人对战</b>、<b style="color:var(--gold)">全服战绩排行榜</b>（模拟局也计入）。
       </div>
       <div style="display:flex;flex-direction:column;gap:10px;max-width:360px">
@@ -741,9 +741,9 @@ function showWelcome() {
   $('panelBody').innerHTML = `
     <div style="color:var(--dim);font-size:14px;line-height:1.9;margin-bottom:18px">
       一套 <b style="color:var(--gold)">${DECK_SIZE} 张</b>新手牌组已组好，直接开打就行。<br>
-      每场固定 100 张进场：你的 ${DECK_SIZE} 张卡组 ＋ 场地借给双方的 ${FIELD_SIZE} 张场地卡（双方相同、不占卡组名额）。<br>
+      每场固定 100 张进场：你的 ${DECK_SIZE} 张卡组 ＋ 宇宙借给双方的 ${FIELD_SIZE} 张宇宙卡（双方相同、不占卡组名额）。<br>
       另外随机抽了 <b style="color:var(--gold)">${cards.length} 张散卡</b>给你——对战赢金币、开包、找电影院领赠礼码，慢慢攒出自己的卡池。<br>
-      你的对手也是玩家（由程序代打），各有各的主题牌组，打赢一个换一个。
+      你的对手都是其他时间线的衍月分身（由程序代打），各自带着她们拍过的片子，打赢一个换一个。
     </div>
     <div class="grid-cards">${cards.map(c => `
       <div class="gcard" style="border-color:var(--r-${c.rarity})">
@@ -771,15 +771,15 @@ $('endBtn').onclick = () => {
 };
 $('hpBtn').onclick = () => {
   if (online) {
-    if (st.player.heroPowerUsedThisTurn) { toast('英雄技能本回合已用过'); return; }
-    if (st.player.mana < 2) { toast('英雄技能需要 2 费'); return; }
+    if (st.player.heroPowerUsedThisTurn) { toast('回溯本回合已用过'); return; }
+    if (st.player.mana < 2) { toast('回溯需要 2 费'); return; }
     onlineSend(wireHeroPower(), () => useHeroPower(st, 'player'));
     return;
   }
   if (useHeroPower(st, 'player')) { render(); return; }
   if (!isPlayerTurn()) toast('现在不是你的回合');
-  else if (st.player.heroPowerUsedThisTurn) toast('英雄技能本回合已用过');
-  else if (st.player.mana < 2) toast('英雄技能需要 2 费');
+  else if (st.player.heroPowerUsedThisTurn) toast('回溯本回合已用过');
+  else if (st.player.mana < 2) toast('回溯需要 2 费');
 };
 $('fleeBtn').onclick = () => {
   clearTimeout(aiTimer);
