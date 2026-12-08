@@ -273,11 +273,11 @@
     "tokensToSpawn": [],
     "targetEnvironment": null,
     "id": "Avatar_Child_Star",
-    "name": "衍月·童星",
+    "name": "衍月·梦貘",
     "cost": 4,
     "attack": 2,
     "health": 4,
-    "desc": "吸血。她只拍了一条，却骗走了所有人的二十年。",
+    "desc": "吸血。她以梦为食，你醒来的那一刻，她已经吃饱了。",
     "folder": "Cards/Monster/05_Legendary/Avatar_Child_Star.asset"
   },
   {
@@ -300,11 +300,11 @@
     "tokensToSpawn": [],
     "targetEnvironment": null,
     "id": "Avatar_Director",
-    "name": "衍月·导演",
+    "name": "衍月·宇宙尽头",
     "cost": 6,
     "attack": 5,
     "health": 5,
-    "desc": "战吼：对所有敌方角色造成 2 点伤害。「这条重拍。」——整场戏一起重拍。",
+    "desc": "战吼：对所有敌方角色造成 2 点伤害。她站在所有宇宙的尽头回望——所有故事同时落幕。",
     "folder": "Cards/Monster/05_Legendary/Avatar_Director.asset"
   },
   {
@@ -327,11 +327,11 @@
     "tokensToSpawn": [],
     "targetEnvironment": null,
     "id": "Avatar_Gaffer",
-    "name": "衍月·打光师",
+    "name": "衍月·万有引力",
     "cost": 3,
     "attack": 2,
     "health": 3,
-    "desc": "战吼：所有友方角色 +1 攻击。再狼狈的脸，在她手里也有轮廓。",
+    "desc": "战吼：己方全体角色 +1/+1。她的宇宙引力是温柔的——把所有人往彼此身边拉。",
     "folder": "Cards/Monster/05_Legendary/Avatar_Gaffer.asset"
   },
   {
@@ -354,11 +354,11 @@
     "tokensToSpawn": [],
     "targetEnvironment": null,
     "id": "Avatar_Heroine",
-    "name": "衍月·女主角",
+    "name": "衍月·主角定律",
     "cost": 3,
     "attack": 2,
     "health": 4,
-    "desc": "主角光环。她不是演女主角——所有时间线的女主角都是她的分镜头。",
+    "desc": "主角光环。她走到哪个宇宙，哪个宇宙的物理法则就给她让路。",
     "folder": "Cards/Monster/05_Legendary/Avatar_Heroine.asset"
   },
   {
@@ -379,11 +379,11 @@
     "tokensToSpawn": [],
     "targetEnvironment": null,
     "id": "Avatar_Long_Take",
-    "name": "衍月·长镜头",
+    "name": "衍月·逆时河",
     "cost": 3,
     "attack": 4,
     "health": 3,
-    "desc": "她那条时间线从头到尾没切过机位，所以她也从不NG。",
+    "desc": "河水倒着流的宇宙。她记得所有明天，所以从不犹豫。",
     "folder": "Cards/Monster/05_Legendary/Avatar_Long_Take.asset"
   },
   {
@@ -406,11 +406,11 @@
     "tokensToSpawn": [],
     "targetEnvironment": null,
     "id": "Avatar_Method",
-    "name": "衍月·方法派",
+    "name": "衍月·存档点",
     "cost": 5,
     "attack": 5,
     "health": 3,
-    "desc": "复生。入戏太深——死了也要把下一条拍完。",
+    "desc": "复生。她的宇宙带自动存档——死亡只是读档重来。",
     "folder": "Cards/Monster/05_Legendary/Avatar_Method.asset"
   },
   {
@@ -433,11 +433,11 @@
     "tokensToSpawn": [],
     "targetEnvironment": null,
     "id": "Avatar_Props",
-    "name": "衍月·道具师",
+    "name": "衍月·萤火海",
     "cost": 2,
     "attack": 2,
     "health": 2,
-    "desc": "战吼：为分身恢复 2 点生命。道具箱里有胶带、糖和一切片场奇迹。",
+    "desc": "战吼：为分身恢复 2 点生命。那个宇宙没有太阳，亿万只发光水母替她亮着。",
     "folder": "Cards/Monster/05_Legendary/Avatar_Props.asset"
   },
   {
@@ -460,11 +460,11 @@
     "tokensToSpawn": [],
     "targetEnvironment": null,
     "id": "Avatar_Script",
-    "name": "衍月·场记",
+    "name": "衍月·纸宇宙",
     "cost": 1,
     "attack": 2,
     "health": 2,
-    "desc": "战吼：抽 1 张牌。第一分身——她打过的板，是所有时间线的开机信号。",
+    "desc": "战吼：抽 1 张牌。她的宇宙是折出来的——撕开一页，就是一次穿越。",
     "folder": "Cards/Monster/05_Legendary/Avatar_Script.asset"
   },
   {
@@ -487,11 +487,11 @@
     "tokensToSpawn": [],
     "targetEnvironment": null,
     "id": "Avatar_Stand_In",
-    "name": "衍月·替身",
+    "name": "衍月·镜中月",
     "cost": 2,
     "attack": 2,
     "health": 3,
-    "desc": "嘲讽。挨打这种事，她专业外包，且从不请假。",
+    "desc": "嘲讽。镜子里的她先伸出手：打我，别打镜子外面那个。",
     "folder": "Cards/Monster/05_Legendary/Avatar_Stand_In.asset"
   },
   {
@@ -514,11 +514,11 @@
     "tokensToSpawn": [],
     "targetEnvironment": null,
     "id": "Avatar_Stunt",
-    "name": "衍月·打女",
+    "name": "衍月·流星快递",
     "cost": 4,
     "attack": 3,
     "health": 3,
-    "desc": "冲锋。她吊威亚的那年，吊坏了三条时间线。",
+    "desc": "冲锋。那个宇宙里她把自己寄了出去——签收之前，先撞开一条时间线。",
     "folder": "Cards/Monster/05_Legendary/Avatar_Stunt.asset"
   },
   {
@@ -541,11 +541,11 @@
     "tokensToSpawn": [],
     "targetEnvironment": null,
     "id": "Avatar_Stuntman",
-    "name": "衍月·武行",
+    "name": "衍月·黑洞邮差",
     "cost": 5,
     "attack": 3,
     "health": 6,
-    "desc": "嘲讽，亡语：随机对敌方角色造成 3 点伤害。他数过断过的骨头，和补拍次数一一对应。",
+    "desc": "嘲讽，亡语：随机对敌方角色造成 3 点伤害。她替所有宇宙送信，退回的信都堆在事件视界里。",
     "folder": "Cards/Monster/05_Legendary/Avatar_Stuntman.asset"
   },
   {
@@ -568,11 +568,11 @@
     "tokensToSpawn": [],
     "targetEnvironment": null,
     "id": "Avatar_Writer",
-    "name": "衍月·编剧",
+    "name": "衍月·造星者",
     "cost": 6,
     "attack": 4,
     "health": 4,
-    "desc": "战吼：获得 1 颗法力水晶。加戏不需要理由，蓝够就行。",
+    "desc": "战吼：获得 1 颗法力水晶。她的口袋里装着还没点燃的恒星。",
     "folder": "Cards/Monster/05_Legendary/Avatar_Writer.asset"
   },
   {
