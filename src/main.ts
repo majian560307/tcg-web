@@ -11,13 +11,12 @@ const KW_ZH: Record<string, string> = {
 };
 
 let st: BattleState;
-let selectedHand = -1;      // 选中待出的手牌索引
 let pendingAttack = -1;     // 选中待攻击的己方随从索引
 
 function fresh() {
   st = newBattle({ seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0 });
   startBattle(st);
-  selectedHand = -1; pendingAttack = -1;
+  pendingAttack = -1;
   render();
 }
 
@@ -52,9 +51,9 @@ function renderZones() {
   $('playerSlots').innerHTML = '';
   st.player.board.forEach((m, i) => {
     const el = minionEl(m, false);
-    if (isPlayerTurn() && m.canAttack && !m.hasAttackedThisTurn && !m.keywords.includes('Stun') && m.attack > 0) {
+    if (isPlayerTurn() && m.canAttack && !m.hasAttackedThisTurn && !m.stunned && m.attack > 0) {
       el.classList.add('ready');
-      el.onclick = () => { pendingAttack = i; selectedHand = -1; render(); };
+      el.onclick = () => { pendingAttack = i; render(); };
     }
     $('playerSlots').appendChild(el);
   });
@@ -87,11 +86,10 @@ function renderHand() {
     const el = document.createElement('div');
     el.className = 'card';
     const playable = isPlayerTurn() && canPlayCard(st, 'player', i);
-    if (playable) el.classList.add('playable');
-    if (i === selectedHand) el.classList.add('selected');
+    el.classList.add(playable ? 'playable' : 'unplayable');
     const atkHp = c.type === 'Monster' ? `<span class="s"><span class="atk" style="color:var(--gold)">⚔${c.attack}</span><span class="hp" style="color:var(--hp)">♥${c.health}</span></span>` : '';
     el.innerHTML = `<div class="cost">${c.cost}</div><div class="n">${c.name}</div><div class="d">${c.desc ?? ''}</div>${atkHp}`;
-    // 点击逻辑统一交给 #hand 容器监听（见文件底部），避免双击确认被 onclick 抢先
+    // 点击逻辑统一交给 #hand 容器监听（见文件底部）
     h.appendChild(el);
   });
 }
@@ -103,7 +101,7 @@ function renderBar() {
   $('turn').textContent = `第 ${st.turn} 回合 · ${isPlayerTurn() ? '你的回合' : '对手回合'}`;
   ($('endBtn') as HTMLButtonElement).disabled = !isPlayerTurn();
   ($('hpBtn') as HTMLButtonElement).disabled = !isPlayerTurn();
-  $('hint').textContent = selectedHand >= 0 ? '再次点击该牌确认打出' : pendingAttack >= 0 ? '选择攻击目标' : '';
+  $('hint').textContent = pendingAttack >= 0 ? '选择攻击目标（点击敌方随从或英雄）' : '';
 }
 
 function renderLog() {
@@ -123,16 +121,23 @@ function checkOver() {
 
 function isPlayerTurn() { return st.activeSide === 'player' && st.phase === 'playing'; }
 
-// 再次点击已选中的手牌 = 确认打出（自动选合法目标：随从直接铺场，法术打脸/增益己方）
-function confirmSelectedCard() {
-  if (selectedHand < 0) return false;
-  const c = st.player.hand[selectedHand];
-  const idx = selectedHand;
-  selectedHand = -1;
-  const ok = playCard(st, 'player', idx);
-  render();
-  if (ok && st.phase === 'playing' && !isPlayerTurn()) setTimeout(aiTurn, 450);
-  return ok;
+function playFailReason(idx: number): string {
+  const p = st.player;
+  const c = p.hand[idx];
+  if (!c) return '';
+  if (!isPlayerTurn()) return '现在不是你的回合';
+  if (c.cost > p.mana) return `「${c.name}」需要 ${c.cost} 费，你只有 ${p.mana} 费`;
+  if ((c.type === 'Monster' || c.type === 'Trap') && p.board.length + p.traps.length >= 5) return '场面已满（5 格）';
+  return '无法打出';
+}
+
+let toastTimer = 0;
+function toast(msg: string) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => t.classList.remove('show'), 1800);
 }
 
 function aiTurn() {
@@ -144,22 +149,30 @@ function aiTurn() {
 // ---- 事件绑定 ----
 $('endBtn').onclick = () => {
   if (!isPlayerTurn()) return;
-  selectedHand = -1; pendingAttack = -1;
+  pendingAttack = -1;
   endTurn(st);
   render();
   if (st.phase === 'playing' && !isPlayerTurn()) setTimeout(aiTurn, 450);
 };
-$('hpBtn').onclick = () => { if (useHeroPower(st, 'player')) render(); };
+$('hpBtn').onclick = () => {
+  if (useHeroPower(st, 'player')) { render(); return; }
+  if (!isPlayerTurn()) toast('现在不是你的回合');
+  else if (st.player.heroPowerUsedThisTurn) toast('英雄技能本回合已用过');
+  else if (st.player.mana < 2) toast('英雄技能需要 2 费');
+};
 $('againBtn').onclick = fresh;
 
-// 点击手牌：选中；再次点击已选中的确认打出
+// 点击手牌：可出则单击直接打出；不可出则弹出原因
 $('hand').addEventListener('click', (e) => {
   const card = (e.target as HTMLElement).closest('.card') as HTMLElement | null;
   if (!card) return;
   const idx = [...$('hand').children].indexOf(card);
   if (idx < 0) return;
-  if (idx === selectedHand) { confirmSelectedCard(); }
-  else { selectedHand = idx; pendingAttack = -1; render(); }
+  if (!isPlayerTurn()) { toast('现在不是你的回合'); return; }
+  if (!canPlayCard(st, 'player', idx)) { toast(playFailReason(idx)); return; }
+  playCard(st, 'player', idx);
+  render();
+  if (st.phase === 'playing' && !isPlayerTurn()) setTimeout(aiTurn, 450);
 });
 
 fresh();
