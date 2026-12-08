@@ -92,7 +92,7 @@ function renderOppPicker() {
     host.appendChild(el);
   });
   $('oppName').textContent = `对手：${currentOpp.name}`;
-  $('oppDesc').textContent = `${currentOpp.desc}。她是其他时间线的衍月——也是玩家，有自己攒的牌组，只是由程序代打。`;
+  $('oppDesc').textContent = `${currentOpp.desc}。（按设定她是其他时间线的衍月，但入乡随俗学了真人取网名。）`;
 }
 
 // ── 特效/音效开关 ──
@@ -188,6 +188,8 @@ function renderZones() {
   if (!st.enemy.board.length) $('enemySlots').appendChild(emptyHint(`${currentOpp.name}的场面`));
 
   const pHero = $('playerHero');
+  // 真人玩家 = 电影院账号 ID（未登录时显示「你」；联机对局里对手看到的就是这个）
+  pHero.querySelector('.name')!.textContent = myName() || "你";
   pHero.querySelector('.hp')!.textContent = String(st.player.health);
   pHero.querySelector('.deck')!.textContent = `牌库 ${st.player.deck.length}`;
   $('playerSlots').innerHTML = '';
@@ -743,7 +745,7 @@ function showWelcome() {
       一套 <b style="color:var(--gold)">${DECK_SIZE} 张</b>新手牌组已组好，直接开打就行。<br>
       每场固定 100 张进场：你的 ${DECK_SIZE} 张卡组 ＋ 宇宙借给双方的 ${FIELD_SIZE} 张宇宙卡（双方相同、不占卡组名额）。<br>
       另外随机抽了 <b style="color:var(--gold)">${cards.length} 张散卡</b>给你——对战赢金币、开包、找电影院领赠礼码，慢慢攒出自己的卡池。<br>
-      你的对手都是其他时间线的衍月分身（由程序代打），各自带着她们拍过的片子，打赢一个换一个。
+      对面坐的都是虚拟玩家（程序代打）——按设定，她们是其他时间线的衍月分身，但入乡随俗学了真人取网名、攒卡组。打赢一个换一个。
     </div>
     <div class="grid-cards">${cards.map(c => `
       <div class="gcard" style="border-color:var(--r-${c.rarity})">

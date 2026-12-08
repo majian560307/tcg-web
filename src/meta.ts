@@ -285,22 +285,35 @@ const BY_COST_ASC = [...COLLECTIBLE].sort((a, b) => a.cost - b.cost);
 const TAUNT_SHIELD = COLLECTIBLE.filter((c) => c.keywords.includes('Taunt') || c.keywords.includes('Shield'));
 const RAMP_LATE = COLLECTIBLE.filter((c) => c.cost >= 5).sort((a, b) => b.cost - a.cost);
 
-/** 模拟玩家 = 其他时间线的衍月分身（她们拿着衍月在其他剧组用过的牌）。
- *  三副预设：新手(低费杂牌)、嘲讽墙(防守)、快攻(低费冲锋)。难度即卡质量，全部满 80 张。 */
+/** 分身卡系列（衍月本人的 12 条时间线，见 scripts/retheme-avatars.mjs）*/
+const AVATAR_SERIES = COLLECTIBLE.filter((c) => c.id.startsWith('Avatar_'));
+
+/** 模拟玩家：世界观上都是衍月的分身，但她们是「玩家」——所以学真人取网名，
+ *  而不是顶着「衍月·某某」的设定名。卡组是她们在各自时间线攒的收藏，强度=难度。 */
 export const OPPONENTS: OpponentDef[] = [
   {
-    name: '衍月·片场见习', desc: '刚进组那年的分身，用一套基础牌练手', deck: starterDeckIds(),
+    name: '小鱼干不吃香菜', desc: '刚入坑的新玩家，卡组还是新手包拼的（练习难度）', deck: starterDeckIds(),
   },
   {
-    name: '衍月·铁壁', desc: '拍战争片那年的分身，堆嘲讽与圣盾的死守流', deck: makePresetDeck(
-      TAUNT_SHIELD.flatMap((c) => [c.id, c.id]), // 嘲讽/盾全要、各满 2 份
+    name: '月影成双', desc: '收藏了半个分身系列的老玩家，堆嘲讽与主角光环的死守流', deck: makePresetDeck(
+      [...AVATAR_SERIES, ...TAUNT_SHIELD].flatMap((c) => [c.id, c.id]), // 分身+嘲讽/盾全要、各满 2 份
       [RAMP_LATE, BY_COST_ASC], // 后期大块头撑厚度 → 低费杂牌兜底
     ),
   },
   {
-    name: '衍月·爆破组', desc: '拍动作片那年的分身，低费冲锋抢脸的节奏', deck: makePresetDeck(
-      COLLECTIBLE.filter((c) => c.keywords.includes('Charge') && c.cost <= 4).flatMap((c) => [c.id, c.id]),
-      [COMMON_LOW, BY_COST_ASC.filter((c) => c.cost <= 3)], // 低费普卡 → 低费杂牌兜底
+    name: 'Yue_Ledger', desc: '打女和童星双体系快攻，抢脸不解释', deck: makePresetDeck(
+      AVATAR_SERIES.filter((c) => c.keywords.includes('Charge') || c.cost <= 4).flatMap((c) => [c.id, c.id]),
+      [
+        COLLECTIBLE.filter((c) => c.keywords.includes('Charge') && c.cost <= 4),
+        COMMON_LOW,
+        BY_COST_ASC.filter((c) => c.cost <= 3),
+      ],
+    ),
+  },
+  {
+    name: '场记板77号', desc: '集齐了整个分身系列的收藏狂，她的牌桌就是一整面时间线', deck: makePresetDeck(
+      AVATAR_SERIES.flatMap((c) => [c.id, c.id]), // 12 张分身 ×2 起手，全是她的主推
+      [AVATAR_SERIES, TAUNT_SHIELD, BY_COST_ASC],
     ),
   },
 ];
