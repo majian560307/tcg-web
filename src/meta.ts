@@ -295,13 +295,13 @@ export const OPPONENTS: OpponentDef[] = [
     name: '小鱼干不吃香菜', desc: '刚入坑的新玩家，卡组还是新手包拼的（练习难度）', deck: starterDeckIds(),
   },
   {
-    name: '月影成双', desc: '从镜中月和黑洞邮差的宇宙回来的收藏家，堆嘲讽与主角光环的死守流', deck: makePresetDeck(
+    name: '月影成双', desc: '从镜影少女和黑洞邮差的宇宙回来的收藏家，堆嘲讽与主角光环的死守流', deck: makePresetDeck(
       [...AVATAR_SERIES, ...TAUNT_SHIELD].flatMap((c) => [c.id, c.id]), // 分身+嘲讽/盾全要、各满 2 份
       [RAMP_LATE, BY_COST_ASC], // 后期大块头撑厚度 → 低费杂牌兜底
     ),
   },
   {
-    name: 'Yue_Ledger', desc: '流星快递+梦貘双体系快攻，抢脸不解释', deck: makePresetDeck(
+    name: 'Yue_Ledger', desc: '逐星信使+食梦少女双体系快攻，抢脸不解释', deck: makePresetDeck(
       AVATAR_SERIES.filter((c) => c.keywords.includes('Charge') || c.cost <= 4).flatMap((c) => [c.id, c.id]),
       [
         COLLECTIBLE.filter((c) => c.keywords.includes('Charge') && c.cost <= 4),
