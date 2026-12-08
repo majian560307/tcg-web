@@ -1,9 +1,10 @@
 /**
  * 战斗动作层 —— 出牌 / 攻击 / 回合流程，语义对齐 C# BattleManager（行号为证）：
  *  - 嘲讽强制：存在非潜行嘲讽随从时不能直打英雄 (BM1622-1631)
- *  - 防御方眩晕则反击=0 (BM1700)
- *  - 攻方眩晕：点击解除眩晕但本回合不能攻击 (BM1607-1616)
- *  - 吸血：造成伤害后己方英雄回等量血 (BM1698/1814)
+ *  - 防御方运行时眩晕(stunned)则反击=0 (BM1700)
+ *  - 攻方运行时眩晕：点击解除眩晕但本回合不能攻击 (BM1607-1616)
+ *  - Stun 是【攻击词】：携带者命中(伤害落地)后把对方置为 stunned (BM1712正伤/1750反击)
+ *  - 吸血：仅在本次伤害真正落地时己方英雄回等量血（被圣盾吸收则不回，BM1694）
  *  - 中毒：命中 +1 毒层，回合末每层 1 点伤害 (TickPoison 2149)
  *  - 圣盾：攻守双向各自挡一次 (BM1694)
  *  - 攻击后潜行解除 (BM1790)
@@ -64,9 +65,6 @@ export function playCard(st: BattleState, side: Side, handIndex: number, target?
 
   // Monster
   const m = makeMinion(card);
-  if (card.keywords.includes('Stun')) {
-    // C#: isStunned 进场带眩晕，第一回合结束回合时解除
-  }
   p.board.push(m);
   if (card.keywords.includes('Battlecry') && card.battlecryEffect !== 'None') {
     applyEffect(st, side, card.battlecryEffect, card.battlecryValue, card, { healChannel: 'Monster' });
@@ -85,9 +83,9 @@ export function attack(st: BattleState, side: Side, attackerIndex: number, targe
   const atk = st[side].board[attackerIndex];
   if (!atk) return false;
   if (atk.hasAttackedThisTurn) return false;
-  if (atk.keywords.includes('Stun')) {
+  if (atk.stunned) {
     // C# 1607: 点击解除眩晕但本回合不再能攻击
-    atk.keywords = atk.keywords.filter(k => k !== 'Stun');
+    atk.stunned = false;
     logLine(st, side, `「${atk.name}」解除了眩晕（本回合仍不可攻击）。`);
     return false;
   }
@@ -132,18 +130,22 @@ export function attack(st: BattleState, side: Side, attackerIndex: number, targe
   }
 
   const attackerDmg = atk.attack;
-  const counterDmg = def.keywords.includes('Stun') ? 0 : def.attack; // BM1700
+  const counterDmg = def.stunned ? 0 : def.attack; // BM1700: 运行时 isStunned 则反击归零
 
-  // 攻方伤害 → 守方
-  damageMinion(st, def, attackerDmg, atk.keywords.includes('Venomous'));
-  healLifesteal(st, side, attackerDmg, atk);
-  if (atk.keywords.includes('Stun') && !def.keywords.includes('Stun') && def.health > 0) {
-    // C# 攻击带眩晕词者命中会给对方眩晕？—— BM1750 是反伤路径；攻方 Stun 词实际没有"命中眩晕"语义，仅"受击者不可攻"。跳过。
-  }
-  // 守方反击（若守方活着且反击>0）BM1718: targetStillAlive && counterDmg>0
+  // 攻方伤害 → 守方。landed=伤害真正落地（未被圣盾吸收）。
+  // stunHit：攻方持 Stun 词则命中致守方眩晕 (BM1712)；venomous：命中 +1 毒层 (BM1707)。
+  const landed = damageMinion(st, def, attackerDmg, {
+    venomous: atk.keywords.includes('Venomous'),
+    stunHit: atk.keywords.includes('Stun'),
+  });
+  if (landed) healLifesteal(st, side, attackerDmg, atk); // BM1698: 仅落地才吸血
+  // 守方反击（活着且反击>0）BM1718: targetStillAlive && counterDmg>0
   if (def.health > 0 && counterDmg > 0) {
-    damageMinion(st, atk, counterDmg, def.keywords.includes('Venomous'));
-    healLifesteal(st, foeSide, counterDmg, def);
+    const counterLanded = damageMinion(st, atk, counterDmg, {
+      venomous: def.keywords.includes('Venomous'),
+      stunHit: def.keywords.includes('Stun'), // BM1750: 守方持 Stun 词，反击致攻方眩晕
+    });
+    if (counterLanded) healLifesteal(st, foeSide, counterDmg, def); // BM1744
   }
   logLine(st, side, `「${atk.name}」攻击「${def.name}」（${attackerDmg}/${counterDmg}）。`);
 

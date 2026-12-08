@@ -19,16 +19,19 @@ function envHealMult(st: BattleState, channel: 'Monster' | 'Spell'): number {
   return channel === 'Spell' && env.affectedType === 1 ? env.healMultiplier : 1;
 }
 
-/** 伤害进入随从：圣盾挡一次（盾可挡毒——毒命中若被盾挡则不加层，对齐 C#: 盾在伤害前判）。
- *  剧毒不即死：命中 +1 毒层，回合末 TickPoison 每层结算 1 点伤害（BM1707 / 2149）。 */
-export function damageMinion(st: BattleState, m: Minion, dmg: number, venomous = false) {
+/** 伤害进入随从，返回伤害是否真正落地（圣盾吸收→false）。
+ *  C# 1682: 盾先判，attackerDmg=0 后 Lifesteal/Venomous/Stun 全跳过（都在 attackerDmg>0 块内）。
+ *  剧毒不即死：命中 +1 毒层，回合末 TickPoison 每层 1 点伤害（BM1707 / 2149）。 */
+export function damageMinion(st: BattleState, m: Minion, dmg: number, opts: { venomous?: boolean; stunHit?: boolean } = {}): boolean {
   if (m.keywords.includes('Shield') && !m.shieldUsed) {
     m.shieldUsed = true;
     m.keywords = m.keywords.filter(k => k !== 'Shield');
-    return; // 圣盾吸收全部伤害（含毒）
+    return false; // 圣盾吸收：伤害未落地
   }
   m.health -= dmg;
-  if (venomous) m.poisonStacks++;
+  if (opts.venomous) m.poisonStacks++;
+  if (opts.stunHit && !m.stunned) m.stunned = true; // C# 1712: 攻方带 Stun 词，命中给守方上眩
+  return true;
 }
 
 /** 清尸：死亡随从触亡语（复生除外，复生以 1 血复活且不触亡语——对齐 C# SpawnReborn）。
@@ -152,6 +155,7 @@ export function makeMinion(def: CardDef): Minion {
     shieldUsed: !def.keywords.includes('Shield'),
     rebornUsed: false,
     poisonStacks: 0,
+    stunned: false, // C# CardUI.Setup 226: isStunned=false —— Stun 词是攻击词不是自眩
   };
 }
 

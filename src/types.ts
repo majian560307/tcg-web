@@ -63,6 +63,9 @@ export interface Minion {
   shieldUsed: boolean;     // 圣盾是否已破
   rebornUsed: boolean;     // 复生是否已用
   poisonStacks: number;    // 剧毒层数（CardUI.poisonStacks，回合末每层 1 点伤害）
+  stunned: boolean;        // 运行时眩晕（CardUI.isStunned）：不能攻击、反击=0、点击解除。
+                           // 注意 CardKeyword.Stun 是【攻击词】——打中把对方打晕（BM1712/1750）；
+                           // 进场 isStunned 恒 false（CardUI.Setup 226/262），两者不是一回事。
   spellPowerBonus?: number;
 }
 

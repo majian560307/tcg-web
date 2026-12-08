@@ -131,9 +131,9 @@ export function beginTurn(st: BattleState, side: Side) {
   if (p.manaCrystals < CONST.MAX_MANA) p.manaCrystals++;
   p.mana = p.manaCrystals;
   for (const m of p.board) {
-    if (m.keywords.includes('Stun')) { m.keywords = m.keywords.filter(k => k !== 'Stun'); }
-    // 非眩晕、非本回合刚上场的随从可以攻击（眩晕在进场时被剔除前这里处理）
-    m.canAttack = !m.keywords.includes('Stun');
+    // C# ResetAttack(CardUI:609) 只清 hasAttacked；isStunned 不清——眩晕只在下一次"点击该随从"时解除(BM1607)
+    if (m.stunned) { m.canAttack = false; }
+    else { m.canAttack = true; }
     m.hasAttackedThisTurn = false;
   }
   if (p.heroPowerCooldown > 0) p.heroPowerCooldown--;

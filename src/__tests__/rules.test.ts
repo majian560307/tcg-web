@@ -106,27 +106,41 @@ describe('关键词', () => {
     expect(st.player.health).toBe(13);
     expect(st.enemy.health).toBe(17);
   });
-  it('防御方眩晕则反击为 0', () => {
+  it('防御方运行时眩晕则反击为 0', () => {
     const st = newBattle({ seed: 9 });
     startBattle(st);
     st.player.board = [makeMinion(card({ name: '打手', attack: 3, health: 5 }))];
     st.player.board[0].canAttack = true;
     const defender = makeMinion(card({ name: '反击怪', attack: 4, health: 9 }));
-    defender.keywords = ['Stun'];
+    defender.stunned = true; // 运行时眩晕：反击归零 (BM1700)
     st.enemy.board = [defender];
     attack(st, 'player', 0, 0);
-    expect(st.player.board.length).toBe(1);
-    expect(st.player.board[0].health).toBe(5); // 没吃反击
+    expect(st.player.board[0]?.health).toBe(5); // 没吃反击
+    expect(st.enemy.board[0]?.health).toBe(6);  // 吃 3 点
   });
-  it('攻方眩晕：解除但本回合不可攻击', () => {
+  it('Stun 攻击词：命中致对方眩晕，但不撤销本次反击', () => {
+    const st = newBattle({ seed: 10 });
+    startBattle(st);
+    const atkM = makeMinion(card({ name: '晕击者', attack: 1, health: 10 }));
+    atkM.keywords = ['Stun'];
+    atkM.canAttack = true;
+    st.player.board = [atkM];
+    st.enemy.board = [makeMinion(card({ name: '胖子', attack: 3, health: 10 }))];
+    attack(st, 'player', 0, 0);
+    expect(st.enemy.board[0]?.stunned).toBe(true); // BM1712 命中致眩（影响后续回合）
+    expect(st.enemy.board[0]?.health).toBe(9);
+    // 反击在 1700 行先算（早于 1712 上眩）：守方出手时未眩 → 照旧反击 3
+    expect(st.player.board[0]?.health).toBe(7);
+  });
+  it('运行时眩晕：点击解除但本回合不可攻击', () => {
     const st = newBattle({ seed: 10 });
     startBattle(st);
     const m = makeMinion(card({ name: '晕怪', attack: 5 }));
-    m.keywords = ['Stun'];
-    m.canAttack = true; // 假设已到可攻状态
+    m.stunned = true;
+    m.canAttack = true;
     st.player.board = [m];
     expect(attack(st, 'player', 0, 'hero')).toBe(false);
-    expect(st.player.board[0].keywords.includes('Stun')).toBe(false);
+    expect(st.player.board[0].stunned).toBe(false); // 解除
     expect(st.enemy.health).toBe(20);
   });
   it('复生以 1 血复活', () => {
