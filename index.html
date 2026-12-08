@@ -234,34 +234,41 @@
   @keyframes pulseMag { 50% { box-shadow:0 0 26px rgba(255,45,149,.7); } }
   .minion.dead { opacity:.3; filter:grayscale(.8); }
 
-  .hand { display:flex; gap:8px; justify-content:center; padding:10px; min-height:128px; }
+  .hand { display:flex; align-items:flex-end; justify-content:center; gap:8px; padding:14px 10px 10px; min-height:224px; overflow:visible; }
   .card {
-    width:110px; height:140px; border:1px solid var(--line); border-radius:0;
+    width:150px; height:210px; border:1px solid var(--line); border-radius:0;
     background:linear-gradient(180deg,rgba(22,30,52,.97),rgba(8,11,20,.97));
-    padding:24px 6px 6px; font-size:11px; position:relative; cursor:pointer;
+    padding:8px 8px 6px; font-size:12px; position:relative; cursor:pointer;
+    display:flex; flex-direction:column; flex:0 0 auto;
+    margin-left:var(--fan,0px);
     clip-path:var(--clip);
     box-shadow:inset 0 0 18px rgba(63,230,255,.06), 0 4px 14px rgba(0,0,0,.5);
+    transition:transform .15s ease, box-shadow .15s ease;
   }
+  .card:first-child { margin-left:0; }
+  .card:hover { transform:translateY(-16px) scale(1.06); z-index:30; }
   .card::after{ /* 顶部能量线 */
     content:""; position:absolute; top:0; left:10px; right:0; height:2px;
     background:linear-gradient(90deg,var(--cyan),transparent); opacity:.7;
   }
   .card .cost {
-    position:absolute; top:4px; left:4px; width:22px; height:22px; border-radius:50%;
+    position:absolute; top:4px; left:4px; width:26px; height:26px; border-radius:50%;
     background:radial-gradient(circle at 35% 30%,#7ff3ff,#0b6e8f); color:#04121a;
-    display:grid; place-items:center; font-weight:800; font-size:13px; font-family:"Consolas","Cascadia Code","Courier New",monospace;
-    box-shadow:0 0 10px var(--mana-glow); border:1px solid var(--cyan);
+    display:grid; place-items:center; font-weight:800; font-size:15px; font-family:"Consolas","Cascadia Code","Courier New",monospace;
+    box-shadow:0 0 10px var(--mana-glow); border:1px solid var(--cyan); z-index:2;
   }
-  .card .n { position:absolute; top:26px; left:6px; right:6px; font-weight:700; color:#e8f0ff; letter-spacing:.5px; }
-  .card .d { position:absolute; top:44px; left:6px; right:6px; bottom:24px; color:#8b9ac4; font-size:10px; overflow:hidden; line-height:1.35; }
-  .card .s { position:absolute; bottom:4px; left:6px; right:6px; display:flex; justify-content:space-between; }
+  .card .n { margin:2px 0 4px 28px; font-weight:700; font-size:13px; color:#e8f0ff; letter-spacing:.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .card .art { flex:1 1 auto; min-height:0; display:flex; align-items:center; justify-content:center; margin:0 0 4px; border:1px solid rgba(63,230,255,.14); background:radial-gradient(ellipse at 50% 40%,rgba(63,230,255,.07),rgba(4,8,16,.4)); }
+  .card .art svg { width:86%; height:86%; max-height:104px; }
+  .card .d { flex:0 0 auto; height:46px; color:#9fb0d8; font-size:11px; overflow:hidden; line-height:1.4; }
+  .card .s { flex:0 0 auto; display:flex; justify-content:space-between; font-size:13px; margin-top:2px; }
   .card .s .atk { font-family:"Consolas","Cascadia Code","Courier New",monospace; }
   .card.playable {
     border-color:var(--cyan); box-shadow:0 0 16px rgba(63,230,255,.5), inset 0 0 16px rgba(63,230,255,.14);
     animation:cardGlow 1.6s ease-in-out infinite;
   }
   @keyframes cardGlow { 50% { box-shadow:0 0 26px rgba(63,230,255,.75), inset 0 0 18px rgba(63,230,255,.2); } }
-  .card.playable:hover { transform:translateY(-10px); box-shadow:0 0 30px rgba(63,230,255,.9); }
+  .card.playable:hover { box-shadow:0 0 30px rgba(63,230,255,.9); }
   .card.unplayable { opacity:.45; cursor:not-allowed; filter:saturate(.4); }
   .card.selected { border-color:var(--magenta); box-shadow:0 0 20px rgba(255,45,149,.8); }
 
@@ -367,8 +374,14 @@
     .zone { min-height:96px; padding:6px 8px; gap:6px; }
     .hero { width:74px; }
     .minion { width:64px; height:82px; padding:34px 4px 4px; }
-    .card { width:82px; height:108px; }
-    .hand { gap:5px; padding:6px; min-height:116px; }
+    .card { width:118px; height:168px; padding:6px 6px 5px; }
+    .card .cost { width:22px; height:22px; font-size:13px; }
+    .card .n { margin-left:24px; font-size:12px; }
+    .card .art svg { max-height:72px; }
+    .card .d { height:40px; font-size:10px; }
+    .card .s { font-size:12px; }
+    .card:hover { transform:translateY(-12px) scale(1.05); }
+    .hand { gap:5px; padding:8px 6px 6px; min-height:182px; }
     .bar { flex-wrap:wrap; gap:8px; padding:6px 8px; }
     .bar button { padding:7px 12px; font-size:13px; }
     #log { max-height:74px; font-size:11px; }

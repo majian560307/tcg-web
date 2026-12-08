@@ -217,6 +217,16 @@ function renderHand() {
     el.style.borderColor = `var(--r-${c.rarity})`;
     h.appendChild(el);
   });
+  // 窄屏手牌扇形叠压：总宽超出容器时逐张负 margin，hover 抬升仍可见全貌
+  const n = st.player.hand.length;
+  if (n > 1) {
+    const cw = (h.firstElementChild as HTMLElement)?.offsetWidth ?? 150;
+    const gap = parseFloat(getComputedStyle(h).columnGap) || 8;
+    const avail = h.clientWidth - 20;
+    const total = n * cw + (n - 1) * gap;
+    const fan = total > avail ? -Math.ceil((total - avail) / (n - 1)) : 0;
+    h.style.setProperty('--fan', `${fan}px`);
+  }
 }
 
 function renderBar() {
