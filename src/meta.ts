@@ -17,6 +17,12 @@ export const COLLECTIBLE: CardDef[] = ALL_CARDS.filter(
   (c) => !c.isToken && !c.folder.includes('/Special'),
 );
 
+/** 平行宇宙电影院隐藏卡：不进抽卡池，只能凭院线成就码兑换（收藏/构筑仍可见可用） */
+export const CINEMA_FOLDER = '平行宇宙电影院';
+export const isCinemaCard = (c: CardDef) => c.folder === CINEMA_FOLDER;
+/** 抽卡/随机兜底用的池 = 可收集池扣除院线隐藏卡 */
+export const GACHA_POOL: CardDef[] = COLLECTIBLE.filter((c) => !isCinemaCard(c));
+
 // ── 经济常量（数值参照炉石，可按手感调）────────────────────────────
 export const PACK_COST = 100; // 一包含金币
 export const PACK_SIZE = 5; // 一包几张
@@ -166,8 +172,8 @@ export function openPack(s: SaveData, rng: () => number = Math.random): OpenResu
   for (let i = 0; i < PACK_SIZE; i++) {
     const minRare = i === 0; // 首张保底稀有及以上
     const rarity = pickRarity(rng, minRare);
-    let bucket = COLLECTIBLE.filter((c) => c.rarity === rarity);
-    if (!bucket.length) bucket = COLLECTIBLE.filter((c) => c.rarity === 'Common');
+    let bucket = GACHA_POOL.filter((c) => c.rarity === rarity);
+    if (!bucket.length) bucket = GACHA_POOL.filter((c) => c.rarity === 'Common');
     const card = bucket[Math.floor(rng() * bucket.length)];
     const dup = (next.collection[card.id] ?? 0) >= MAX_COPIES; // 满份数视为重复→转粉尘
     if (dup) { const gain = DISCARD_GAIN[card.rarity]; next.dust += gain; dustGained += gain; }
@@ -226,19 +232,19 @@ export function resolveDeckCards(deck: string[]): CardDef[] {
   return deck.map((id) => CARD_BY_ID.get(id)!).filter(Boolean);
 }
 
-// ── 平行宇宙电影院联动（外部获得个性化卡的接口）────────────────────
+// ── 平行宇宙电影院联动（观影成就 → 兑换隐藏卡）──────────────────────
 /**
- * 用兑换码从「平行宇宙电影院」联动领一组卡（幂等，同码只领一次）。
- * 码表是「运营配置」——真实联动应由电影院后端签发一次性码，这里先内置一批可演示。
- * 具体某码给哪些卡由 CINEMA_GRANTS 决定；换成动态码表时只改这里。
+ * 成就码 → 隐藏卡。码表由 scripts/make-cinema-cards.py 从电影院 manifest 现算生成：
+ * 码 = sha1('yanyue-cinema:' + filmId) 前 8 位 —— 与电影院服务端 computeAchievements
+ * 用同一派生，两边无需同步任何硬编码。院里一部片看满 10 次自动弹成就，成就码在此兑隐藏卡。
  */
-export const CINEMA_GRANTS: Record<string, string[]> = {
-  // 示例：观影赠礼码 → 一批主题卡（此处先给一组「环境+史诗」有噱头的组合）
-  'CINEMA-DEBUT': ['Solarius_the_Radiant', 'Inferno_Drake', 'Holy_Ground', 'Meteor_Fall'],
-  'CINEMA-SR1': ['Arctic', 'Blizzard', 'Frost_Warden', 'Frostbite_Owl'],
-};
+import grantsJson from './data_cinema_grants.json';
+import filmsJson from './data_cinema_films.json';
+export const CINEMA_GRANTS: Record<string, string[]> = grantsJson as unknown as Record<string, string[]>;
+export interface CinemaFilm { filmId: string; cardId: string; title: string; planeName: string; poster: string; code: string }
+export const CINEMA_FILMS: CinemaFilm[] = filmsJson as unknown as CinemaFilm[];
 
-export interface CinemaResult { ok: boolean; save: SaveData; msg: string; cards: { id: string; name: string; rarity: Rarity }[] }
+export interface CinemaResult { ok: boolean; save: SaveData; msg: string; cards: { id: string; name: string; rarity: Rarity; poster?: string }[] }
 
 export function redeemCinemaCode(s: SaveData, code: string): CinemaResult {
   const key = code.trim().toUpperCase();
@@ -250,9 +256,9 @@ export function redeemCinemaCode(s: SaveData, code: string): CinemaResult {
   for (const id of ids) {
     const c = CARD_BY_ID.get(id); if (!c) continue;
     next.collection[id] = (next.collection[id] ?? 0) + 1;
-    cards.push({ id, name: c.name, rarity: c.rarity });
+    cards.push({ id, name: c.name, rarity: c.rarity, poster: c.poster });
   }
-  return { ok: true, save: next, msg: `联动领取 ${cards.length} 张卡`, cards };
+  return { ok: true, save: next, msg: `院线成就达成，领取隐藏卡 ${cards.length} 张`, cards };
 }
 
 // ── 对战结算：胜场奖励金币 ───────────────────────────────────────

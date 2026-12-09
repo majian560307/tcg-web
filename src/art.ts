@@ -28,6 +28,13 @@ function poly(cx: number, cy: number, r: number, n: number, rot = 0): string {
   return pts.join(' ');
 }
 
+/** 电影院隐藏卡 = 原片海报直嵌；普通卡走程序化线框 */
+export function cardArtHTML(c: Pick<CardDef, 'id' | 'type' | 'rarity' | 'keywords' | 'poster'>, size = 100): string {
+  return c.poster
+    ? `<img class="art-poster" src="${c.poster}" alt="" style="width:100%;height:100%;object-fit:cover;display:block" />`
+    : cardArtSVG(c, size);
+}
+
 /**
  * 生成卡面 SVG 字符串（viewBox 0 0 100 100）。
  * Monster=六边形机甲核心 / Spell=法阵星芒 / Trap=警戒菱网 / Hero=王冠徽记 / Environment=地脉环

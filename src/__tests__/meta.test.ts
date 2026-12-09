@@ -5,10 +5,10 @@ import { describe, it, expect } from 'vitest';
 import {
   COLLECTIBLE, PACK_SIZE, PACK_COST, DECK_SIZE, FIELD_SIZE, MAX_COPIES, CRAFT_COST, DISCARD_GAIN,
   emptySave, grantNewbieGift, openPack, canOpenPack, craft, disenchant,
-  checkDeck, redeemCinemaCode, recordMatch,
+  checkDeck, redeemCinemaCode, recordMatch, isCinemaCard, CINEMA_GRANTS,
   VENUES, venueCards, OPPONENTS, deckFromIds,
 } from '../meta';
-import { envById, newBattle } from '../engine';
+import { envById, newBattle, buildDeck, ALL_CARDS } from '../engine';
 import { makeRng } from '../engine';
 
 describe('新手礼盒', () => {
@@ -104,13 +104,14 @@ describe('构筑校验', () => {
 });
 
 describe('平行宇宙电影院联动', () => {
-  it('有效码发卡且幂等', () => {
+  it('有效成就码发卡且幂等', () => {
     const s = emptySave();
-    const r = redeemCinemaCode(s, 'cinema-debut'); // 大小写不敏感
+    const code = Object.keys(CINEMA_GRANTS)[0].toLowerCase(); // 大小写不敏感
+    const r = redeemCinemaCode(s, code);
     expect(r.ok).toBe(true);
-    expect(r.cards.length).toBeGreaterThan(0);
-    expect(r.save.collection['Solarius_the_Radiant']).toBe(1);
-    const again = redeemCinemaCode(r.save, 'CINEMA-DEBUT');
+    expect(r.cards.length).toBe(1); // 一码一片一卡
+    expect(r.save.collection[CINEMA_GRANTS[code.toUpperCase()][0]]).toBe(1);
+    const again = redeemCinemaCode(r.save, code.toUpperCase());
     expect(again.ok).toBe(false);
     expect(again.msg).toContain('已领取');
   });
@@ -119,6 +120,14 @@ describe('平行宇宙电影院联动', () => {
     const r = redeemCinemaCode(s, 'NOPE');
     expect(r.ok).toBe(false);
     expect(r.save).toBe(s);
+  });
+  it('隐藏卡不进抽卡池与随机卡组', () => {
+    expect(COLLECTIBLE.some(c => isCinemaCard(c))).toBe(true);   // 收藏可见
+    const rng = makeRng(3);
+    for (let i = 0; i < 30; i++) {
+      const deck = buildDeck(ALL_CARDS, DECK_SIZE, rng);
+      expect(deck.every(c => !isCinemaCard(c))).toBe(true);      // 但不 random 进卡组
+    }
   });
 });
 

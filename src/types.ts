@@ -36,6 +36,8 @@ export interface CardDef {
   targetEnvironment: string | null;
   /** 附条件技能（三国杀式）；运行时由 skills.ts 分发。可选=旧卡/测试卡无技能也合法 */
   skill?: import('./skills').Skill;
+  /** 卡面直嵌图（平行宇宙电影院隐藏卡 = 原片海报）；缺省走程序化霓虹线框 */
+  poster?: string;
 }
 
 export interface EnvironmentDef {

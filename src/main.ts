@@ -16,7 +16,7 @@ import {
   snapshot, diffAndPlayFx, cacheMinionPositions, resetFxCache, venueIntro,
   unlockAudio, getFxSettings, setFxSettings, SFX,
 } from './fx';
-import { cardArtSVG, minionArtSVG } from './art';
+import { cardArtSVG, minionArtSVG, cardArtHTML } from './art';
 import {
   type NetUser, type MatchSession, type MatchResult, type LBRow,
   whoami, login as netLogin, register as netRegister, logout as netLogout,
@@ -27,7 +27,7 @@ import {
 import {
   type SaveData, loadSave, saveSave, grantNewbieGift,
   openPack, canOpenPack, craft, disenchant, checkDeck, resolveDeckCards,
-  redeemCinemaCode, recordMatch, CINEMA_GRANTS,
+  redeemCinemaCode, recordMatch, CINEMA_GRANTS, CINEMA_FILMS,
   OPPONENTS, deckFromIds, pickVenue, venueCards,
   COLLECTIBLE, PACK_COST, DECK_SIZE, FIELD_SIZE, MAX_COPIES, CRAFT_COST, DISCARD_GAIN,
 } from './meta';
@@ -305,7 +305,7 @@ function minionEl(m: Minion, enemy: boolean) {
   const card = CARD_BY_ID.get(m.cardId);
   const skillTip = card?.skill ? ` title="技能：${card.skill.text}"` : '';
   el.innerHTML = `
-    <div class="mart">${card ? minionArtSVG(m.cardId, card.rarity, m.keywords) : ''}</div>
+    <div class="mart">${card?.poster ? `<img src="${card.poster}" alt="" />` : (card ? minionArtSVG(m.cardId, card.rarity, m.keywords) : '')}</div>
     <div class="n"${skillTip}>${m.name}${card?.skill ? ' <span class="sk">技</span>' : ''}</div>
     ${m.poisonStacks ? `<div class="poison">毒×${m.poisonStacks}</div>` : ''}
     <div class="kw">${m.keywords.map(k => KW_ZH[k] ?? k).join(' ')}</div>
@@ -324,7 +324,7 @@ function renderHand() {
     el.classList.add(playable ? 'playable' : 'unplayable');
     const atkHp = c.type === 'Monster' ? `<span class="s"><span class="atk" style="color:var(--gold)">⚔${c.attack}</span><span class="hp" style="color:var(--hp)">♥${c.health}</span></span>` : '';
     const skillLine = c.skill ? `<div class="sk">✦ ${c.skill.text}</div>` : '';
-    el.innerHTML = `<div class="cost">${c.cost}</div><div class="art">${cardArtSVG(c)}</div><div class="n">${c.name}</div><div class="d">${c.desc ?? ''}</div>${skillLine}${atkHp}`;
+    el.innerHTML = `<div class="cost">${c.cost}</div><div class="art">${cardArtHTML(c)}</div><div class="n">${c.name}</div><div class="d">${c.desc ?? ''}</div>${skillLine}${atkHp}`;
     el.style.borderColor = `var(--r-${c.rarity})`;
     // 持牌扇形（Gemini 构图同款）：绕手行下方的支点微旋 + 抛物线下坠 —— 光转角度弧味不够，中段必须比两翼实打实高出一截
     const mid = (st.player.hand.length - 1) / 2;
@@ -705,7 +705,7 @@ function openCollection() {
       el.style.borderColor = own > 0 ? `var(--r-${c.rarity})` : '';
       el.innerHTML = `
         <div class="cost">${c.cost}</div><div class="own">${own ? '×' + own : ''}</div>
-        <div class="art">${cardArtSVG(c)}</div>
+        <div class="art">${cardArtHTML(c, 52)}</div>
         <div class="n">${c.name}</div>
         <div style="color:var(--dim);font-size:10px">${(c.desc ?? '').slice(0, 30)}</div>
         ${c.skill ? `<div style="color:#8fe8ff;font-size:10px;line-height:1.3;margin-top:2px">✦ ${c.skill.text}</div>` : ''}
@@ -808,7 +808,7 @@ function openPacks() {
       save = saveSave(r.save);
       $('packOut').innerHTML = r.cards.map((c, i) => `
         <div class="pack-card" style="border-color:var(--r-${c.rarity});animation-delay:${i * 0.12}s">
-          <div class="art">${cardArtSVG(CARD_BY_ID.get(c.id)!)}</div>
+          <div class="art">${cardArtHTML(CARD_BY_ID.get(c.id)!, 60)}</div>
           <div class="n">${c.name}</div>
           <div class="tag" style="color:var(--r-${c.rarity})">${RARITY_ZH[c.rarity]}</div>
           <div class="tag ${c.duplicate ? 'dup' : 'new'}">${c.duplicate ? `重复 → 💎+${c.dustRefund}` : '新卡！'}</div>
@@ -824,13 +824,13 @@ function openPacks() {
 
 // ── 电影院兑换 ──
 function openCinema() {
-  openPanel('平行宇宙电影院 · 赠礼兑换', '', () => {
+  openPanel('平行宇宙电影院 · 成就兑换', '', () => {
     const body = $('panelBody');
     body.innerHTML = `
       <div style="color:var(--dim);font-size:13px;line-height:1.8;margin-bottom:16px">
-        在<span style="color:var(--gold)">平行宇宙电影院</span>看完电影，凭片尾赠礼码来这里领卡。<br>
+        在<span style="color:var(--gold)">平行宇宙电影院</span>把同一部片看到 <b style="color:var(--gold)">10 次</b>，自动获得观影成就，成就码在此兑换该片的<span style="color:var(--gold)">隐藏卡</span>（卡面即原片海报）。<br>
         每个码只能领一次。已领：<span style="color:var(--gold)">${save.cinemaRedeemed.join('、') || '无'}</span><br>
-        <span style="font-size:12px;opacity:.7">示例码（可先试）：${Object.keys(CINEMA_GRANTS).join('、')}</span>
+        <span style="font-size:12px;opacity:.7">在映 ${CINEMA_FILMS.length} 部 · ${CINEMA_FILMS.length} 张隐藏卡</span>
       </div>
       <div style="display:flex;gap:10px"><input class="code" id="codeInput" placeholder="输入赠礼码" />
       <button id="redeemBtn">兑换</button></div>
@@ -841,6 +841,7 @@ function openCinema() {
       save = saveSave(r.save);
       $('redeemOut').innerHTML = r.cards.map(c => `
         <div class="pack-card" style="border-color:var(--r-${c.rarity})">
+          ${c.poster ? `<div class="art"><img class="art-poster" src="${c.poster}" style="width:60px;border-radius:4px" /></div>` : ''}
           <div class="n">${c.name}</div>
           <div class="tag" style="color:var(--r-${c.rarity})">${RARITY_ZH[c.rarity]}</div>
           <div class="tag new">已入收藏</div>

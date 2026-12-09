@@ -1,10 +1,12 @@
 import type { CardDef, EnvironmentDef, PlayerState, BattleState, Minion, Side } from './types';
 import { CONST } from './types';
 import cardsJson from './data_cards.json';
+import cinemaCardsJson from './data_cards_cinema.json';
 import envsJson from './data_environments.json';
 import { resetSkillTurn } from './skills';
 
-export const ALL_CARDS = cardsJson as unknown as CardDef[];
+// 平行宇宙电影院隐藏卡由 scripts/make-cinema-cards.py 从院线 manifest 生成，与常规卡池合并成同一权威表
+export const ALL_CARDS = [...cardsJson, ...cinemaCardsJson] as unknown as CardDef[];
 export const ENVS = envsJson as unknown as EnvironmentDef[];
 export const CARD_BY_ID = new Map(ALL_CARDS.map(c => [c.id, c]));
 
@@ -42,7 +44,8 @@ export const MAX_COPIES = 2; // 同名上限（全稀有度统一 2）
 
 /** 起手卡组：优先本职业 starter 池，否则从可收集池抽（对齐 Unity 版 starter 逻辑） */
 export function buildDeck(pool: CardDef[], size = DECK_SIZE, rng: () => number = Math.random): CardDef[] {
-  const collectible = pool.filter(c => !c.isToken && !c.folder.includes('/Special'));
+  // 电影院隐藏卡只走成就码兑换，不进随机卡组
+  const collectible = pool.filter(c => !c.isToken && !c.folder.includes('/Special') && c.folder !== '平行宇宙电影院');
   const starters = collectible.filter(c => c.isStarter);
   const deck: CardDef[] = [];
   // 每张最多 2 份（炉石式，对齐 Unity 版卡组上限）
