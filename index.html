@@ -111,8 +111,10 @@
   .sec-head h2 { margin-bottom:0; }
   .sec-meta { color:var(--dim); font-size:12px; font-family:Consolas,monospace; }
 
-  /* 大厅：模式卡三列（单机/联机/备战） */
-  .mode-grid { display:grid; grid-template-columns:1.5fr 1fr 1fr; gap:16px; align-items:stretch; }
+  /* 大厅：开始对局（唯一入口）+ 备战确认 两列 */
+  .mode-grid { display:grid; grid-template-columns:1.6fr 1fr; gap:16px; align-items:stretch; }
+  .start-card h2 { font-size:26px; margin:6px 0 10px; }
+  .start-card #battleBtn { font-size:15px; padding:12px 0; letter-spacing:.14em; }
   .mode-card { display:flex; flex-direction:column; }
   .mode-card > button { margin-top:8px; }
   .mode-card .desc { flex:0 0 auto; }
@@ -713,25 +715,17 @@
 <div id="view-home" class="main-view">
   <div class="page-head">
     <h1>对战大厅</h1>
-    <div class="sub">对手也是玩家——登录你的平行宇宙电影院账号，就能匹配到真人。</div>
+    <div class="sub">一场对局，两种来路：匹配到真人最好，等不到人时你的分身自动代打。</div>
     <div class="acct" id="acctBar"></div>
   </div>
   <div class="stat-strip" id="homeStats"></div>
   <div class="mode-grid">
-    <div class="home-card mode-card">
-      <div class="mode-tag">单机 · 虚拟玩家</div>
-      <h2>分身切磋</h2>
-      <div class="desc" id="oppDesc"></div>
-      <div class="opp-picker" id="oppPicker"></div>
-      <div class="mode-foot">胜场奖励：🪙金币 · 随时可逃（不计胜负）</div>
+    <div class="home-card mode-card start-card">
+      <div class="mode-tag">唯一模式 · 开始对局</div>
+      <h2>开始对局</h2>
+      <div class="desc" id="startDesc">登录后先找真人对手（约 5 秒）；匹配不到真人时，系统从你的分身里自动补一位代打。</div>
+      <div class="mode-foot">胜场奖励：🪙金币 · 联机计入全服排行榜 · 单机随时可逃不计胜负</div>
       <button id="battleBtn">开始对战</button>
-    </div>
-    <div class="home-card mode-card">
-      <div class="mode-tag" style="color:var(--magenta)">联机 · 真人</div>
-      <h2>平行宇宙匹配</h2>
-      <div class="desc">与登录了电影院账号的真人衍月对战。双方各带自己的 80 张牌组进场，宇宙卡双方相同。</div>
-      <div class="mode-foot">胜场计入全服排行榜 · 逃跑判负</div>
-      <button id="matchBtn">匹配真人</button>
       <button id="rankBtn" class="ghost">全服排行榜</button>
     </div>
     <div class="home-card mode-card">

@@ -123,7 +123,6 @@ function renderLobby() {
     <div class="stat"><div class="v" style="color:var(--gold)">🪙 ${save.gold}</div><div class="k">金币（100 = 1 包）</div></div>
     <div class="stat"><div class="v" style="color:var(--r-Epic)">💎 ${save.dust}</div><div class="k">粉尘（合成用）</div></div>
     <div class="stat"><div class="v">${owned}/${COLLECTIBLE.length}</div><div class="k">已收藏卡种</div></div>`;
-  renderOppPicker();
   renderFxToggles();
   // 出战卡组确认条
   const deckCards = save.deck.map(id => CARD_BY_ID.get(id)!).filter(Boolean);
@@ -132,24 +131,33 @@ function renderLobby() {
   $('lobbyCurve').innerHTML = curveHTML(deckCards, 'mini');
 }
 
-// ── 对手三选一 ──
-function renderOppPicker() {
-  const host = $('oppPicker');
-  if (!host) return;
-  host.innerHTML = '';
-  const recIdx = (save.wins + save.losses) % OPPONENTS.length;
-  OPPONENTS.forEach((o, i) => {
-    const el = document.createElement('div');
-    el.className = 'opp-card' + (o === currentOpp ? ' sel' : '');
-    el.innerHTML = `
-      ${i === recIdx ? '<div class="rec">推荐</div>' : ''}
-      <div class="on">${o.name}</div>
-      <div class="od">${o.desc}</div>
-      <div class="om">${o.deck.length} 张牌组</div>`;
-    el.onclick = () => { currentOpp = o; renderOppPicker(); SFX.draw(); };
-    host.appendChild(el);
-  });
-  $('oppDesc').textContent = `${currentOpp.desc}。（按设定她是其他时间线的衍月，但入乡随俗学了真人取网名。）`;
+/** 大厅唯一入口：先找真人，匹配不到才由分身代打。虚拟对手不再供玩家挑。 */
+function onStartBattle() {
+  const check = checkDeck(save.deck, save.collection);
+  if (!check.ok) {
+    toast(`牌组还没编好：${check.errors[0]}`, 'warn');
+    showPage('builder');
+    return;
+  }
+  if (!isLoggedIn()) { openLogin(); toast('登录后才会去匹配真人'); return; }
+  if (mm) { mm.cancel(); mm = null; toast('已取消匹配'); return; }
+  unlockAudio();
+  currentVenue = pickVenue();
+  $('battleBtn').textContent = '匹配中…';
+  const deck = save.deck.slice(0, DECK_SIZE);
+  toast('正在寻找真人对手…');
+  mm = startMatchmaking(
+    myName(), deck,
+    (m) => { mm = null; $('battleBtn').textContent = '开始对战'; startOnlineMatch(m); },
+    () => {
+      mm = null; $('battleBtn').textContent = '开始对战';
+      // 真人等不到：分身自动入位（轮换推荐，不由玩家挑）
+      currentOpp = OPPONENTS[(save.wins + save.losses) % OPPONENTS.length];
+      toast(`没等到真人——「${currentOpp.name}」自动入位代打`, 'warn');
+      startMatch();
+    },
+    () => { $('battleBtn').textContent = '匹配中…'; },
+  );
 }
 
 // ── 特效/音效开关 ──
@@ -573,22 +581,7 @@ async function refreshWhoami() {
   else if (netUser) { netUser = null; refreshAll(); } // token 失效（如服务器库重置）
 }
 
-// ── 匹配（真人优先；5 秒无真人 → 模拟对手代打）──
-function onMatchBtn() {
-  if (!isLoggedIn()) { openLogin(); toast("先登录电影院账号再匹配真人"); return; }
-  if (mm) { mm.cancel(); mm = null; toast("已取消匹配"); return; }
-  unlockAudio();
-  currentVenue = pickVenue();
-  $("battleBtn").textContent = "匹配中…";
-  const deck = save.deck.slice(0, DECK_SIZE);
-  toast("正在寻找真人对手…");
-  mm = startMatchmaking(
-    myName(), deck,
-    (m) => { mm = null; $("battleBtn").textContent = "开始对战"; startOnlineMatch(m); },
-    () => { mm = null; $("battleBtn").textContent = "开始对战"; toast("5 秒没等到真人——模拟对手代打"); startMatch(); },
-    () => { $("battleBtn").textContent = "匹配中…"; },
-  );
-}
+// ── 联机对局进场（大厅统一由 onStartBattle 发起）──
 function startOnlineMatch(m: MatchResult) {
   netPlayerDeck = resolveDeckCards(save.deck);
   netSeed = m.seed >>> 0;
@@ -1245,11 +1238,9 @@ function showWelcome() {
 }
 
 // ────────────────────────── 事件绑定 ──────────────────────────
-$('battleBtn').onclick = startMatch;
+$('battleBtn').onclick = onStartBattle;
 $('lobbyDeckBtn').onclick = () => showPage('builder');
 $('lobbyCollBtn').onclick = () => showPage('collection');
-$('overHistBtn').onclick = openHistory;
-$('matchBtn').onclick = onMatchBtn;
 $('rankBtn').onclick = openLeaderboard;
 
 function clickEndTurn() {
