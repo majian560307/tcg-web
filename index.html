@@ -201,7 +201,8 @@
   /* ── 对战（构图移植自 Gemini demo：2.5D 战术台 + 中轴分割线 + 侧栏日志）── */
   #view-battle { display:grid; grid-template-rows:1fr auto auto; height:100dvh; max-width:1280px; margin:0 auto; position:relative; z-index:2; }
   .battle-stage { perspective:1400px; min-height:0; display:flex; }
-  .battle-plane { flex:1; display:flex; flex-direction:column; transform:rotateX(6deg); transform-style:preserve-3d; }
+  /* 不用 preserve-3d：Chromium 对 3D 平面上子元素的命中检测会退化为返回父容器——随从全部点不动（12-09 实测） */
+  .battle-plane { flex:1; display:flex; flex-direction:column; transform:rotateX(6deg); }
   /* 上下两区等高、内容居中，中轴线被精确夹在正中间（Gemini 构图核心） */
   .zone { flex:1 1 0; min-height:122px; display:flex; gap:10px; align-items:center; padding:8px 14px; position:relative; }
   /* 英雄改悬浮贴边：随从排满幅真居中（否则两排各偏 60px，且会被左日志盖到） */
