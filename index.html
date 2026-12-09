@@ -293,6 +293,35 @@
   #log .player { color:#7fffd0; }
   .traps { position:absolute; top:2px; right:2px; color:var(--magenta); font-size:12px; letter-spacing:2px; text-shadow:0 0 8px rgba(255,45,149,.8); }
 
+  /* ── 敌方倒扣手牌（Gemini 交互借鉴：对手手牌数量必须可见）── */
+  .enemy-hand { position:absolute; top:3px; left:50%; transform:translateX(-50%); display:flex; z-index:6; pointer-events:none; }
+  .enemy-hand .cb {
+    width:24px; height:36px; margin-left:-9px; position:relative;
+    border:1px solid var(--violet); clip-path:var(--clip-sm);
+    background:linear-gradient(160deg,rgba(90,45,130,.85),rgba(10,13,24,.95));
+    box-shadow:0 0 10px rgba(161,91,255,.35);
+  }
+  .enemy-hand .cb:first-child { margin-left:0; }
+  .enemy-hand .cb::after { content:"✦"; position:absolute; inset:0; display:grid; place-items:center; color:var(--violet); font-size:11px; opacity:.85; }
+
+  /* ── 攻击瞄准线（贝塞尔 + 准星，Gemini 交互借鉴）── */
+  #aimSvg { position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:96; }
+  #aimPath {
+    fill:none; stroke:var(--hp); stroke-width:3; stroke-dasharray:10 6; stroke-linecap:round;
+    filter:drop-shadow(0 0 6px var(--hp-glow)); animation:aimDash .5s linear infinite;
+  }
+  @keyframes aimDash { to { stroke-dashoffset:-32; } }
+
+  /* ── 结束回合按钮状态机：无事可做时琥珀色催按（Gemini 交互借鉴）── */
+  #endBtn.nudge {
+    border-color:var(--amber); color:var(--amber); text-shadow:0 0 10px rgba(255,210,74,.7);
+    background:linear-gradient(180deg,rgba(255,210,74,.2),rgba(255,210,74,.05));
+    animation:endNudge 1.1s ease-in-out infinite;
+  }
+  @keyframes endNudge { 50% { box-shadow:0 0 22px rgba(255,210,74,.7), inset 0 0 12px rgba(255,210,74,.28); } }
+
+  .hero .deck.clickable { cursor:pointer; text-decoration:underline dotted; text-underline-offset:3px; }
+
   #toast {
     position:fixed; left:50%; bottom:150px; transform:translateX(-50%);
     background:rgba(40,8,22,.92); border:1px solid var(--magenta); color:#ffd6e8; padding:8px 16px;
@@ -447,7 +476,9 @@
 
 <!-- ═══ 对战 ═══ -->
 <div id="view-battle" style="display:none">
+  <svg id="aimSvg" style="display:none"><path id="aimPath"></path><g id="aimRet"><circle r="14" fill="none" stroke="var(--hp)" stroke-width="2" stroke-dasharray="7 4"/><circle r="3.5" fill="var(--amber)"/></g></svg>
   <div class="zone" id="enemyZone">
+    <div class="enemy-hand" id="enemyHand"></div>
     <div class="hero" id="enemyHero"><div class="name">对手</div><div class="hp">20</div><div class="deck" style="font-size:11px;opacity:.7;margin-top:2px"></div></div>
     <div class="slots" id="enemySlots"></div>
   </div>

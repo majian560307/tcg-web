@@ -166,18 +166,49 @@ function render() {
   renderHand();
   renderBar();
   renderLog();
+  syncAimLine();
   checkOver();
   if (prevSnap) diffAndPlayFx(prevSnap, st);
   prevSnap = snapshot(st);
 }
 
+// ── 攻击瞄准线（Gemini 交互借鉴：打脸还是打随从，贝塞尔连线比一圈描边清楚一个档）──
+let aimOrigin: { x: number; y: number } | null = null;
+let aimLast = { x: innerWidth / 2, y: innerHeight / 3 };
+function syncAimLine() {
+  const svg = $('aimSvg');
+  const el = pendingAttack >= 0 && isPlayerTurn() ? $('playerSlots').children[pendingAttack] as HTMLElement | undefined : undefined;
+  if (!el || $('view-battle').style.display === 'none') { aimOrigin = null; svg.style.display = 'none'; return; }
+  const r = el.getBoundingClientRect();
+  aimOrigin = { x: r.left + r.width / 2, y: r.bottom - 10 };
+  svg.style.display = '';
+  drawAim(aimLast.x, aimLast.y);
+}
+function drawAim(tx: number, ty: number) {
+  if (!aimOrigin) return;
+  const cx = (aimOrigin.x + tx) / 2, cy = Math.min(aimOrigin.y, ty) - 90;
+  $('aimPath').setAttribute('d', `M ${aimOrigin.x} ${aimOrigin.y} Q ${cx} ${cy} ${tx} ${ty}`);
+  $('aimRet').setAttribute('transform', `translate(${tx}, ${ty})`);
+}
+document.addEventListener('mousemove', (e) => {
+  aimLast = { x: e.clientX, y: e.clientY };
+  if (aimOrigin && !$('panel').classList.contains('open')) { $('aimSvg').style.display = ''; drawAim(e.clientX, e.clientY); }
+  else if (aimOrigin) $('aimSvg').style.display = 'none';
+});
+
 function renderZones() {
   const eHero = $('enemyHero');
   eHero.querySelector('.name')!.textContent = currentOpp.name + (online && !online.oppSeen ? "（等待中）" : "");
   eHero.querySelector('.hp')!.textContent = String(st.enemy.health);
-  eHero.querySelector('.deck')!.textContent = `牌库 ${st.enemy.deck.length}`;
+  const eDeck = eHero.querySelector<HTMLElement>('.deck')!;
+  eDeck.textContent = `牌库 ${st.enemy.deck.length}`;
+  eDeck.classList.add('clickable');
+  eDeck.onclick = (ev) => { ev.stopPropagation(); showPile('enemy'); };
   eHero.classList.toggle('targetable', pendingAttack >= 0 && isPlayerTurn());
   eHero.onclick = () => { if (pendingAttack >= 0) doAttack('hero'); };
+
+  // 敌方倒扣手牌：数量必须可见（Gemini 交互借鉴）——「她不抽卡任我打」的根因就是看不见
+  renderEnemyHand();
 
   $('enemySlots').innerHTML = '';
   st.enemy.board.forEach((m, i) => {
@@ -194,7 +225,10 @@ function renderZones() {
   // 真人玩家 = 电影院账号 ID（未登录时显示「你」；联机对局里对手看到的就是这个）
   pHero.querySelector('.name')!.textContent = myName() || "你";
   pHero.querySelector('.hp')!.textContent = String(st.player.health);
-  pHero.querySelector('.deck')!.textContent = `牌库 ${st.player.deck.length}`;
+  const pDeck = pHero.querySelector<HTMLElement>('.deck')!;
+  pDeck.textContent = `牌库 ${st.player.deck.length}`;
+  pDeck.classList.add('clickable');
+  pDeck.onclick = (ev) => { ev.stopPropagation(); showPile('player'); };
   $('playerSlots').innerHTML = '';
   const fusRecipe = pendingFusion ? FUSIONS.find(f => f.id === pendingFusion) : null;
   st.player.board.forEach((m, i) => {
@@ -217,6 +251,49 @@ function emptyHint(label: string) {
   d.style.cssText = 'color:var(--dim);font-size:12px;padding:38px 12px;letter-spacing:1px;';
   d.textContent = `（${label}为空）`;
   return d;
+}
+
+// ── 牌库检索窗（Gemini 交互借鉴：牌库内容不可见 = 「卡池空了」恐慌的一半来源）──
+function renderEnemyHand() {
+  const host = $('enemyHand');
+  const n = st.enemy.hand.length;
+  host.innerHTML = '';
+  for (let i = 0; i < Math.min(n, 10); i++) {
+    const cb = document.createElement('div');
+    cb.className = 'cb';
+    const off = i - (Math.min(n, 10) - 1) / 2;
+    cb.style.transform = `rotate(${off * 4}deg) translateY(${Math.abs(off) * 2}px)`;
+    host.appendChild(cb);
+  }
+  if (n > 10) {
+    const more = document.createElement('div');
+    more.style.cssText = 'color:var(--violet);font-size:11px;align-self:flex-end;margin-left:4px;font-family:Consolas,monospace;';
+    more.textContent = `+${n - 10}`;
+    host.appendChild(more);
+  }
+}
+
+function showPile(side: Side) {
+  const mine = side === 'player';
+  const p = mine ? st.player : st.enemy;
+  openPanel(mine ? '你的牌库（剩余顺序）' : `${currentOpp.name}的牌库`, `${p.deck.length} 张`, () => {
+    const body = $('panelBody');
+    if (!mine) {
+      body.innerHTML = `<div style="color:var(--dim);text-align:center;padding:30px 0;line-height:2">
+        对手的手牌与牌库是暗牌——按设定两条时间线互不可见。<br>
+        <b style="color:var(--ink);font-size:16px">剩余 ${p.deck.length} 张</b> · 手牌 ${p.hand.length} 张 · 疲劳已叠 ${p.fatigue}</div>`;
+      return;
+    }
+    if (!p.deck.length) { body.innerHTML = '<div style="color:var(--dim);text-align:center;padding:30px 0">牌库已空——下次抽牌吃疲劳 💥' + (p.fatigue + 1) + '</div>'; return; }
+    const fieldIds = new Set(currentVenue ? venueCards(currentVenue).map(c => c.id) : []);
+    body.innerHTML = `<div style="color:var(--dim);font-size:12px;margin-bottom:8px">顶部＝下一张要抽的。宇宙卡（★）双方共用，不占卡组名额。</div>
+      <div class="grid-cards">${p.deck.map(c => `
+        <div class="gcard" style="border-color:var(--r-${c.rarity})">
+          <div class="cost">${c.cost}</div>
+          <div class="n">${fieldIds.has(c.id) ? '★ ' : ''}${c.name}</div>
+          ${c.type === 'Monster' ? `<div class="atk-hp">⚔${c.attack} ♥${c.health}</div>` : ''}
+        </div>`).join('')}</div>`;
+  });
 }
 
 function minionEl(m: Minion, enemy: boolean) {
@@ -266,7 +343,13 @@ function renderBar() {
   const env = envById(st.environment);
   $('env').textContent = env ? `宇宙：${env.name}` : '';
   $('turn').textContent = `第 ${st.turn} 回合 · ${isPlayerTurn() ? '你的回合' : `${currentOpp.name}行动中`}`;
-  ($('endBtn') as HTMLButtonElement).disabled = !isPlayerTurn();
+  const endB = $('endBtn') as HTMLButtonElement;
+  endB.disabled = !isPlayerTurn();
+  // 无事可做 → 琥珀色呼吸催按（Gemini 交互借鉴：结束回合不该靠玩家自己发呆找）
+  const idle = isPlayerTurn() && !st.player.hand.some((c, i) => canPlayCard(st, 'player', i))
+    && !st.player.board.some(m => m.canAttack && !m.hasAttackedThisTurn && !m.stunned && m.attack > 0)
+    && !availableFusions(st, 'player').length;
+  endB.classList.toggle('nudge', idle);
   ($('hpBtn') as HTMLButtonElement).disabled = !isPlayerTurn();
   // 合体按钮：有可用配方才亮
   const fbtn = $('fusBtn') as HTMLButtonElement;
@@ -791,7 +874,7 @@ $('cinemaBtn').onclick = openCinema;
 $('matchBtn').onclick = onMatchBtn;
 $('rankBtn').onclick = openLeaderboard;
 
-$('endBtn').onclick = () => {
+function clickEndTurn() {
   if (!isPlayerTurn()) return;
   pendingAttack = -1;
   pendingFusion = null;
@@ -799,7 +882,19 @@ $('endBtn').onclick = () => {
   endTurn(st);
   render();
   if (st.phase === 'playing' && !isPlayerTurn()) setTimeout(aiTurn, 450);
-};
+}
+$('endBtn').onclick = clickEndTurn;
+// 快捷键（Gemini 交互借鉴）：空格=结束回合，Esc=取消选择/关弹层。输入框里打字不触发
+document.addEventListener('keydown', (e) => {
+  if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
+  if (e.code === 'Space' && $('view-battle').style.display !== 'none' && !$('panel').classList.contains('open')) {
+    e.preventDefault();
+    clickEndTurn();
+  } else if (e.code === 'Escape') {
+    if ($('panel').classList.contains('open')) closePanel();
+    else if (pendingAttack >= 0 || pendingFusion) { pendingAttack = -1; pendingFusion = null; render(); }
+  }
+});
 $('fusBtn').onclick = () => {
   if (!isPlayerTurn()) return;
   if (pendingFusion) { pendingFusion = null; render(); return; }
