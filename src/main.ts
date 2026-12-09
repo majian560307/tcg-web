@@ -541,6 +541,7 @@ function updateGate() {
 async function gateGo(reg: boolean) {
   const email = ($('gateEmail') as HTMLInputElement).value.trim();
   const password = ($('gatePass') as HTMLInputElement).value;
+  if (!email.includes('@')) { $('gateMsg').textContent = '玩家名=电影院账号，得填完整邮箱，如 yanaranft@gmail.com'; return; }
   if (!email || password.length < 6) { $('gateMsg').textContent = '邮箱和密码都要填对（密码 ≥6 位）'; return; }
   $('gateMsg').textContent = '连接电影院账号中心…';
   ($('gateLogin') as HTMLButtonElement).disabled = ($('gateReg') as HTMLButtonElement).disabled = true;
@@ -553,7 +554,11 @@ async function gateGo(reg: boolean) {
     refreshAll();
     toast(`${reg ? '注册成功，欢迎' : '欢迎回来'}，${myName()}`);
   } catch (e: any) {
-    $('gateMsg').textContent = e.message || String(e);
+    // 账号中心返回的是英文报文，翻成人话再落登录页
+    const m = String(e.message || e);
+    $('gateMsg').textContent = m === 'invalid email or password' ? '账号或密码不对——账号=电影院邮箱全名+影院密码'
+      : m === 'email already registered' ? '这个邮箱已注册过，直接点「登录」'
+      : m;
   } finally {
     ($('gateLogin') as HTMLButtonElement).disabled = ($('gateReg') as HTMLButtonElement).disabled = false;
   }

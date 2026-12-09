@@ -10,9 +10,9 @@ import type { BattleState, Side } from './types';
 import { playCard, attack, endTurn, useHeroPower, fusionSummon } from './battle';
 
 export const DEFAULT_BASE = 'https://app.osmaigc.com/pc-submit';
-/** 本机开发默认打到本地 pc-center（联调用），生产域名走线上账号中心 */
+/** 本机开发默认直连云端账号库（与线上/电影院同一套账号）；指本机 3310 测试库会在登录页吃「账号或密码错」—— yanara 12-10 踩坑，改指用「设置」 */
 const DEV_BASE = ['127.0.0.1', 'localhost'].includes(location.hostname)
-  ? 'http://127.0.0.1:3310/pc-submit' : '';
+  ? 'https://app.osmaigc.com/pc-submit' : '';
 
 export function serverBase(): string {
   return localStorage.getItem('tcg_base') || DEV_BASE || DEFAULT_BASE;
