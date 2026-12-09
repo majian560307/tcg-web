@@ -59,14 +59,63 @@ let netSeed = 0;
 let netPlayerDeck: import('./types').CardDef[] = [];
 let hostActed = false; // 房主已本地行动 → 不再接受 guest 卡组重建
 
-// ────────────────────────── 视图路由 ──────────────────────────
+// ────────────────────────── 视图路由（Gemini 借鉴：四独立整页 + 战斗页）──────────────────────────
+type Page = 'home' | 'builder' | 'collection' | 'profile';
+let curPage: Page = 'home';
+const PAGE_VIEW: Record<Page, string> = { home: 'view-home', builder: 'view-builder', collection: 'view-collection', profile: 'view-profile' };
+
 function show(view: 'home' | 'battle') {
-  $('view-home').style.display = view === 'home' ? '' : 'none';
-  $('view-battle').style.display = view === 'battle' ? '' : 'none';
-  if (view === 'home') renderHome();
+  const inBattle = view === 'battle';
+  $('topNav').style.display = inBattle ? 'none' : '';
+  $('view-battle').style.display = inBattle ? '' : 'none';
+  if (inBattle) {
+    for (const id of Object.values(PAGE_VIEW)) $(id).style.display = 'none';
+  } else {
+    showPage(curPage);
+  }
 }
 
-function renderHome() {
+function showPage(p: Page) {
+  curPage = p;
+  $('topNav').style.display = '';
+  $('view-battle').style.display = 'none';
+  for (const [k, id] of Object.entries(PAGE_VIEW)) $(id).style.display = k === p ? '' : 'none';
+  document.querySelectorAll('#topNav .tabs button').forEach(b => b.classList.toggle('on', (b as HTMLElement).dataset.page === p));
+  // 入场动画重播
+  const v = $(PAGE_VIEW[p]); v.style.animation = 'none'; void v.offsetHeight; v.style.animation = '';
+  renderNavWallet();
+  if (p === 'home') renderLobby();
+  else if (p === 'builder') renderBuilderPage();
+  else if (p === 'collection') renderCollectionPage();
+  else renderProfile();
+}
+/** 存档变了：刷新钱包 + 重绘当前页（面板/弹窗开着时也同步其 meta） */
+function refreshAll() {
+  renderNavWallet();
+  if ($('view-battle').style.display !== 'none') return; // 战斗中不打断
+  showPage(curPage);
+  (window as any).__panelRerender?.();
+}
+document.querySelectorAll('#topNav .tabs button').forEach(b => {
+  (b as HTMLElement).onclick = () => showPage((b as HTMLElement).dataset.page as Page);
+});
+
+function renderNavWallet() {
+  const el = $('navWallet'); if (!el) return;
+  const owned = Object.keys(save.collection).length;
+  el.innerHTML = `🪙 <b>${save.gold}</b> · 💎 ${save.dust} · 图鉴 ${owned}/${COLLECTIBLE.length}`;
+}
+
+function curveHTML(deck: CardDef[], cls = '') {
+  const buckets = new Array(7).fill(0);
+  for (const c of deck) buckets[Math.min(6, c.cost)]++;
+  const maxB = Math.max(1, ...buckets);
+  return `<div class="curve ${cls}">${buckets.map((n, i) =>
+    `<div class="b" style="height:${(n / maxB) * 100}%"><span>${i === 6 ? '6+' : i}</span></div>`).join('')}</div>`;
+}
+
+// ── 页 1 · 对战大厅 ──
+function renderLobby() {
   renderAcctBar();
   const owned = Object.keys(save.collection).length;
   $('homeStats').innerHTML = `
@@ -76,6 +125,11 @@ function renderHome() {
     <div class="stat"><div class="v">${owned}/${COLLECTIBLE.length}</div><div class="k">已收藏卡种</div></div>`;
   renderOppPicker();
   renderFxToggles();
+  // 出战卡组确认条
+  const deckCards = save.deck.map(id => CARD_BY_ID.get(id)!).filter(Boolean);
+  const check = checkDeck(save.deck, save.collection);
+  $('lobbyDeckDesc').innerHTML = `<b style="color:var(--cyan);font-size:16px">${save.deck.length}</b>/${DECK_SIZE} 张 · ${check.ok ? '<span style="color:var(--r-Uncommon)">✅ 可出战</span>' : '<span style="color:var(--magenta)">❌ ' + check.errors.join('；') + '</span>'}`;
+  $('lobbyCurve').innerHTML = curveHTML(deckCards, 'mini');
 }
 
 // ── 对手三选一 ──
@@ -95,7 +149,6 @@ function renderOppPicker() {
     el.onclick = () => { currentOpp = o; renderOppPicker(); SFX.draw(); };
     host.appendChild(el);
   });
-  $('oppName').textContent = `对手：${currentOpp.name}`;
   $('oppDesc').textContent = `${currentOpp.desc}。（按设定她是其他时间线的衍月，但入乡随俗学了真人取网名。）`;
 }
 
@@ -442,8 +495,6 @@ function toast(msg: string, kind: 'ok' | 'warn' | 'info' = 'info') {
     setTimeout(() => t.remove(), 300);
   }, 2200);
 }
-// 面板里也要能弹提示（toast 定位在视口底部，全局可用）——面板底色深，保留兼容入口
-function toastPanel(msg: string) { toast(msg); }
 
 function aiTurn() {
   // 分步驱动：每 550ms 一个动作，让特效有节奏；guard 防死循环
@@ -478,7 +529,7 @@ function renderAcctBar() {
   if (netUser) {
     bar.innerHTML = `<span class="who">☰ ${myName()}</span><span>· 平行宇宙电影院账号已登录</span>
       <button id="acctLogout">退出</button>`;
-    $("acctLogout").onclick = () => { netLogout(); netUser = null; renderHome(); toast("已退出账号中心"); };
+    $("acctLogout").onclick = () => { netLogout(); netUser = null; refreshAll(); toast("已退出账号中心"); };
   } else {
     bar.innerHTML = `<span>未登录 · 登录电影院账号即可与真人匹配</span><button id="acctLogin">登录 / 注册</button>`;
     $("acctLogin").onclick = openLogin;
@@ -505,7 +556,7 @@ function openLogin() {
       try {
         netUser = reg ? await netRegister(email, password) : await netLogin(email, password);
         closePanel();
-        renderHome();
+        refreshAll();
         toast(`${reg ? "注册成功，欢迎" : "欢迎回来"}，${myName()}`);
       } catch (e: any) { $("loginMsg").textContent = e.message; }
     };
@@ -518,8 +569,8 @@ function openLogin() {
 // ── 启动时校验 token 有效性（服务器说了算，离线则先留着本地身份）──
 async function refreshWhoami() {
   const u = await whoami();
-  if (u) { netUser = u; renderHome(); }
-  else if (netUser) { netUser = null; renderHome(); } // token 失效（如服务器库重置）
+  if (u) { netUser = u; refreshAll(); }
+  else if (netUser) { netUser = null; refreshAll(); } // token 失效（如服务器库重置）
 }
 
 // ── 匹配（真人优先；5 秒无真人 → 模拟对手代打）──
@@ -772,7 +823,7 @@ function showCardModal(c: CardDef) {
     <div class="acts"><button id="cmDone">完成</button></div>`;
   $('cardModal').classList.add('open');
   const again = () => { if (modalCard) showCardModal(modalCard); };
-  const act = (fn: () => void) => () => { fn(); again(); (window as any).__panelRerender?.(); };
+  const act = (fn: () => void) => () => { fn(); again(); refreshAll(); };
   $('cmClose').onclick = $('cmDone').onclick = closeCardModal;
   $('cmCraft').onclick = act(() => { const r = craft(save, c.id); toast(r.ok ? `合成「${c.name}」+1` : r.msg, r.ok ? 'ok' : 'warn'); if (r.ok) save = saveSave(r.save); });
   $('cmDispel').onclick = act(() => { const r = disenchant(save, c.id); toast(r.ok ? `分解「${c.name}」+💎${DISCARD_GAIN[c.rarity]}` : r.msg, r.ok ? 'ok' : 'warn'); if (r.ok) save = saveSave(r.save); });
@@ -790,16 +841,14 @@ function showCardModal(c: CardDef) {
 function closeCardModal() { modalCard = null; $('cardModal').classList.remove('open'); }
 $('cardModal').onclick = (e) => { if (e.target === $('cardModal')) closeCardModal(); };
 
-// ── 收藏（Gemini 借鉴：搜索 + 稀有度/拥有筛选 + 图鉴进度条；点卡开详情弹窗）──
+// ── 收藏（页 3 · 卡牌图鉴整页；原 openCollection 面板升格）──
 let collQuery = '', collRarity = 'all', collOwned = 'all', collSort = 'default';
-function openCollection() {
-  openPanel('我的收藏', '', () => {
-    const owned = COLLECTIBLE.filter(c => (save.collection[c.id] ?? 0) > 0);
-    const body = $('panelBody');
-    body.innerHTML = `
-      <div class="deck-side" style="color:var(--dim);font-size:13px">
-        集齐图鉴可解锁成就墙上的所有卡面。合成（💎→收藏）/分解（收藏→💎）在卡详情里，同名上限 ${MAX_COPIES} 份。
-      </div>
+function renderCollectionPage() {
+  const host = $('collHost');
+  const owned = COLLECTIBLE.filter(c => (save.collection[c.id] ?? 0) > 0);
+  host.innerHTML = `
+    <div class="home-card">
+      <div class="sec-head"><h2>全卡图鉴</h2><span class="sec-meta">点卡看详情：合成 💎→收藏 / 分解 收藏→💎 / 进牌组</span></div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
         <span style="font-size:12px;color:var(--dim);font-family:Consolas,monospace">图鉴 <b style="color:var(--cyan);font-size:16px">${owned.length}</b> / ${COLLECTIBLE.length}</span>
         <span style="font-size:12px;color:var(--dim)">${Math.round(owned.length / COLLECTIBLE.length * 100)}%</span>
@@ -823,153 +872,203 @@ function openCollection() {
           <option value="rarity" ${collSort === 'rarity' ? 'selected' : ''}>稀有度↓</option>
         </select>
       </div>
-      <div class="grid-cards" id="collGrid"></div>`;
-    const rerun = () => {
-      const q = collQuery.trim().toLowerCase();
-      const RORD: Record<Rarity, number> = { Common: 0, Uncommon: 1, Rare: 2, Epic: 3, Legendary: 4 };
-      let list = COLLECTIBLE.filter(c => {
-        if (collRarity !== 'all' && c.rarity !== collRarity) return false;
-        const own = (save.collection[c.id] ?? 0) > 0;
-        if (collOwned === 'owned' && !own) return false;
-        if (collOwned === 'missing' && own) return false;
-        if (collOwned === 'cinema' && !isCinemaCard(c)) return false;
-        if (q && !(c.name.toLowerCase().includes(q) || (c.desc ?? '').toLowerCase().includes(q))) return false;
-        return true;
-      });
-      list = [...list].sort((a, b) =>
-        collSort === 'cost' ? a.cost - b.cost || RORD[b.rarity] - RORD[a.rarity] :
-        collSort === 'rarity' ? RORD[b.rarity] - RORD[a.rarity] || a.cost - b.cost :
-        (save.collection[b.id] ?? 0) - (save.collection[a.id] ?? 0) || RORD[b.rarity] - RORD[a.rarity]);
-      const g = $('collGrid');
-      g.innerHTML = '';
-      if (!list.length) { g.innerHTML = `<div style="grid-column:1/-1;color:var(--dim);text-align:center;padding:30px 0">没有符合条件的卡</div>`; return; }
-      for (const c of list) {
-        const own = save.collection[c.id] ?? 0;
-        const el = document.createElement('div');
-        el.className = 'gcard' + (own > 0 ? '' : ' locked');
-        el.style.borderColor = own > 0 ? `var(--r-${c.rarity})` : '';
-        el.innerHTML = `
-          <div class="cost">${c.cost}</div><div class="own">${own ? '×' + own : ''}</div>
-          <div class="art">${cardArtHTML(c, 52)}</div>
-          <div class="n">${c.name}</div>
-          ${c.skill ? `<div style="color:#8fe8ff;font-size:10px;line-height:1.3;margin-top:2px">✦ ${c.skill.text}</div>` : ''}
-          ${c.type === 'Monster' ? `<div class="atk-hp">⚔${c.attack} ♥${c.health}</div>` : ''}
-          <div class="r" style="color:var(--r-${c.rarity})">${rarityDot(c.rarity)}${RARITY_ZH[c.rarity]}</div>`;
-        tiltCard(el);
-        el.onclick = () => showCardModal(c);
-        g.appendChild(el);
-      }
-    };
-    const qEl = $('collQ') as HTMLInputElement;
-    qEl.oninput = () => { collQuery = qEl.value; rerun(); qEl.focus(); const v = qEl.value; qEl.setSelectionRange(v.length, v.length); };
-    ($('collR') as HTMLSelectElement).onchange = (e) => { collRarity = (e.target as HTMLSelectElement).value; rerun(); };
-    ($('collO') as HTMLSelectElement).onchange = (e) => { collOwned = (e.target as HTMLSelectElement).value; rerun(); };
-    ($('collS') as HTMLSelectElement).onchange = (e) => { collSort = (e.target as HTMLSelectElement).value; rerun(); };
-    rerun();
-  });
+      <div class="grid-cards" id="collGrid"></div>
+    </div>`;
+  const rerun = () => {
+    const q = collQuery.trim().toLowerCase();
+    const RORD: Record<Rarity, number> = { Common: 0, Uncommon: 1, Rare: 2, Epic: 3, Legendary: 4 };
+    let list = COLLECTIBLE.filter(c => {
+      if (collRarity !== 'all' && c.rarity !== collRarity) return false;
+      const own = (save.collection[c.id] ?? 0) > 0;
+      if (collOwned === 'owned' && !own) return false;
+      if (collOwned === 'missing' && own) return false;
+      if (collOwned === 'cinema' && !isCinemaCard(c)) return false;
+      if (q && !(c.name.toLowerCase().includes(q) || (c.desc ?? '').toLowerCase().includes(q))) return false;
+      return true;
+    });
+    list = [...list].sort((a, b) =>
+      collSort === 'cost' ? a.cost - b.cost || RORD[b.rarity] - RORD[a.rarity] :
+      collSort === 'rarity' ? RORD[b.rarity] - RORD[a.rarity] || a.cost - b.cost :
+      (save.collection[b.id] ?? 0) - (save.collection[a.id] ?? 0) || RORD[b.rarity] - RORD[a.rarity]);
+    const g = $('collGrid');
+    g.innerHTML = '';
+    if (!list.length) { g.innerHTML = `<div style="grid-column:1/-1;color:var(--dim);text-align:center;padding:30px 0">没有符合条件的卡</div>`; return; }
+    for (const c of list) {
+      const own = save.collection[c.id] ?? 0;
+      const el = document.createElement('div');
+      el.className = 'gcard' + (own > 0 ? '' : ' locked');
+      el.style.borderColor = own > 0 ? `var(--r-${c.rarity})` : '';
+      el.innerHTML = `
+        <div class="cost">${c.cost}</div><div class="own">${own ? '×' + own : ''}</div>
+        <div class="art">${cardArtHTML(c, 52)}</div>
+        <div class="n">${c.name}</div>
+        ${c.skill ? `<div style="color:#8fe8ff;font-size:10px;line-height:1.3;margin-top:2px">✦ ${c.skill.text}</div>` : ''}
+        ${c.type === 'Monster' ? `<div class="atk-hp">⚔${c.attack} ♥${c.health}</div>` : ''}
+        <div class="r" style="color:var(--r-${c.rarity})">${rarityDot(c.rarity)}${RARITY_ZH[c.rarity]}</div>`;
+      tiltCard(el);
+      el.onclick = () => showCardModal(c);
+      g.appendChild(el);
+    }
+  };
+  const qEl = $('collQ') as HTMLInputElement;
+  qEl.oninput = () => { collQuery = qEl.value; rerun(); qEl.focus(); const v = qEl.value; qEl.setSelectionRange(v.length, v.length); };
+  ($('collR') as HTMLSelectElement).onchange = (e) => { collRarity = (e.target as HTMLSelectElement).value; rerun(); };
+  ($('collO') as HTMLSelectElement).onchange = (e) => { collOwned = (e.target as HTMLSelectElement).value; rerun(); };
+  ($('collS') as HTMLSelectElement).onchange = (e) => { collSort = (e.target as HTMLSelectElement).value; rerun(); };
+  rerun();
 }
 function doCraft(id: string) {
   const r = craft(save, id);
   toast(r.ok ? `合成「${CARD_BY_ID.get(id)!.name}」+1` : r.msg);
-  if (r.ok) { save = saveSave(r.save); (window as any).__panelRerender?.(); }
+  if (r.ok) { save = saveSave(r.save); refreshAll(); }
 }
 function doDispel(id: string) {
   const r = disenchant(save, id);
   toast(r.ok ? `分解「${CARD_BY_ID.get(id)!.name}」+💎${DISCARD_GAIN[CARD_BY_ID.get(id)!.rarity]}` : r.msg);
-  if (r.ok) { save = saveSave(r.save); (window as any).__panelRerender?.(); }
+  if (r.ok) { save = saveSave(r.save); refreshAll(); }
 }
 
-// ── 构筑 ──
-function openDeckBuilder() {
-  openPanel('构筑牌组', `${save.deck.length}/${DECK_SIZE} 张`, () => {
-    const body = $('panelBody');
-    const deckCards = save.deck.map(id => CARD_BY_ID.get(id)!);
-    // 法力曲线
-    const buckets = new Array(7).fill(0); // 0..6+
-    for (const c of deckCards) buckets[Math.min(6, c.cost)]++;
-    const maxB = Math.max(1, ...buckets);
-    const check = checkDeck(save.deck, save.collection);
-    body.innerHTML = `
-      <div class="curve-wrap"><div class="curve">${buckets.map((n, i) =>
-        `<div class="b" style="height:${(n / maxB) * 100}%"><span>${i === 6 ? '6+' : i}</span></div>`).join('')}</div>
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <span style="color:var(--dim);font-size:13px">法力曲线 · ${check.ok ? '✅ 构筑合法' : '❌ ' + check.errors.join('；')}</span>
-        <span><button id="deckAuto">自动按收藏补满</button> <button id="deckClear">清空</button></span>
-      </div></div>
-      <div class="grid-cards" id="deckGrid" style="margin-top:14px"></div>`;
-    $('deckClear').onclick = () => { save = saveSave({ ...save, deck: [] }); (window as any).__panelRerender(); };
-    $('deckAuto').onclick = () => {
-      const d = [...save.deck];
-      const count = (id: string) => d.filter(x => x === id).length;
-      for (const c of COLLECTIBLE) {
-        const own = save.collection[c.id] ?? 0;
-        while (d.length < DECK_SIZE && count(c.id) < Math.min(own, MAX_COPIES)) d.push(c.id);
-      }
+// ── 构筑（页 2 · 左卡库右牌组双栏，Gemini builder 构图）──
+let libQuery = '', libRarity = 'all', libCost = 'all';
+function renderBuilderPage() {
+  const deckCards = save.deck.map(id => CARD_BY_ID.get(id)!).filter(Boolean);
+  const check = checkDeck(save.deck, save.collection);
+  $('deckCnt').textContent = `${save.deck.length}/${DECK_SIZE} 张`;
+  $('deckCurve').innerHTML = curveHTML(deckCards);
+  $('deckCheck').innerHTML = check.ok ? '<span style="color:var(--r-Uncommon)">✅ 构筑合法 · 可出战</span>' : `<span style="color:var(--magenta)">❌ ${check.errors.join('；')}</span>`;
+  // 右侧牌组：按费用归组列表
+  const groups = new Map<number, { c: CardDef; n: number }[]>();
+  const seen = new Map<string, number>();
+  for (const c of deckCards) {
+    const n = (seen.get(c.id) ?? 0) + 1; seen.set(c.id, n);
+    if (n > 1) continue;
+    const total = deckCards.filter(x => x.id === c.id).length;
+    const key = Math.min(6, c.cost);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push({ c, n: total });
+  }
+  const dl = $('deckList');
+  dl.innerHTML = deckCards.length ? [...groups.entries()].sort((a, b) => a[0] - b[0]).map(([cost, items]) => `
+    <div class="dg"><div class="dg-h">${cost === 6 ? '6+' : cost} 费 · ${items.reduce((s, x) => s + x.n, 0)} 张</div>
+    ${items.map(({ c, n }) => `
+      <div class="dg-row" data-id="${c.id}" title="点击移出 1 张">
+        <span class="dg-cost">${c.cost}</span>
+        <span class="dg-n">${c.name}</span>
+        <span class="dg-r" style="color:var(--r-${c.rarity})">${RARITY_ZH[c.rarity]}</span>
+        <span class="dg-x">×${n}</span>
+      </div>`).join('')}</div>`).join('')
+    : `<div style="color:var(--dim);text-align:center;padding:30px 0">牌组是空的。<br>点左侧卡库加卡，或「自动补满」。</div>`;
+  dl.onclick = (e) => {
+    const row = (e.target as HTMLElement).closest('.dg-row') as HTMLElement | null;
+    if (!row) return;
+    const id = row.dataset.id!;
+    const i = save.deck.indexOf(id);
+    if (i >= 0) {
+      const d = [...save.deck]; d.splice(i, 1);
       save = saveSave({ ...save, deck: d });
-      toast(d.length === DECK_SIZE ? `已按收藏补满 ${DECK_SIZE} 张` : `收藏不够，只凑到 ${d.length} 张`);
-      (window as any).__panelRerender();
-    };
-    const g = $('deckGrid');
+      toast(`「${CARD_BY_ID.get(id)?.name}」移出牌组`, 'info');
+      renderBuilderPage();
+    }
+  };
+  $('deckClear').onclick = () => { save = saveSave({ ...save, deck: [] }); toast('牌组已清空', 'info'); renderBuilderPage(); renderNavWallet(); };
+  $('deckAuto').onclick = () => {
+    const d = [...save.deck];
+    const count = (id: string) => d.filter(x => x === id).length;
     for (const c of COLLECTIBLE) {
       const own = save.collection[c.id] ?? 0;
-      if (!own) continue; // 构筑器只显示已拥有
-      const inDeck = save.deck.filter(x => x === c.id).length;
+      while (d.length < DECK_SIZE && count(c.id) < Math.min(own, MAX_COPIES)) d.push(c.id);
+    }
+    save = saveSave({ ...save, deck: d });
+    toast(d.length === DECK_SIZE ? `已按收藏补满 ${DECK_SIZE} 张` : `收藏不够，只凑到 ${d.length} 张`);
+    renderBuilderPage(); renderNavWallet();
+  };
+  // 左侧卡库（只显示已拥有；搜索+稀有度+费用）
+  const ownedCards = COLLECTIBLE.filter(c => (save.collection[c.id] ?? 0) > 0);
+  $('libCnt').textContent = `${ownedCards.length} 种可入组`;
+  const rarSel = $('libR') as HTMLSelectElement;
+  rarSel.innerHTML = `<option value="all">全部稀有度</option>` + (['Legendary','Epic','Rare','Uncommon','Common'] as Rarity[]).map(r => `<option value="${r}" ${libRarity === r ? 'selected' : ''}>${RARITY_ZH[r]}</option>`).join('');
+  const costSel = $('libC') as HTMLSelectElement;
+  costSel.innerHTML = `<option value="all">全部费用</option>` + [0,1,2,3,4,5,6].map(n => `<option value="${n}" ${libCost === String(n) ? 'selected' : ''}>${n === 6 ? '6+' : n} 费</option>`).join('');
+  const qEl = $('libQ') as HTMLInputElement;
+  qEl.value = libQuery;
+  const rerun = () => {
+    const q = libQuery.trim().toLowerCase();
+    const inDeckOf = (id: string) => save.deck.filter(x => x === id).length;
+    const list = ownedCards.filter(c => {
+      if (libRarity !== 'all' && c.rarity !== libRarity) return false;
+      if (libCost !== 'all' && Math.min(6, c.cost) !== Number(libCost)) return false;
+      if (q && !(c.name.toLowerCase().includes(q) || (c.desc ?? '').toLowerCase().includes(q))) return false;
+      return true;
+    }).sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'zh'));
+    const g = $('libGrid');
+    g.innerHTML = '';
+    if (!list.length) { g.innerHTML = `<div style="grid-column:1/-1;color:var(--dim);text-align:center;padding:30px 0">没有符合条件的卡</div>`; return; }
+    for (const c of list) {
+      const own = save.collection[c.id] ?? 0;
+      const inDeck = inDeckOf(c.id);
       const el = document.createElement('div');
       el.className = 'gcard' + (inDeck ? ' in-deck' : '');
+      el.dataset.id = c.id;
       el.style.borderColor = inDeck ? 'var(--r-Uncommon)' : `var(--r-${c.rarity})`;
       el.innerHTML = `
         <div class="cost">${c.cost}</div>
         <div class="own">进${inDeck}/有${own}</div>
+        <div class="art">${cardArtHTML(c, 52)}</div>
         <div class="n">${c.name}</div>
         ${c.type === 'Monster' ? `<div class="atk-hp">⚔${c.attack} ♥${c.health}</div>` : ''}
         <div class="r" style="color:var(--r-${c.rarity})">${RARITY_ZH[c.rarity]}</div>`;
+      tiltCard(el);
       el.onclick = () => {
-        if (inDeck >= MAX_COPIES) { toast('同名最多 2 份'); return; }
-        if (inDeck >= own) { toast(`收藏里只有 ${own} 份`); return; }
-        if (save.deck.length >= DECK_SIZE) { toast(`牌库已满 ${DECK_SIZE} 张，先点掉的卡移出一张`); return; }
+        if (inDeck >= MAX_COPIES) { toast('同名最多 2 份', 'warn'); return; }
+        if (inDeck >= own) { toast(`收藏里只有 ${own} 份`, 'warn'); return; }
+        if (save.deck.length >= DECK_SIZE) { toast(`牌库已满 ${DECK_SIZE} 张，先在右侧点掉一张`, 'warn'); return; }
         save = saveSave({ ...save, deck: [...save.deck, c.id] });
-        (window as any).__panelRerender();
+        toast(`「${c.name}」进牌组`, 'ok');
+        renderBuilderPage();
       };
       g.appendChild(el);
     }
-  });
+  };
+  qEl.oninput = () => { libQuery = qEl.value; rerun(); };
+  rarSel.onchange = () => { libRarity = rarSel.value; rerun(); };
+  costSel.onchange = () => { libCost = costSel.value; rerun(); };
+  rerun();
 }
 
-// ── 开包 ──
-function openPacks() {
-  openPanel('开包', `🪙${save.gold}（一包 ${PACK_COST}）`, () => {
-    const body = $('panelBody');
-    body.innerHTML = `
-      <div style="text-align:center;color:var(--dim);font-size:13px;margin-bottom:6px">
-        每包 5 张随机卡，首张必出<b style="color:var(--r-Rare)">稀有</b>及以上；
-        重复卡自动分解成粉尘（💎），粉尘可在收藏里合成指定卡。
-      </div>
-      <div style="text-align:center"><button id="buyPack" ${canOpenPack(save) ? '' : 'disabled'}>购买并开一包（🪙${PACK_COST}）</button></div>
-      <div class="pack-cards" id="packOut"></div>`;
-    $('buyPack').onclick = () => {
-      if (!canOpenPack(save)) return;
-      const r = openPack(save);
-      save = saveSave(r.save);
-      $('packOut').innerHTML = r.cards.map((c, i) => `
-        <div class="pack-card tilt-src" data-i="${i}" style="border-color:var(--r-${c.rarity});animation-delay:${i * 0.12}s">
-          <div class="art">${cardArtHTML(CARD_BY_ID.get(c.id)!, 60)}</div>
-          <div class="n">${c.name}</div>
-          <div class="tag" style="color:var(--r-${c.rarity})">${RARITY_ZH[c.rarity]}</div>
-          <div class="tag ${c.duplicate ? 'dup' : 'new'}">${c.duplicate ? `重复 → 💎+${c.dustRefund}` : '新卡！'}</div>
-        </div>`).join('');
-      // 闪卡待遇：揭示出来的卡挂全息视差，点开可看详情
-      Array.from($('packOut').children).forEach((el, i) => {
-        tiltCard(el as HTMLElement);
-        const card = CARD_BY_ID.get(r.cards[i].id);
-        if (card) (el as HTMLElement).onclick = () => showCardModal(card);
-      });
-      SFX.pack();
-      if (r.cards.some(c => c.rarity === 'Legendary')) setTimeout(() => SFX.legendary(), 400);
-      // 只刷新货币显示，不重建面板（否则开包揭示会被清空）
-      $('panelMeta').textContent = panelMetaFor();
-      ($('buyPack') as HTMLButtonElement).disabled = !canOpenPack(save);
-    };
-  });
+// ── 开包（个人中心分区；渲染进任意宿主）──
+function renderPacksInto(host: HTMLElement) {
+  host.innerHTML = `
+    <div class="sec-head"><h2>开包</h2><span class="sec-meta">🪙${save.gold} · 一包 ${PACK_COST}</span></div>
+    <div style="color:var(--dim);font-size:13px;margin-bottom:6px">
+      每包 5 张随机卡，首张必出<b style="color:var(--r-Rare)">稀有</b>及以上；
+      重复卡自动分解成粉尘（💎），粉尘可在图鉴详情里合成指定卡。
+    </div>
+    <div><button id="buyPack" ${canOpenPack(save) ? '' : 'disabled'}>购买并开一包（🪙${PACK_COST}）</button></div>
+    <div class="pack-cards" id="packOut"></div>`;
+  $('buyPack').onclick = () => {
+    if (!canOpenPack(save)) return;
+    const r = openPack(save);
+    save = saveSave(r.save);
+    $('packOut').innerHTML = r.cards.map((c, i) => `
+      <div class="pack-card tilt-src" data-i="${i}" style="border-color:var(--r-${c.rarity});animation-delay:${i * 0.12}s">
+        <div class="art">${cardArtHTML(CARD_BY_ID.get(c.id)!, 60)}</div>
+        <div class="n">${c.name}</div>
+        <div class="tag" style="color:var(--r-${c.rarity})">${RARITY_ZH[c.rarity]}</div>
+        <div class="tag ${c.duplicate ? 'dup' : 'new'}">${c.duplicate ? `重复 → 💎+${c.dustRefund}` : '新卡！'}</div>
+      </div>`).join('');
+    // 闪卡待遇：揭示出来的卡挂全息视差，点开可看详情
+    Array.from($('packOut').children).forEach((el, i) => {
+      tiltCard(el as HTMLElement);
+      const card = CARD_BY_ID.get(r.cards[i].id);
+      if (card) (el as HTMLElement).onclick = () => showCardModal(card);
+    });
+    SFX.pack();
+    if (r.cards.some(c => c.rarity === 'Legendary')) setTimeout(() => SFX.legendary(), 400);
+    // 只刷新货币/按钮态，不重建分区（否则开包揭示会被清空）
+    renderNavWallet();
+    ($('buyPack') as HTMLButtonElement).disabled = !canOpenPack(save);
+    host.querySelector('.sec-meta')!.textContent = `🪙${save.gold} · 一包 ${PACK_COST}`;
+  };
 }
 
 // ── 电影院兑换 + 成就墙（Gemini 借鉴：解锁彩色/灰锁+日期的卡片墙；内容=我们的十刷成就）──
@@ -978,21 +1077,57 @@ function achDate(ts?: number): string {
   const d = new Date(ts);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
-function openCinema() {
-  openPanel('平行宇宙电影院 · 成就兑换', '', () => {
-    const body = $('panelBody');
-    body.innerHTML = `
-      <div style="color:var(--dim);font-size:13px;line-height:1.8;margin-bottom:16px">
-        在<span style="color:var(--gold)">平行宇宙电影院</span>把同一部片看到 <b style="color:var(--gold)">10 次</b>，自动获得观影成就，成就码在此兑换该片的<span style="color:var(--gold)">隐藏卡</span>（卡面即原片海报）。<br>
-        每个码只能领一次。
-      </div>
-      <div style="display:flex;gap:10px"><input class="code" id="codeInput" placeholder="输入赠礼码" />
-      <button id="redeemBtn">兑换</button></div>
-      <div class="pack-cards" id="redeemOut"></div>
-      <div class="ach-head"><h3>成就墙</h3><span class="cnt" id="achCnt"></span></div>
-      <div class="ach-grid" id="achGrid"></div>`;
-    const got = save.cinemaRedeemed.length;
-    $('achCnt').textContent = `已点亮 ${got} / ${CINEMA_FILMS.length} 部位面`;
+function renderCinemaInto(host: HTMLElement) {
+  host.innerHTML = `
+    <div class="sec-head"><h2>电影院 · 成就兑换</h2><span class="sec-meta">十刷成就码 → 隐藏卡</span></div>
+    <div style="color:var(--dim);font-size:13px;line-height:1.8;margin-bottom:12px">
+      在<span style="color:var(--gold)">平行宇宙电影院</span>把同一部片看到 <b style="color:var(--gold)">10 次</b>，自动获得观影成就，成就码在此兑换该片的<span style="color:var(--gold)">隐藏卡</span>（卡面即原片海报）。每个码只能领一次。
+    </div>
+    <div style="display:flex;gap:10px"><input class="code" id="codeInput" placeholder="输入成就码 TICKET-XXXX-XXXX" />
+    <button id="redeemBtn">兑换</button></div>
+    <div class="pack-cards" id="redeemOut"></div>
+    <div class="ach-head"><h3>成就墙</h3><span class="cnt" id="achCnt"></span></div>
+    <div class="ach-grid" id="achGrid"></div>`;
+  const got = save.cinemaRedeemed.length;
+  $('achCnt').textContent = `已点亮 ${got} / ${CINEMA_FILMS.length} 部位面`;
+  $('achGrid').innerHTML = CINEMA_FILMS.map(f => {
+    const c = CARD_BY_ID.get(f.cardId);
+    const at = save.cinemaRedeemedAt?.[f.code];
+    return `
+      <div class="ach-card ${at ? 'got' : 'locked'}">
+        ${f.poster ? `<img src="${f.poster}" alt="${f.title}" loading="lazy" />` : ''}
+        <div class="t">《${f.title}》</div>
+        <div class="pl">${f.planeName}${c ? ` · ${RARITY_ZH[c.rarity]}「${c.name}」` : ''}</div>
+        <div class="cd" title="点击复制成就码" data-code="${f.code}">🎫 ${f.code}</div>
+        <div class="st">${at ? `✦ 解锁于 ${achDate(at)}` : '🔒 未点亮 · 码在影院成就页'}</div>
+      </div>`;
+  }).join('');
+  $('achGrid').onclick = (e) => {
+    const cell = (e.target as HTMLElement).closest('.cd') as HTMLElement | null;
+    if (!cell) return;
+    const code = cell.dataset.code!;
+    navigator.clipboard?.writeText(code).then(
+      () => toast(`成就码 ${code} 已复制`, 'ok'),
+      () => toast(`复制失败，手动记下：${code}`, 'warn'));
+  };
+  const doRedeem = () => {
+    const r = redeemCinemaCode(save, ($('codeInput') as HTMLInputElement).value);
+    if (!r.ok) { toast(r.msg, 'warn'); return; }
+    save = saveSave(r.save);
+    $('redeemOut').innerHTML = r.cards.map(c => `
+      <div class="pack-card" style="border-color:var(--r-${c.rarity})">
+        ${c.poster ? `<div class="art"><img class="art-poster" src="${c.poster}" style="width:60px;border-radius:4px" /></div>` : ''}
+        <div class="n">${c.name}</div>
+        <div class="tag" style="color:var(--r-${c.rarity})">${RARITY_ZH[c.rarity]}</div>
+        <div class="tag new">已入收藏</div>
+      </div>`).join('');
+    ($('codeInput') as HTMLInputElement).value = '';
+    renderNavWallet();
+    SFX.pack();
+    toast(r.msg, 'ok');
+    // 刷新成就墙点亮状态（保留刚兑换的揭示卡）
+    const got2 = save.cinemaRedeemed.length;
+    $('achCnt').textContent = `已点亮 ${got2} / ${CINEMA_FILMS.length} 部位面`;
     $('achGrid').innerHTML = CINEMA_FILMS.map(f => {
       const c = CARD_BY_ID.get(f.cardId);
       const at = save.cinemaRedeemedAt?.[f.code];
@@ -1005,41 +1140,64 @@ function openCinema() {
           <div class="st">${at ? `✦ 解锁于 ${achDate(at)}` : '🔒 未点亮 · 码在影院成就页'}</div>
         </div>`;
     }).join('');
-    $('achGrid').onclick = (e) => {
-      const cell = (e.target as HTMLElement).closest('.cd') as HTMLElement | null;
-      if (!cell) return;
-      const code = cell.dataset.code!;
-      navigator.clipboard?.writeText(code).then(
-        () => toast(`成就码 ${code} 已复制`, 'ok'),
-        () => toast(`复制失败，手动记下：${code}`, 'warn'));
-    };
-    const doRedeem = () => {
-      const r = redeemCinemaCode(save, ($('codeInput') as HTMLInputElement).value);
-      if (!r.ok) { toastPanel(r.msg); return; }
-      save = saveSave(r.save);
-      $('redeemOut').innerHTML = r.cards.map(c => `
-        <div class="pack-card" style="border-color:var(--r-${c.rarity})">
-          ${c.poster ? `<div class="art"><img class="art-poster" src="${c.poster}" style="width:60px;border-radius:4px" /></div>` : ''}
-          <div class="n">${c.name}</div>
-          <div class="tag" style="color:var(--r-${c.rarity})">${RARITY_ZH[c.rarity]}</div>
-          <div class="tag new">已入收藏</div>
-        </div>`).join('');
-      ($('codeInput') as HTMLInputElement).value = '';
-      $('panelMeta').textContent = panelMetaFor();
-      SFX.pack();
-      toast(r.msg, 'ok');
-      (window as any).__panelRerender?.(); // 刷新成就墙点亮状态
-    };
-    $('redeemBtn').onclick = doRedeem;
-    $('codeInput').onkeydown = (e) => { if (e.key === 'Enter') doRedeem(); };
-  });
+  };
+  $('redeemBtn').onclick = doRedeem;
+  $('codeInput').onkeydown = (e) => { if (e.key === 'Enter') doRedeem(); };
 }
 
-// ── 对局复盘抽屉（Gemini 借鉴：右侧滑出 + 关键回合时间线；数据=我们自己的引擎日志）──
-function openHistory() {
+// ── 页 4 · 个人中心（Gemini profile 构图：身份横幅+签名卡+数据格+分区）──
+let sigIdx = 0;
+function renderProfile() {
+  const name = myName() || '无名衍月';
+  $('pfName').textContent = name;
+  $('pfSub').innerHTML = netUser
+    ? `平行宇宙电影院账号 · ${netUser.email} <button id="pfLogout" class="ghost" style="padding:2px 10px;font-size:11px">退出</button>`
+    : `未登录 · <button id="pfLogin" class="ghost" style="padding:2px 10px;font-size:11px">登录 / 注册</button> 后可匹配真人`;
+  $('pfAvatar').textContent = name.slice(0, 1);
+  const logoutBtn = $('pfLogout'); if (logoutBtn) logoutBtn.onclick = () => { netLogout(); netUser = null; renderProfile(); toast('已退出账号中心'); };
+  const loginBtn = $('pfLogin'); if (loginBtn) loginBtn.onclick = openLogin;
+  // 数据格
+  const owned = Object.keys(save.collection).length;
   const hist = save.history ?? [];
-  $('drawerTitle').textContent = `对局复盘 · 最近 ${hist.length} 场`;
-  $('drawerBody').innerHTML = hist.length ? hist.map((h, i) => {
+  const winRate = save.wins + save.losses > 0 ? Math.round(save.wins / (save.wins + save.losses) * 100) : 0;
+  $('pfStats').innerHTML = `
+    <div class="stat"><div class="v">${save.wins}胜 ${save.losses}负</div><div class="k">总战绩 · 胜率 ${winRate}%</div></div>
+    <div class="stat"><div class="v" style="color:var(--gold)">🪙 ${save.gold}</div><div class="k">金币</div></div>
+    <div class="stat"><div class="v" style="color:var(--r-Epic)">💎 ${save.dust}</div><div class="k">粉尘</div></div>
+    <div class="stat"><div class="v">${owned}/${COLLECTIBLE.length}</div><div class="k">图鉴收集</div></div>
+    <div class="stat"><div class="v" style="color:var(--amber)">${save.cinemaRedeemed.length}/${CINEMA_FILMS.length}</div><div class="k">成就墙点亮</div></div>
+    <div class="stat"><div class="v">${save.deck.length}/${DECK_SIZE}</div><div class="k">出战牌组</div></div>`;
+  // 签名卡：拥有卡里稀有度最高的一张（可轮换），挂全息视差
+  const ownedList = COLLECTIBLE.filter(c => (save.collection[c.id] ?? 0) > 0);
+  const RORD: Record<Rarity, number> = { Common: 0, Uncommon: 1, Rare: 2, Epic: 3, Legendary: 4 };
+  const sigPool = [...ownedList].sort((a, b) => RORD[b.rarity] - RORD[a.rarity] || b.cost - a.cost);
+  const sigHost = $('pfSig');
+  sigHost.innerHTML = '';
+  if (sigPool.length) {
+    const c = sigPool[sigIdx % sigPool.length];
+    const el = document.createElement('div');
+    el.className = 'gcard sig-card';
+    el.style.borderColor = `var(--r-${c.rarity})`;
+    el.innerHTML = `
+      <div class="cost">${c.cost}</div>
+      <div class="art">${cardArtHTML(c, 88)}</div>
+      <div class="n">${c.name}</div>
+      <div class="r" style="color:var(--r-${c.rarity})">${rarityDot(c.rarity)}${RARITY_ZH[c.rarity]}</div>`;
+    tiltCard(el);
+    el.onclick = () => showCardModal(c);
+    sigHost.appendChild(el);
+  } else {
+    sigHost.innerHTML = `<div style="color:var(--dim);font-size:12px;padding:20px">还没有收藏卡</div>`;
+  }
+  $('sigCycle').onclick = () => { sigIdx++; renderProfile(); SFX.draw(); };
+  // 分区：开包 / 成就兑换 / 对局档案
+  renderPacksInto($('pfPacks'));
+  renderCinemaInto($('pfCinema'));
+  $('pfHistory').innerHTML = historyHTML();
+}
+function historyHTML() {
+  const hist = save.history ?? [];
+  return hist.length ? hist.map((h, i) => {
     const d = new Date(h.at);
     const when = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     return `
@@ -1052,6 +1210,13 @@ function openHistory() {
         <div class="timeline">${h.log.map(l => `<div class="tl-node"><span class="who ${l.side === 'player' ? 'me' : l.side === 'enemy' ? 'foe' : 'sys'}">${l.side === 'player' ? '你' : l.side === 'enemy' ? h.opp : '宇宙'}</span>${l.text}</div>`).join('')}</div>
       </details>`;
   }).join('') : `<div style="color:var(--dim);text-align:center;padding:40px 0">还没有打完的局。<br>打完一场会自动存最近 20 场的关键节点。</div>`;
+}
+
+// ── 对局复盘抽屉（Gemini 借鉴：右侧滑出 + 关键回合时间线；数据=我们自己的引擎日志）──
+function openHistory() {
+  const hist = save.history ?? [];
+  $('drawerTitle').textContent = `对局复盘 · 最近 ${hist.length} 场`;
+  $('drawerBody').innerHTML = historyHTML();
   $('drawer').classList.add('open');
   $('drawerBack').classList.add('open');
 }
@@ -1081,11 +1246,8 @@ function showWelcome() {
 
 // ────────────────────────── 事件绑定 ──────────────────────────
 $('battleBtn').onclick = startMatch;
-$('deckBtn').onclick = openDeckBuilder;
-$('collBtn').onclick = openCollection;
-$('packBtn').onclick = openPacks;
-$('cinemaBtn').onclick = openCinema;
-$('histBtn').onclick = openHistory;
+$('lobbyDeckBtn').onclick = () => showPage('builder');
+$('lobbyCollBtn').onclick = () => showPage('collection');
 $('overHistBtn').onclick = openHistory;
 $('matchBtn').onclick = onMatchBtn;
 $('rankBtn').onclick = openLeaderboard;
