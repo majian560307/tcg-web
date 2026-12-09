@@ -326,10 +326,13 @@ function renderHand() {
     const skillLine = c.skill ? `<div class="sk">✦ ${c.skill.text}</div>` : '';
     el.innerHTML = `<div class="cost">${c.cost}</div><div class="art">${cardArtSVG(c)}</div><div class="n">${c.name}</div><div class="d">${c.desc ?? ''}</div>${skillLine}${atkHp}`;
     el.style.borderColor = `var(--r-${c.rarity})`;
-    // 持牌扇形（Gemini 构图同款）：绕手行下方的支点微旋，两翼自然下垂成弧
+    // 持牌扇形（Gemini 构图同款）：绕手行下方的支点微旋 + 抛物线下坠 —— 光转角度弧味不够，中段必须比两翼实打实高出一截
     const mid = (st.player.hand.length - 1) / 2;
+    const half = Math.max(1, mid);
+    const t = (i - mid) / half;
     const deg = Math.max(-12, Math.min(12, (i - mid) * 2.4));
-    el.style.transform = `rotate(${deg}deg)`;
+    const dy = Math.round(16 * t * t);
+    el.style.transform = `translateY(${dy}px) rotate(${deg}deg)`;
     h.appendChild(el);
   });
   // 窄屏手牌扇形叠压：总宽超出容器时逐张负 margin，hover 抬升仍可见全貌
