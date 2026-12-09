@@ -33,7 +33,8 @@
         "hp": 0
       },
       "text": "击杀角色：深渊多看一眼（+1攻）"
-    }
+    },
+    "poster": "/cards/Abyssal_Horror.webp"
   },
   {
     "id": "Ambush_Coven",
@@ -66,7 +67,8 @@
         "v": 1
       },
       "text": "追加：伏击剧组就位顺手记一条（抽1）"
-    }
+    },
+    "poster": "/cards/Ambush_Coven.webp"
   },
   {
     "id": "Apocalypse_Flame",
@@ -99,7 +101,8 @@
         "v": 2
       },
       "text": "追加：终幕焰火余烬烫手（敌分身2伤）"
-    }
+    },
+    "poster": "/cards/Apocalypse_Flame.webp"
   },
   {
     "id": "Arcane_Barrage",
@@ -132,7 +135,8 @@
         "v": 1
       },
       "text": "追加：弹幕扫到谁算谁（随机敌1伤）"
-    }
+    },
+    "poster": "/cards/Arcane_Barrage.webp"
   },
   {
     "id": "Arcane_Blast",
@@ -165,7 +169,8 @@
         "v": 1
       },
       "text": "追加：冲击波震一下（敌分身1伤）"
-    }
+    },
+    "poster": "/cards/Arcane_Blast.webp"
   },
   {
     "id": "Arcane_Familiar",
@@ -205,7 +210,8 @@
         "op": "<=",
         "v": 0
       }
-    }
+    },
+    "poster": "/cards/Arcane_Familiar.webp"
   },
   {
     "id": "Arcane_Missile",
@@ -238,7 +244,8 @@
         "v": 1
       },
       "text": "追加：信号弹照亮一个敌人（随机敌1伤）"
-    }
+    },
+    "poster": "/cards/Arcane_Missile.webp"
   },
   {
     "id": "Arcane_Storm",
@@ -271,7 +278,8 @@
         "v": 1
       },
       "text": "追加：乱天气劈一道（随机敌1伤）"
-    }
+    },
+    "poster": "/cards/Arcane_Storm.webp"
   },
   {
     "id": "Arcane_Surge",
@@ -304,7 +312,8 @@
         "v": 1
       },
       "text": "追加：广播里夹带一页剧透（抽1）"
-    }
+    },
+    "poster": "/cards/Arcane_Surge.webp"
   },
   {
     "id": "Arctic",
@@ -337,7 +346,8 @@
         "v": 1
       },
       "text": "追加：沙漏倒回一点时间（+1法力）"
-    }
+    },
+    "poster": "/cards/Arctic.webp"
   },
   {
     "type": "Monster",
@@ -372,7 +382,8 @@
         "v": 2
       },
       "text": "击杀角色：吃掉这个梦（分身奶2）"
-    }
+    },
+    "poster": "/cards/Avatar_Child_Star.webp"
   },
   {
     "type": "Monster",
@@ -411,7 +422,8 @@
         "c": "playedCostAbove",
         "v": 5
       }
-    }
+    },
+    "poster": "/cards/Avatar_Director.webp"
   },
   {
     "type": "Monster",
@@ -447,7 +459,8 @@
         "hp": 1
       },
       "text": "友方角色死亡：引力把悲伤织成力量（+1/+1）"
-    }
+    },
+    "poster": "/cards/Avatar_Gaffer.webp"
   },
   {
     "type": "Monster",
@@ -486,7 +499,8 @@
         "c": "selfHpBelow",
         "v": 1
       }
-    }
+    },
+    "poster": "/cards/Avatar_Heroine.webp"
   },
   {
     "type": "Monster",
@@ -523,7 +537,8 @@
       "cond": {
         "c": "attackerIsHero"
       }
-    }
+    },
+    "poster": "/cards/Avatar_Long_Take.webp"
   },
   {
     "type": "Monster",
@@ -563,7 +578,8 @@
         "c": "selfHpBelow",
         "v": 2
       }
-    }
+    },
+    "poster": "/cards/Avatar_Method.webp"
   },
   {
     "type": "Monster",
@@ -602,7 +618,8 @@
         "c": "heroHpBelow",
         "v": 15
       }
-    }
+    },
+    "poster": "/cards/Avatar_Props.webp"
   },
   {
     "type": "Monster",
@@ -642,7 +659,8 @@
         "op": "<=",
         "v": 1
       }
-    }
+    },
+    "poster": "/cards/Avatar_Script.webp"
   },
   {
     "type": "Monster",
@@ -682,7 +700,8 @@
         "c": "selfHpBelow",
         "v": 2
       }
-    }
+    },
+    "poster": "/cards/Avatar_Stand_In.webp"
   },
   {
     "type": "Monster",
@@ -717,7 +736,8 @@
         "v": 1
       },
       "text": "击杀角色：签收成功，运费返还（+1法力）"
-    }
+    },
+    "poster": "/cards/Avatar_Stunt.webp"
   },
   {
     "type": "Monster",
@@ -752,7 +772,8 @@
         "v": 1
       },
       "text": "友方角色死亡：一封退信弹出事件视界（随机敌1伤）"
-    }
+    },
+    "poster": "/cards/Avatar_Stuntman.webp"
   },
   {
     "type": "Monster",
@@ -791,7 +812,8 @@
         "c": "manaAbove",
         "v": 3
       }
-    }
+    },
+    "poster": "/cards/Avatar_Writer.webp"
   },
   {
     "id": "Battle_Hound",
@@ -827,7 +849,8 @@
         "hp": 0
       },
       "text": "击杀角色：追车戏加一条（+1攻）"
-    }
+    },
+    "poster": "/cards/Battle_Hound.webp"
   },
   {
     "id": "Blaze_Hydra",
@@ -867,7 +890,8 @@
         "c": "selfHpBelow",
         "v": 3
       }
-    }
+    },
+    "poster": "/cards/Blaze_Hydra.webp"
   },
   {
     "id": "Blazing_Imp",
@@ -905,7 +929,8 @@
       "cond": {
         "c": "attackerIsHero"
       }
-    }
+    },
+    "poster": "/cards/Blazing_Imp.webp"
   },
   {
     "id": "Blazing_Phoenix",
@@ -945,7 +970,8 @@
         "c": "selfHpBelow",
         "v": 2
       }
-    }
+    },
+    "poster": "/cards/Blazing_Phoenix.webp"
   },
   {
     "id": "Blizzard",
@@ -978,7 +1004,8 @@
         "v": 1
       },
       "text": "追加：弹头冻裂一角（随机敌1伤）"
-    }
+    },
+    "poster": "/cards/Blizzard.webp"
   },
   {
     "id": "Blooming_Retribution",
@@ -1011,7 +1038,8 @@
         "v": 1
       },
       "text": "追加：引信先爆一小节（随机敌1伤）"
-    }
+    },
+    "poster": "/cards/Blooming_Retribution.webp"
   },
   {
     "id": "Bog_Toad",
@@ -1049,7 +1077,8 @@
         "c": "selfHpBelow",
         "v": 1
       }
-    }
+    },
+    "poster": "/cards/Bog_Toad.webp"
   },
   {
     "id": "Bone_Archer",
@@ -1084,7 +1113,8 @@
         "v": 1
       },
       "text": "击杀角色：从骸骨堆里翻出线索（抽1）"
-    }
+    },
+    "poster": "/cards/Bone_Archer.webp"
   },
   {
     "id": "Bone_Knight",
@@ -1120,7 +1150,8 @@
         "hp": 0
       },
       "text": "友方角色死亡：骑士默哀后举剑（+1攻）"
-    }
+    },
+    "poster": "/cards/Bone_Knight.webp"
   },
   {
     "id": "Bramble_Cat",
@@ -1157,7 +1188,8 @@
       "cond": {
         "c": "attackerIsHero"
       }
-    }
+    },
+    "poster": "/cards/Bramble_Cat.webp"
   },
   {
     "id": "Cantrip",
@@ -1190,7 +1222,8 @@
         "v": 1
       },
       "text": "追加：场记板多记一行（抽1）"
-    }
+    },
+    "poster": "/cards/Cantrip.webp"
   },
   {
     "id": "Cataclysm",
@@ -1223,7 +1256,8 @@
         "v": 2
       },
       "text": "追加：对撞冲击波（敌分身2伤）"
-    }
+    },
+    "poster": "/cards/Cataclysm.webp"
   },
   {
     "id": "Cave_Spider",
@@ -1263,7 +1297,8 @@
         "c": "selfHpBelow",
         "v": 1
       }
-    }
+    },
+    "poster": "/cards/Cave_Spider.webp"
   },
   {
     "id": "Chain_Lightning",
@@ -1296,7 +1331,8 @@
         "v": 1
       },
       "text": "追加：线圈余电（随机敌1伤）"
-    }
+    },
+    "poster": "/cards/Chain_Lightning.webp"
   },
   {
     "id": "Chaos_Serpent",
@@ -1332,7 +1368,8 @@
         "v": 1
       },
       "text": "击杀角色：混沌涟漪（敌全体1伤）"
-    }
+    },
+    "poster": "/cards/Chaos_Serpent.webp"
   },
   {
     "id": "Charging_Boar",
@@ -1371,7 +1408,8 @@
       "cond": {
         "c": "attackerIsHero"
       }
-    }
+    },
+    "poster": "/cards/Charging_Boar.webp"
   },
   {
     "id": "Cinder_Blast",
@@ -1404,7 +1442,8 @@
         "v": 1
       },
       "text": "追加：尘土迷眼（随机敌1伤）"
-    }
+    },
+    "poster": "/cards/Cinder_Blast.webp"
   },
   {
     "id": "Cinder_Imp",
@@ -1441,7 +1480,8 @@
         "c": "heroHpAbove",
         "v": 18
       }
-    }
+    },
+    "poster": "/cards/Cinder_Imp.webp"
   },
   {
     "id": "Consecration",
@@ -1474,7 +1514,8 @@
         "v": 2
       },
       "text": "追加：清场后灯还亮着（奶2）"
-    }
+    },
+    "poster": "/cards/Consecration.webp"
   },
   {
     "id": "Coral_Fish",
@@ -1508,7 +1549,8 @@
         "hp": 0
       },
       "text": "友方角色死亡：鱼群受惊聚拢（+1攻）"
-    }
+    },
+    "poster": "/cards/Coral_Fish.webp"
   },
   {
     "id": "Crypt_Guardian",
@@ -1545,7 +1587,8 @@
         "hp": 1
       },
       "text": "分身受伤：守夜人把墓门抵得更紧（+1血）"
-    }
+    },
+    "poster": "/cards/Crypt_Guardian.webp"
   },
   {
     "id": "Crystal_Golem",
@@ -1585,7 +1628,8 @@
         "c": "selfHpBelow",
         "v": 3
       }
-    }
+    },
+    "poster": "/cards/Crystal_Golem.webp"
   },
   {
     "id": "Death_Harbinger",
@@ -1621,7 +1665,8 @@
         "v": 2
       },
       "text": "击杀角色：预告片兑现（分身奶2）"
-    }
+    },
+    "poster": "/cards/Death_Harbinger.webp"
   },
   {
     "id": "Divination",
@@ -1654,7 +1699,8 @@
         "v": 1
       },
       "text": "追加：透印多显一行（抽1）"
-    }
+    },
+    "poster": "/cards/Divination.webp"
   },
   {
     "id": "Divine_Light",
@@ -1687,7 +1733,8 @@
         "v": 1
       },
       "text": "追加：顶光多照一寸（奶1）"
-    }
+    },
+    "poster": "/cards/Divine_Light.webp"
   },
   {
     "id": "Dusk_Bat",
@@ -1727,7 +1774,8 @@
         "op": "<=",
         "v": 1
       }
-    }
+    },
+    "poster": "/cards/Dusk_Bat.webp"
   },
   {
     "id": "Echo_Wraith",
@@ -1763,7 +1811,8 @@
         "hp": 0
       },
       "text": "友方角色死亡：残像多叠一层（+1攻）"
-    }
+    },
+    "poster": "/cards/Echo_Wraith.webp"
   },
   {
     "id": "Ember_Elemental",
@@ -1798,7 +1847,8 @@
         "v": 1
       },
       "text": "回合结束：余烬乱飘（随机敌1伤）"
-    }
+    },
+    "poster": "/cards/Ember_Elemental.webp"
   },
   {
     "id": "Ember_Fox",
@@ -1831,7 +1881,8 @@
         "v": 1
       },
       "text": "击杀角色：狐火点亮（+1法力）"
-    }
+    },
+    "poster": "/cards/Ember_Fox.webp"
   },
   {
     "id": "Ember_Shot",
@@ -1864,7 +1915,8 @@
         "v": 1
       },
       "text": "追加：信号枪走火（随机敌1伤）"
-    }
+    },
+    "poster": "/cards/Ember_Shot.webp"
   },
   {
     "id": "Eternal_Guardian",
@@ -1900,7 +1952,8 @@
         "v": 1
       },
       "text": "分身受伤：守卫把灯挑亮（奶1）"
-    }
+    },
+    "poster": "/cards/Eternal_Guardian.webp"
   },
   {
     "id": "Eternitys_Call",
@@ -1933,7 +1986,8 @@
         "v": 1
       },
       "text": "追加：重拍送一条备用胶片（抽1）"
-    }
+    },
+    "poster": "/cards/Eternitys_Call.webp"
   },
   {
     "id": "Fireball",
@@ -1966,7 +2020,8 @@
         "v": 1
       },
       "text": "追加：手雷破片（敌分身1伤）"
-    }
+    },
+    "poster": "/cards/Fireball.webp"
   },
   {
     "id": "Firebolt",
@@ -1999,7 +2054,8 @@
         "v": 1
       },
       "text": "追加：火漆溅一点（随机敌1伤）"
-    }
+    },
+    "poster": "/cards/Firebolt.webp"
   },
   {
     "id": "Flame_Imp",
@@ -2037,7 +2093,8 @@
       "cond": {
         "c": "attackerIsHero"
       }
-    }
+    },
+    "poster": "/cards/Flame_Imp.webp"
   },
   {
     "id": "Flame_Pup",
@@ -2071,7 +2128,8 @@
         "hp": 0
       },
       "text": "击杀角色：学徒出师（+1攻）"
-    }
+    },
+    "poster": "/cards/Flame_Pup.webp"
   },
   {
     "id": "Flash_Flood",
@@ -2104,7 +2162,8 @@
         "v": 1
       },
       "text": "追加：水炮冲倒一个（随机敌1伤）"
-    }
+    },
+    "poster": "/cards/Flash_Flood.webp"
   },
   {
     "id": "Forest",
@@ -2137,7 +2196,8 @@
         "v": 1
       },
       "text": "追加：日常场记多一格（抽1）"
-    }
+    },
+    "poster": "/cards/Forest.webp"
   },
   {
     "id": "Forest_Wolf",
@@ -2176,7 +2236,8 @@
       "cond": {
         "c": "attackerIsHero"
       }
-    }
+    },
+    "poster": "/cards/Forest_Wolf.webp"
   },
   {
     "id": "Frost_Ambush",
@@ -2209,7 +2270,8 @@
         "v": 1
       },
       "text": "追加：埋伏先冻一下（随机敌1伤）"
-    }
+    },
+    "poster": "/cards/Frost_Ambush.webp"
   },
   {
     "id": "Frost_Beetle",
@@ -2247,7 +2309,8 @@
         "c": "selfHpBelow",
         "v": 1
       }
-    }
+    },
+    "poster": "/cards/Frost_Beetle.webp"
   },
   {
     "id": "Frost_Nova",
@@ -2280,7 +2343,8 @@
         "v": 1
       },
       "text": "追加：喷雾冻伤一处（随机敌1伤）"
-    }
+    },
+    "poster": "/cards/Frost_Nova.webp"
   },
   {
     "id": "Frost_Warden",
@@ -2317,7 +2381,8 @@
         "hp": 0
       },
       "text": "分身受伤：关主落闸（+1攻）"
-    }
+    },
+    "poster": "/cards/Frost_Warden.webp"
   },
   {
     "id": "Frost_Wisp",
@@ -2352,7 +2417,8 @@
         "atk": 1
       },
       "text": "受伤后：霜雾缠住打它的手（攻方-1攻）"
-    }
+    },
+    "poster": "/cards/Frost_Wisp.webp"
   },
   {
     "id": "Frostbite_Owl",
@@ -2391,7 +2457,8 @@
       "cond": {
         "c": "attackerIsHero"
       }
-    }
+    },
+    "poster": "/cards/Frostbite_Owl.webp"
   },
   {
     "id": "Fusion_Event_Horizon",
@@ -2427,7 +2494,8 @@
         "v": 2
       },
       "text": "击杀角色：视界坍缩（敌全体2伤）"
-    }
+    },
+    "poster": "/cards/Fusion_Event_Horizon.webp"
   },
   {
     "id": "Fusion_Starforge",
@@ -2462,7 +2530,8 @@
         "v": 2
       },
       "text": "击杀角色：恒星签收（+2法力）"
-    }
+    },
+    "poster": "/cards/Fusion_Starforge.webp"
   },
   {
     "id": "Fusion_Twin_Moon",
@@ -2498,7 +2567,8 @@
         "v": 2
       },
       "text": "分身受伤：双月交辉（奶2）"
-    }
+    },
+    "poster": "/cards/Fusion_Twin_Moon.webp"
   },
   {
     "id": "Genesis",
@@ -2531,7 +2601,8 @@
         "v": 3
       },
       "text": "追加：重启自检修复（奶3）"
-    }
+    },
+    "poster": "/cards/Genesis.webp"
   },
   {
     "id": "Gravel_Hound",
@@ -2565,7 +2636,8 @@
         "hp": 0
       },
       "text": "友方角色死亡：看门犬红了眼（+1攻）"
-    }
+    },
+    "poster": "/cards/Gravel_Hound.webp"
   },
   {
     "id": "Greater_Heal",
@@ -2598,7 +2670,8 @@
         "v": 1
       },
       "text": "追加：急救舱多输一袋（奶1）"
-    }
+    },
+    "poster": "/cards/Greater_Heal.webp"
   },
   {
     "id": "Healing_Touch",
@@ -2631,7 +2704,8 @@
         "v": 1
       },
       "text": "追加：医疗贴边角料（奶1）"
-    }
+    },
+    "poster": "/cards/Healing_Touch.webp"
   },
   {
     "id": "Healing_Wisp",
@@ -2670,7 +2744,8 @@
         "c": "heroHpBelow",
         "v": 12
       }
-    }
+    },
+    "poster": "/cards/Healing_Wisp.webp"
   },
   {
     "id": "Hellfire",
@@ -2703,7 +2778,8 @@
         "v": 1
       },
       "text": "追加：燃烧弹燎到分身（敌分身1伤）"
-    }
+    },
+    "poster": "/cards/Hellfire.webp"
   },
   {
     "id": "Hollow_Shade",
@@ -2739,7 +2815,8 @@
         "hp": 0
       },
       "text": "友方角色死亡：替身把空缺演上（+1攻）"
-    }
+    },
+    "poster": "/cards/Hollow_Shade.webp"
   },
   {
     "id": "Holy_Ground",
@@ -2772,7 +2849,8 @@
         "v": 2
       },
       "text": "追加：聚光灯下暖一点（奶2）"
-    }
+    },
+    "poster": "/cards/Holy_Ground.webp"
   },
   {
     "id": "Holy_Nova",
@@ -2805,7 +2883,8 @@
         "v": 2
       },
       "text": "追加：氙灯余晖（奶2）"
-    }
+    },
+    "poster": "/cards/Holy_Nova.webp"
   },
   {
     "id": "Inferno_Drake",
@@ -2841,7 +2920,8 @@
         "v": 2
       },
       "text": "击杀角色：龙息扫过片场（敌分身2伤）"
-    }
+    },
+    "poster": "/cards/Inferno_Drake.webp"
   },
   {
     "id": "Iron_Bulwark",
@@ -2882,7 +2962,8 @@
         "c": "selfHpBelow",
         "v": 3
       }
-    }
+    },
+    "poster": "/cards/Iron_Bulwark.webp"
   },
   {
     "id": "Iron_Squire",
@@ -2916,7 +2997,8 @@
         "hp": 0
       },
       "text": "友方角色死亡：见习场务顶班（+1攻）"
-    }
+    },
+    "poster": "/cards/Iron_Squire.webp"
   },
   {
     "id": "Lava_Hound",
@@ -2954,7 +3036,8 @@
       "cond": {
         "c": "attackerIsHero"
       }
-    }
+    },
+    "poster": "/cards/Lava_Hound.webp"
   },
   {
     "id": "Life_Tap",
@@ -2987,7 +3070,8 @@
         "v": 1
       },
       "text": "追加：输血泵顺带抽一管（抽1）"
-    }
+    },
+    "poster": "/cards/Life_Tap.webp"
   },
   {
     "id": "Malachar_Doomcaller",
@@ -3023,7 +3107,8 @@
         "v": 2
       },
       "text": "击杀角色：末日呼唤回响（敌全体2伤）"
-    }
+    },
+    "poster": "/cards/Malachar_Doomcaller.webp"
   },
   {
     "id": "Mana_Trap",
@@ -3056,7 +3141,8 @@
         "v": 1
       },
       "text": "追加：电量陷阱回充（+1法力）"
-    }
+    },
+    "poster": "/cards/Mana_Trap.webp"
   },
   {
     "id": "Mass_Renewal",
@@ -3090,7 +3176,8 @@
         "hp": 1
       },
       "text": "追加：群演醒来活动筋骨（己方全体+1血）"
-    }
+    },
+    "poster": "/cards/Mass_Renewal.webp"
   },
   {
     "id": "Mending_Light",
@@ -3123,7 +3210,8 @@
         "v": 1
       },
       "text": "追加：焊枪余光（奶1）"
-    }
+    },
+    "poster": "/cards/Mending_Light.webp"
   },
   {
     "id": "Meteor_Fall",
@@ -3156,7 +3244,8 @@
         "v": 1
       },
       "text": "追加：陨石余波（敌分身1伤）"
-    }
+    },
+    "poster": "/cards/Meteor_Fall.webp"
   },
   {
     "id": "Meteor_Strike",
@@ -3189,7 +3278,8 @@
         "v": 1
       },
       "text": "追加：炮击许可附带震波（敌分身1伤）"
-    }
+    },
+    "poster": "/cards/Meteor_Strike.webp"
   },
   {
     "id": "Minor_Flame",
@@ -3222,7 +3312,8 @@
         "v": 1
       },
       "text": "追加：打火机燎一下（随机敌1伤）"
-    }
+    },
+    "poster": "/cards/Minor_Flame.webp"
   },
   {
     "id": "Mirror_Shade",
@@ -3263,7 +3354,8 @@
         "c": "selfHpBelow",
         "v": 2
       }
-    }
+    },
+    "poster": "/cards/Mirror_Shade.webp"
   },
   {
     "id": "Moss_Creeper",
@@ -3301,7 +3393,8 @@
         "c": "selfHpBelow",
         "v": 2
       }
-    }
+    },
+    "poster": "/cards/Moss_Creeper.webp"
   },
   {
     "id": "Mud_Golem",
@@ -3341,7 +3434,8 @@
         "c": "selfHpBelow",
         "v": 2
       }
-    }
+    },
+    "poster": "/cards/Mud_Golem.webp"
   },
   {
     "id": "Night_Owl",
@@ -3381,7 +3475,8 @@
         "op": "<=",
         "v": 1
       }
-    }
+    },
+    "poster": "/cards/Night_Owl.webp"
   },
   {
     "id": "Overlord_Trap",
@@ -3414,7 +3509,8 @@
         "v": 1
       },
       "text": "追加：巨物警报震一下（敌分身1伤）"
-    }
+    },
+    "poster": "/cards/Overlord_Trap.webp"
   },
   {
     "id": "Phantom_Assassin",
@@ -3450,7 +3546,8 @@
         "v": 1
       },
       "text": "击杀角色：幻影收刀返场（+1法力）"
-    }
+    },
+    "poster": "/cards/Phantom_Assassin.webp"
   },
   {
     "id": "Plague_Bearer",
@@ -3486,7 +3583,8 @@
         "v": 1
       },
       "text": "友方角色死亡：疫信扩散（随机敌1伤）"
-    }
+    },
+    "poster": "/cards/Plague_Bearer.webp"
   },
   {
     "id": "Plague_Rat",
@@ -3522,7 +3620,8 @@
         "hp": 0
       },
       "text": "友方角色死亡：拾疫壮大（+1攻）"
-    }
+    },
+    "poster": "/cards/Plague_Rat.webp"
   },
   {
     "id": "Premonition",
@@ -3555,7 +3654,8 @@
         "v": 1
       },
       "text": "追加：笔记里夹着下一页（抽1）"
-    }
+    },
+    "poster": "/cards/Premonition.webp"
   },
   {
     "id": "Prophetic_Vision",
@@ -3588,7 +3688,8 @@
         "v": 1
       },
       "text": "追加：分镜多画一格（抽1）"
-    }
+    },
+    "poster": "/cards/Prophetic_Vision.webp"
   },
   {
     "id": "Quick_Draw",
@@ -3621,7 +3722,8 @@
         "v": 1
       },
       "text": "追加：快进省下半格电（+1法力）"
-    }
+    },
+    "poster": "/cards/Quick_Draw.webp"
   },
   {
     "id": "Raging_Wolf",
@@ -3657,7 +3759,8 @@
         "hp": 0
       },
       "text": "击杀角色：群演头目立威（+1攻）"
-    }
+    },
+    "poster": "/cards/Raging_Wolf.webp"
   },
   {
     "id": "Rain_of_Arrows",
@@ -3690,7 +3793,8 @@
         "v": 1
       },
       "text": "追加：箭阵漏网一支（随机敌1伤）"
-    }
+    },
+    "poster": "/cards/Rain_of_Arrows.webp"
   },
   {
     "id": "Rally_the_Ancients",
@@ -3724,7 +3828,8 @@
         "hp": 0
       },
       "text": "追加：重聚提气（己方全体+1攻）"
-    }
+    },
+    "poster": "/cards/Rally_the_Ancients.webp"
   },
   {
     "id": "Reckless_Berserker",
@@ -3760,7 +3865,8 @@
         "hp": 0
       },
       "text": "受伤后：不要替身不要命（+2攻）"
-    }
+    },
+    "poster": "/cards/Reckless_Berserker.webp"
   },
   {
     "id": "Restore",
@@ -3793,7 +3899,8 @@
         "v": 1
       },
       "text": "追加：修复台顺手抛光（奶1）"
-    }
+    },
+    "poster": "/cards/Restore.webp"
   },
   {
     "id": "Revelation",
@@ -3826,7 +3933,8 @@
         "v": 1
       },
       "text": "追加：完整剧本附赠番外（抽1）"
-    }
+    },
+    "poster": "/cards/Revelation.webp"
   },
   {
     "id": "River_Sprite",
@@ -3863,7 +3971,8 @@
         "c": "heroHpBelow",
         "v": 10
       }
-    }
+    },
+    "poster": "/cards/River_Sprite.webp"
   },
   {
     "id": "Rock_Tortoise",
@@ -3899,7 +4008,8 @@
         "hp": 1
       },
       "text": "分身受伤：老僧把壳缩紧（+1血）"
-    }
+    },
+    "poster": "/cards/Rock_Tortoise.webp"
   },
   {
     "id": "Sand_Crawler",
@@ -3933,7 +4043,8 @@
         "hp": 0
       },
       "text": "友方角色死亡：沙海吞悲（+1攻）"
-    }
+    },
+    "poster": "/cards/Sand_Crawler.webp"
   },
   {
     "id": "Scorch",
@@ -3966,7 +4077,8 @@
         "v": 1
       },
       "text": "追加：烧录过热（随机敌1伤）"
-    }
+    },
+    "poster": "/cards/Scorch.webp"
   },
   {
     "id": "Shadow_Stalker",
@@ -4002,7 +4114,8 @@
         "v": 1
       },
       "text": "击杀角色：卧底拿到名单（抽1）"
-    }
+    },
+    "poster": "/cards/Shadow_Stalker.webp"
   },
   {
     "id": "Shadow_Wraith",
@@ -4038,7 +4151,8 @@
         "v": 2
       },
       "text": "击杀角色：掠食反哺（分身奶2）"
-    }
+    },
+    "poster": "/cards/Shadow_Wraith.webp"
   },
   {
     "id": "Shield_Bearer",
@@ -4074,7 +4188,8 @@
         "hp": 1
       },
       "text": "分身受伤：人墙再举高一点（+1血）"
-    }
+    },
+    "poster": "/cards/Shield_Bearer.webp"
   },
   {
     "id": "Siege_Colossus",
@@ -4114,7 +4229,8 @@
         "c": "selfHpBelow",
         "v": 4
       }
-    }
+    },
+    "poster": "/cards/Siege_Colossus.webp"
   },
   {
     "id": "Solarius_the_Radiant",
@@ -4151,7 +4267,8 @@
         "v": 2
       },
       "text": "回合开始：光辉照拂（分身奶2）"
-    }
+    },
+    "poster": "/cards/Solarius_the_Radiant.webp"
   },
   {
     "id": "Soul_Drain",
@@ -4184,7 +4301,8 @@
         "v": 1
       },
       "text": "追加：虹吸回漏（奶1）"
-    }
+    },
+    "poster": "/cards/Soul_Drain.webp"
   },
   {
     "id": "Soul_Reaper",
@@ -4220,7 +4338,8 @@
         "hp": 1
       },
       "text": "击杀角色：收割主角戏份（+1/+1）"
-    }
+    },
+    "poster": "/cards/Soul_Reaper.webp"
   },
   {
     "id": "Spark",
@@ -4253,7 +4372,8 @@
         "v": 1
       },
       "text": "追加：火花塞跳电（随机敌1伤）"
-    }
+    },
+    "poster": "/cards/Spark.webp"
   },
   {
     "id": "Spirit_Mend",
@@ -4286,7 +4406,8 @@
         "v": 1
       },
       "text": "追加：缝合仪顺手补一针（奶1）"
-    }
+    },
+    "poster": "/cards/Spirit_Mend.webp"
   },
   {
     "id": "Starfall",
@@ -4319,7 +4440,8 @@
         "v": 1
       },
       "text": "追加：投影漏一颗星（随机敌1伤）"
-    }
+    },
+    "poster": "/cards/Starfall.webp"
   },
   {
     "id": "Stone_Elemental",
@@ -4357,7 +4479,8 @@
         "c": "selfHpBelow",
         "v": 2
       }
-    }
+    },
+    "poster": "/cards/Stone_Elemental.webp"
   },
   {
     "id": "Stone_Guard",
@@ -4393,7 +4516,8 @@
         "hp": 1
       },
       "text": "分身受伤：石垒再垒一层（+1血）"
-    }
+    },
+    "poster": "/cards/Stone_Guard.webp"
   },
   {
     "id": "Stone_Sentinel",
@@ -4429,7 +4553,8 @@
         "hp": 0
       },
       "text": "友方角色死亡：纪念石像睁眼（+1攻）"
-    }
+    },
+    "poster": "/cards/Stone_Sentinel.webp"
   },
   {
     "id": "Storm_Crow",
@@ -4469,7 +4594,8 @@
         "op": "<=",
         "v": 1
       }
-    }
+    },
+    "poster": "/cards/Storm_Crow.webp"
   },
   {
     "id": "Storm_Rider",
@@ -4504,7 +4630,8 @@
         "v": 1
       },
       "text": "击杀角色：骑手借风（+1法力）"
-    }
+    },
+    "poster": "/cards/Storm_Rider.webp"
   },
   {
     "id": "Storm_Titan",
@@ -4540,7 +4667,8 @@
         "v": 2
       },
       "text": "分身受伤：泰坦落雷（随机敌2伤）"
-    }
+    },
+    "poster": "/cards/Storm_Titan.webp"
   },
   {
     "id": "Sudden_Insight",
@@ -4573,7 +4701,8 @@
         "v": 1
       },
       "text": "追加：提词器多滚一行（抽1）"
-    }
+    },
+    "poster": "/cards/Sudden_Insight.webp"
   },
   {
     "id": "Swamp_Rat",
@@ -4607,7 +4736,8 @@
         "hp": 0
       },
       "text": "友方角色死亡：拾荒者捡漏（+1攻）"
-    }
+    },
+    "poster": "/cards/Swamp_Rat.webp"
   },
   {
     "id": "The_Coin",
@@ -4632,7 +4762,8 @@
     "tokenCount": 1,
     "folder": "Cards/Special/The_Coin.asset",
     "tokensToSpawn": [],
-    "targetEnvironment": null
+    "targetEnvironment": null,
+    "poster": "/cards/The_Coin.webp"
   },
   {
     "id": "The_Reckoning",
@@ -4665,7 +4796,8 @@
         "v": 2
       },
       "text": "追加：清算利息（敌分身2伤）"
-    }
+    },
+    "poster": "/cards/The_Reckoning.webp"
   },
   {
     "id": "Thorn_Snare",
@@ -4698,7 +4830,8 @@
         "v": 1
       },
       "text": "追加：绊索先勒一道（随机敌1伤）"
-    }
+    },
+    "poster": "/cards/Thorn_Snare.webp"
   },
   {
     "id": "Thunder_Drake",
@@ -4733,7 +4866,8 @@
         "v": 2
       },
       "text": "击杀角色：战姬追雷（敌分身2伤）"
-    }
+    },
+    "poster": "/cards/Thunder_Drake.webp"
   },
   {
     "id": "Tide_Caller",
@@ -4774,7 +4908,8 @@
         "op": ">=",
         "v": 3
       }
-    }
+    },
+    "poster": "/cards/Tide_Caller.webp"
   },
   {
     "id": "Vengeful_Barrier",
@@ -4807,7 +4942,8 @@
         "v": 1
       },
       "text": "追加：回波先弹一下（随机敌1伤）"
-    }
+    },
+    "poster": "/cards/Vengeful_Barrier.webp"
   },
   {
     "id": "Venom_Fang",
@@ -4844,7 +4980,8 @@
         "hp": 0
       },
       "text": "击杀角色：毒刃饮血开锋（+1攻）"
-    }
+    },
+    "poster": "/cards/Venom_Fang.webp"
   },
   {
     "id": "Vine_Lurker",
@@ -4882,7 +5019,8 @@
         "c": "selfHpBelow",
         "v": 1
       }
-    }
+    },
+    "poster": "/cards/Vine_Lurker.webp"
   },
   {
     "id": "Void_Bolt",
@@ -4915,7 +5053,8 @@
         "v": 1
       },
       "text": "追加：虚空钉穿透（敌分身1伤）"
-    }
+    },
+    "poster": "/cards/Void_Bolt.webp"
   },
   {
     "id": "Void_Sovereign",
@@ -4952,7 +5091,8 @@
         "v": 2
       },
       "text": "击杀角色：影后谢幕，虚空鼓掌（敌全体2伤）"
-    }
+    },
+    "poster": "/cards/Void_Sovereign.webp"
   },
   {
     "id": "Void_Stalker",
@@ -4989,7 +5129,8 @@
         "hp": 0
       },
       "text": "击杀角色：影猎手记下一笔（+1攻）"
-    }
+    },
+    "poster": "/cards/Void_Stalker.webp"
   },
   {
     "id": "Vulcano",
@@ -5022,7 +5163,8 @@
         "v": 1
       },
       "text": "追加：引爆器火星（随机敌1伤）"
-    }
+    },
+    "poster": "/cards/Vulcano.webp"
   },
   {
     "id": "War_Banner",
@@ -5056,7 +5198,8 @@
         "hp": 0
       },
       "text": "追加：扩音器提气（己方全体+1攻）"
-    }
+    },
+    "poster": "/cards/War_Banner.webp"
   },
   {
     "id": "Warning_Ward",
@@ -5089,7 +5232,8 @@
         "v": 1
       },
       "text": "追加：感应器提前报一页（抽1）"
-    }
+    },
+    "poster": "/cards/Warning_Ward.webp"
   },
   {
     "id": "Wind_Dancer",
@@ -5128,7 +5272,8 @@
       "cond": {
         "c": "attackerIsHero"
       }
-    }
+    },
+    "poster": "/cards/Wind_Dancer.webp"
   },
   {
     "id": "World_Ender",
@@ -5161,6 +5306,7 @@
         "v": 2
       },
       "text": "追加：拆迁令扬尘（敌分身2伤）"
-    }
+    },
+    "poster": "/cards/World_Ender.webp"
   }
 ]
