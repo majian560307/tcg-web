@@ -6,7 +6,7 @@
  */
 import type { BattleState, Side, Minion, CardDef, Rarity } from './types';
 import { CONST } from './types';
-import { newBattle, sideName, CARD_BY_ID } from './engine';
+import { newBattle, sideName, CARD_BY_ID, ALL_CARDS } from './engine';
 import { startBattle, playCard, attack, endTurn, useHeroPower, canPlayCard, fusionSummon } from './battle';
 import { FUSIONS, availableFusions } from './skills';
 import { makeMinion } from './effects';
@@ -27,7 +27,7 @@ import {
 import {
   type SaveData, loadSave, saveSave, grantNewbieGift,
   openPack, canOpenPack, craft, disenchant, checkDeck, resolveDeckCards,
-  redeemCinemaCode, recordMatch, CINEMA_GRANTS, CINEMA_FILMS,
+  redeemCinemaCode, recordMatch, CINEMA_GRANTS, CINEMA_FILMS, CINEMA_FOLDER,
   OPPONENTS, deckFromIds, pickVenue, venueCards,
   COLLECTIBLE, PACK_COST, DECK_SIZE, FIELD_SIZE, MAX_COPIES, CRAFT_COST, DISCARD_GAIN,
 } from './meta';
@@ -124,6 +124,24 @@ function renderFxToggles() {
 // ────────────────────────── 对战流程 ──────────────────────────
 let currentVenue: ReturnType<typeof pickVenue> | null = null;
 
+// ⚑ TEMP 调试：本地对局注入电影院隐藏卡 —— 洗进出牌堆后，把 10 张全部提到
+// 起手 3 张之后的抽牌顶：跳过开局手牌，此后每回合抽 1 张必是隐藏卡，双方对称，
+// 对面 AI 同样早早打出给你试强度。验完玩法把 USE 置 false 即可；
+// 不碰存档、不进构筑/抽卡池，联机对局不注入。
+const CINEMA_TEST_INJECT = false; // 2026-12-09 试打验收通过，解除注入（需要时改 true）
+function cinemaRig(st: BattleState) {
+  if (!CINEMA_TEST_INJECT) return;
+  const hidden = ALL_CARDS.filter(c => c.folder === CINEMA_FOLDER);
+  for (const side of ['player', 'enemy'] as Side[]) {
+    const deck = st[side].deck;
+    for (const c of hidden) {
+      const i = deck.findIndex(d => d.id === c.id);
+      if (i >= 0) deck.splice(i, 1); // 同 id 若因收藏兑换已在卡组里，先摘掉旧的避免重复
+    }
+    deck.splice(3, 0, ...hidden); // 起手 3 张(索引0-2)之后按序上顶
+  }
+}
+
 function startMatch() {
   save = grantNewbieGift(save); // 幂等；首次进入发礼盒
   unlockAudio();
@@ -137,6 +155,7 @@ function startMatch() {
     playerDeck, enemyDeck,
     environment: currentVenue.id, fieldCards: field,
   });
+  cinemaRig(st);
   startBattle(st);
   pendingAttack = -1;
   resetFxCache();
