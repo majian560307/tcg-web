@@ -549,6 +549,7 @@ async function gateGo(reg: boolean) {
     ($('gateEmail') as HTMLInputElement).value = ''; ($('gatePass') as HTMLInputElement).value = '';
     $('gateMsg').textContent = '';
     updateGate();
+    show('home'); // 登录页的终点就是大厅：中途退出重登也从大厅进
     refreshAll();
     toast(`${reg ? '注册成功，欢迎' : '欢迎回来'}，${myName()}`);
   } catch (e: any) {
