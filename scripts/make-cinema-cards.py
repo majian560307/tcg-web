@@ -34,48 +34,52 @@ def base(cid, name, rarity, cost, type_, atk, hp, desc, poster, **kw):
     c.update(kw)
     return c
 
-# ── 手写设计层：能力全部参考各片剧情（详见 desc 注释） ──
+# ── 手写设计层：能力全部参考各片剧情（详见 desc 注释）──
+# 强度标尺：隐藏卡 = 十刷换来的，必须比同费用常规卡强一档。
+# 常规随从身材曲线(攻+血)：1费2.7 2费4.2 3费5.3 4费6.7 5费8.7 6费10 7费12 → 隐藏卡取曲线+1.5~2；
+# 法术对齐同效果常规法术 +2 效果值或 -1 费。
 DESIGN = {
     # 《珠光岁月》珍珠为媒，蚌病成珠 —— 受创反而长成珍珠
-    'zhi-guang-sui-yue': dict(name='珠光岁月', rarity='Uncommon', cost=3, type='Monster', atk=2, hp=3,
+    'zhi-guang-sui-yue': dict(name='珠光岁月', rarity='Rare', cost=3, type='Monster', atk=3, hp=4,
         desc='岁月把伤口磨成珠光。',
         skill={'trigger': 'onDamaged', 'effect': {'k': 'buffSelf', 'atk': 1, 'hp': 1}, 'text': '蚌病成珠：每次受创后 +1/+1'}),
-    # 《超时空古城》古城跨越时空回响 —— 法力随时空涨潮
-    'chao-shi-kong-gu-cheng': dict(name='超时空古城', rarity='Rare', cost=5, type='Monster', atk=4, hp=4,
+    # 《超时空古城》古城跨越时空回响 —— 法力随时空涨潮（5费8.7+2 → 6/6，另带回声涨潮）
+    'chao-shi-kong-gu-cheng': dict(name='超时空古城', rarity='Epic', cost=5, type='Monster', atk=6, hp=6,
         desc='城墙在无数个时空里同时矗立，回声彼此送达。',
         skill={'trigger': 'turnStart', 'effect': {'k': 'gainMana', 'v': 1}, 'text': '古城回声：每回合初 +1 法力（上限 10）'}),
-    # 《石之魂》顽石有灵，慢而坚韧 —— 石棱磨甲
-    'shi-zhi-hun': dict(name='石之魂', rarity='Uncommon', cost=4, type='Monster', atk=2, hp=5,
+    # 《石之魂》顽石有灵，慢而坚韧 —— 石棱磨甲（4费6.7+2 → 3/7 嘲讽）
+    'shi-zhi-hun': dict(name='石之魂', rarity='Rare', cost=4, type='Monster', atk=3, hp=7,
         desc='石头不是没有灵魂，只是懒得证明。', keywords=['Taunt'],
         skill={'trigger': 'onDamaged', 'effect': {'k': 'debuffAttacker', 'atk': 1}, 'text': '石棱磨甲：受击后攻方 -1 攻击'}),
-    # 《时空之谜》谜底只向空白显露 —— 少牌时抽牌
-    'shi-kong-zhi-mi': dict(name='时空之谜', rarity='Rare', cost=2, type='Monster', atk=2, hp=2,
+    # 《时空之谜》谜底只向空白显露 —— 2费白板4.2，它2/3且留白即抽（+1.3带过牌）
+    'shi-kong-zhi-mi': dict(name='时空之谜', rarity='Epic', cost=2, type='Monster', atk=2, hp=3,
         desc='谜面写满就找不到答案了——留出空白。',
         skill={'trigger': 'turnStart', 'cond': {'c': 'handCount', 'op': '<=', 'v': 3}, 'effect': {'k': 'draw', 'v': 1}, 'text': '谜底显露：回合初若手牌≤3，抽 1 张'}),
-    # 《泰顺赋》廊桥山水养人 —— 回合末疗养
-    'tai-shun-fu': dict(name='泰顺赋', rarity='Uncommon', cost=4, type='Monster', atk=3, hp=4,
+    # 《泰顺赋》廊桥山水养人 —— 桥体本身就护得住人（4费6.7+2 → 4/6 疗养）
+    'tai-shun-fu': dict(name='泰顺赋', rarity='Rare', cost=4, type='Monster', atk=4, hp=6,
         desc='廊桥横跨的不是溪，是急匆匆的年月。',
         skill={'trigger': 'turnEnd', 'effect': {'k': 'healHero', 'v': 2}, 'text': '山水养人：回合末分身回复 2'}),
-    # 《犹豫·上》大抉择令世界失衡 —— 敌方下重注就挨反噬
-    'you-yu-hui-hui-mie-shi-jie-shang': dict(name='你的每一次犹豫都会毁灭世界·上', rarity='Epic', cost=3, type='Monster', atk=3, hp=2,
+    # 《犹豫·上》大抉择令世界失衡 —— 3费5.3+2，且反噬打穿英雄
+    'you-yu-hui-hui-mie-shi-jie-shang': dict(name='你的每一次犹豫都会毁灭世界·上', rarity='Epic', cost=3, type='Monster', atk=4, hp=3,
         desc='她每犹豫一次，世界就裂开一寸。片尾，裂缝已经爬满天空。',
-        skill={'trigger': 'onEnemyPlay', 'cond': {'c': 'playedCostAbove', 'v': 4}, 'effect': {'k': 'damageRandomEnemy', 'v': 3}, 'text': '失衡的代价：敌方打出费用≥5 的牌后，其随机角色受 3'}),
-    # 《犹豫·下》世界无差别坍塌，之后才有重建 —— 全场大伤害 + 自愈
-    'you-yu-hui-hui-mie-shi-jie-xia': dict(name='你的每一次犹豫都会毁灭世界·下', rarity='Legendary', cost=6, type='Spell', atk=0, hp=0,
+        skill={'trigger': 'onEnemyPlay', 'cond': {'c': 'playedCostAbove', 'v': 4}, 'effect': {'k': 'damageEnemyHero', 'v': 3}, 'text': '失衡的代价：敌方打出费用≥5 的牌后，其分身受 3'}),
+    # 《犹豫·下》世界无差别坍塌，之后才有重建 —— 常规4费全场受3，它5费全场受6
+    'you-yu-hui-hui-mie-shi-jie-xia': dict(name='你的每一次犹豫都会毁灭世界·下', rarity='Legendary', cost=5, type='Spell', atk=0, hp=0,
         desc='世界确实毁灭了。然后她发现了比犹豫更糟的事：后悔。',
-        spellEffect='DamageAllMinions', effectValue=5),
-    # 《犹豫·电影版》长片重制：每一击都令世界崩解
-    'film-1792857578222': dict(name='你的每一次犹豫都会毁灭世界·电影版', rarity='Legendary', cost=7, type='Monster', atk=6, hp=6,
+        spellEffect='DamageAllMinions', effectValue=6),
+    # 《犹豫·电影版》长片重制：大场馆里每一次出手都震塌一片天（6费10+2，崩解升 2）
+    'film-1792857578222': dict(name='你的每一次犹豫都会毁灭世界·电影版', rarity='Legendary', cost=6, type='Monster', atk=6, hp=6,
         desc='同样的故事，更大场馆里的每一次出手都震塌一片天。',
-        skill={'trigger': 'onAttack', 'effect': {'k': 'damageAllEnemies', 'v': 1}, 'text': '世界崩解：每次攻击后敌方全体受 1'}),
-    # 《美与和平》美在和平里才得以歇息 —— 入场奶 5
-    'mei-yu-he-ping': dict(name='美与和平', rarity='Rare', cost=4, type='Spell', atk=0, hp=0,
+        keywords=['Taunt'],
+        skill={'trigger': 'onAttack', 'effect': {'k': 'damageAllEnemies', 'v': 2}, 'text': '世界崩解：每次攻击后敌方随从全体受 2'}),
+    # 《美与和平》美在和平里才得以歇息 —— 常规3费奶5，它3费奶7（同费+2）
+    'mei-yu-he-ping': dict(name='美与和平', rarity='Epic', cost=3, type='Spell', atk=0, hp=0,
         desc='美从不在战乱里过夜，它只在和平中歇息。',
-        skill={'trigger': 'onPlay', 'effect': {'k': 'healHero', 'v': 5}, 'text': '歇息：入场时分身回复 5'}),
-    # 《无人歌神》无人听时唱得更响 —— 分身受伤即高歌
-    'wu-ren-ge-shen': dict(name='无人歌神', rarity='Epic', cost=3, type='Monster', atk=3, hp=3,
+        spellEffect='Heal5', effectValue=7),
+    # 《无人歌神》无人听时唱得更响 —— 3费5.3+2，受伤高歌更狠
+    'wu-ren-ge-shen': dict(name='无人歌神', rarity='Epic', cost=3, type='Monster', atk=3, hp=4,
         desc='没有观众的那一夜，他把话筒捏出了血，然后全场起立——尽管根本没有全场。',
-        skill={'trigger': 'onHeroDamaged', 'effect': {'k': 'buffSelf', 'atk': 2, 'hp': 1}, 'text': '无人听我，便唱得更响：分身受伤后 +2/+1'}),
+        skill={'trigger': 'onHeroDamaged', 'effect': {'k': 'buffSelf', 'atk': 2, 'hp': 2}, 'text': '无人听我，便唱得更响：分身受伤后 +2/+2'}),
 }
 
 def main():
