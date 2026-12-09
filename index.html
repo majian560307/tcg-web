@@ -743,7 +743,8 @@
   }
   #view-battle { padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   /* ── 账号条：与平行宇宙电影院打通 ── */
-  .acct { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:-10px 0 16px; font-size:13px; color:var(--dim); }
+  /* 账号条：负 margin 曾把它拽上副语文案行——退出按钮直接压字上（12-10 用户点破），改正常间距 */
+  .acct { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:4px 0 0; padding-top:10px; border-top:1px solid rgba(212,168,67,.10); font-size:13px; color:var(--dim); }
   .acct .who { color:var(--cyan); letter-spacing:.5px; }
   .acct button { padding:5px 10px; font-size:12px; }
   .lb-row { display:flex; align-items:center; gap:10px; padding:8px 10px; border:1px solid var(--line); border-radius:6px; margin-bottom:6px; font-size:14px; }
