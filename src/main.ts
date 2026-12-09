@@ -139,7 +139,7 @@ function onStartBattle() {
     showPage('builder');
     return;
   }
-  if (!isLoggedIn()) { openLogin(); toast('登录后才会去匹配真人'); return; }
+  if (!isLoggedIn()) { updateGate(); toast('先登录电影院账号再进场'); return; }
   if (mm) { mm.cancel(); mm = null; toast('已取消匹配'); return; }
   unlockAudio();
   currentVenue = pickVenue();
@@ -530,6 +530,37 @@ function reportIfLoggedIn(won: boolean | null) {
   if (won !== null && isLoggedIn()) reportResult(won, myName());
 }
 
+// ── 登录闸门：玩家名 = 平行宇宙电影院用户名，不登录不让玩 ──
+function updateGate() {
+  const g = $('gate');
+  if (!g) return;
+  if (netUser) { g.classList.remove('open'); return; }
+  g.classList.add('open');
+  setTimeout(() => ($('gateEmail') as HTMLInputElement)?.focus(), 80);
+}
+async function gateGo(reg: boolean) {
+  const email = ($('gateEmail') as HTMLInputElement).value.trim();
+  const password = ($('gatePass') as HTMLInputElement).value;
+  if (!email || password.length < 6) { $('gateMsg').textContent = '邮箱和密码都要填对（密码 ≥6 位）'; return; }
+  $('gateMsg').textContent = '连接电影院账号中心…';
+  ($('gateLogin') as HTMLButtonElement).disabled = ($('gateReg') as HTMLButtonElement).disabled = true;
+  try {
+    netUser = reg ? await netRegister(email, password) : await netLogin(email, password);
+    ($('gateEmail') as HTMLInputElement).value = ''; ($('gatePass') as HTMLInputElement).value = '';
+    $('gateMsg').textContent = '';
+    updateGate();
+    refreshAll();
+    toast(`${reg ? '注册成功，欢迎' : '欢迎回来'}，${myName()}`);
+  } catch (e: any) {
+    $('gateMsg').textContent = e.message || String(e);
+  } finally {
+    ($('gateLogin') as HTMLButtonElement).disabled = ($('gateReg') as HTMLButtonElement).disabled = false;
+  }
+}
+$('gateLogin').onclick = () => gateGo(false);
+$('gateReg').onclick = () => gateGo(true);
+($('gatePass') as HTMLInputElement).onkeydown = (e) => { if (e.key === 'Enter') gateGo(false); };
+
 // ── 账号条 ──
 function renderAcctBar() {
   const bar = $("acctBar");
@@ -537,48 +568,20 @@ function renderAcctBar() {
   if (netUser) {
     bar.innerHTML = `<span class="who">☰ ${myName()}</span><span>· 平行宇宙电影院账号已登录</span>
       <button id="acctLogout">退出</button>`;
-    $("acctLogout").onclick = () => { netLogout(); netUser = null; refreshAll(); toast("已退出账号中心"); };
+    $("acctLogout").onclick = () => { netLogout(); netUser = null; updateGate(); refreshAll(); toast("已退出，回到登录闸门"); };
   } else {
-    bar.innerHTML = `<span>未登录 · 登录电影院账号即可与真人匹配</span><button id="acctLogin">登录 / 注册</button>`;
-    $("acctLogin").onclick = openLogin;
+    bar.innerHTML = `<span>未登录 · 电影院账号是进场门票</span><button id="acctLogin">登录 / 注册</button>`;
+    $("acctLogin").onclick = updateGate;
   }
 }
-function openLogin() {
-  openPanel("登录 · 平行宇宙电影院账号", "与电影院通用同账号", () => {
-    $("panelBody").innerHTML = `
-      <div style="color:var(--dim);font-size:13px;line-height:1.9;margin-bottom:16px">
-        平行宇宙大乱斗与<b style="color:var(--cyan)">平行宇宙电影院</b>共用一个账号中心：电影院的邮箱密码直接登这边，反之亦然。<br>
-        登录后解锁：<b style="color:var(--gold)">匹配真人对战</b>、<b style="color:var(--gold)">全服战绩排行榜</b>（模拟局也计入）。
-      </div>
-      <div style="display:flex;flex-direction:column;gap:10px;max-width:360px">
-        <input class="code" id="loginEmail" placeholder="邮箱" />
-        <input class="code" id="loginPass" placeholder="密码（至少 6 位）" type="password" />
-        <div style="display:flex;gap:10px"><button id="loginGo" style="flex:1">登录</button><button id="regGo" style="flex:1">注册新账号</button></div>
-        <div id="loginMsg" style="color:var(--dim);font-size:12px;min-height:18px"></div>
-      </div>`;
-    const go = async (reg: boolean) => {
-      const email = ($("loginEmail") as HTMLInputElement).value.trim();
-      const password = ($("loginPass") as HTMLInputElement).value;
-      if (!email || password.length < 6) { $("loginMsg").textContent = "邮箱和密码都要填对（密码 ≥6 位）"; return; }
-      $("loginMsg").textContent = "连接账号中心…";
-      try {
-        netUser = reg ? await netRegister(email, password) : await netLogin(email, password);
-        closePanel();
-        refreshAll();
-        toast(`${reg ? "注册成功，欢迎" : "欢迎回来"}，${myName()}`);
-      } catch (e: any) { $("loginMsg").textContent = e.message; }
-    };
-    $("loginGo").onclick = () => go(false);
-    $("regGo").onclick = () => go(true);
-    $("loginPass").onkeydown = (e) => { if (e.key === "Enter") go(false); };
-  });
-}
 
-// ── 启动时校验 token 有效性（服务器说了算，离线则先留着本地身份）──
+// ── 启动时校验 token 有效性（服务器说了算）：有效放行闸门，失效/没登录则闸门挡路 ──
 async function refreshWhoami() {
   const u = await whoami();
-  if (u) { netUser = u; refreshAll(); }
-  else if (netUser) { netUser = null; refreshAll(); } // token 失效（如服务器库重置）
+  if (u) netUser = u;
+  else if (netUser) netUser = null; // token 失效（如服务器库重置）
+  updateGate();
+  refreshAll();
 }
 
 // ── 联机对局进场（大厅统一由 onStartBattle 发起）──
@@ -1145,10 +1148,9 @@ function renderProfile() {
   $('pfName').textContent = name;
   $('pfSub').innerHTML = netUser
     ? `平行宇宙电影院账号 · ${netUser.email} <button id="pfLogout" class="ghost" style="padding:2px 10px;font-size:11px">退出</button>`
-    : `未登录 · <button id="pfLogin" class="ghost" style="padding:2px 10px;font-size:11px">登录 / 注册</button> 后可匹配真人`;
+    : `未登录 · 电影院账号是进场门票`;
   $('pfAvatar').textContent = name.slice(0, 1);
-  const logoutBtn = $('pfLogout'); if (logoutBtn) logoutBtn.onclick = () => { netLogout(); netUser = null; renderProfile(); toast('已退出账号中心'); };
-  const loginBtn = $('pfLogin'); if (loginBtn) loginBtn.onclick = openLogin;
+  const logoutBtn = $('pfLogout'); if (logoutBtn) logoutBtn.onclick = () => { netLogout(); netUser = null; updateGate(); renderProfile(); toast('已退出，回到登录闸门'); };
   // 数据格
   const owned = Object.keys(save.collection).length;
   const hist = save.history ?? [];

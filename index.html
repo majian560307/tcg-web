@@ -208,6 +208,21 @@
 
   /* ── 特效覆盖层 ── */
   #fxLayer { position:fixed; inset:0; pointer-events:none; z-index:95; overflow:hidden; }
+  /* 登录闸门：全屏盖住一切，未登录不许进牌桌 */
+  #gate { position:fixed; inset:0; z-index:200; display:none; place-items:center;
+    background:radial-gradient(ellipse at 50% 30%, rgba(16,22,42,.94), rgba(5,7,15,.985));
+    backdrop-filter:blur(6px); }
+  #gate.open { display:grid; }
+  .gate-box { max-width:440px; width:92%; text-align:center; animation:pageIn .3s ease-out; }
+  .gate-brand { font-size:34px; font-weight:800; letter-spacing:.12em; color:var(--cyan);
+    text-shadow:0 0 24px rgba(63,230,255,.5); margin-bottom:8px; }
+  .gate-sub { color:var(--muted-foreground, var(--dim)); font-size:13px; margin-bottom:22px; }
+  .gate-sub b { color:var(--magenta); }
+  .gate-form { display:flex; flex-direction:column; gap:10px; }
+  .gate-btns { display:flex; gap:10px; margin-top:2px; }
+  .gate-btns button { flex:1; }
+  #gateMsg { color:var(--dim); font-size:12px; min-height:18px; }
+  .gate-note { color:var(--dim); font-size:11px; margin-top:16px; line-height:1.8; }
   .fx-float {
     position:absolute; transform:translate(-50%,-50%); font-weight:800; font-size:22px;
     font-family:"Consolas","Cascadia Code",monospace; text-shadow:0 0 12px currentColor, 0 2px 4px #000;
@@ -837,6 +852,24 @@
 <div id="cardModal"><div class="box" id="cardModalBody"></div></div>
 <div id="drawerBack"></div>
 <aside id="drawer"><header><h2 id="drawerTitle">对局复盘</h2><button id="drawerClose">✕</button></header><div class="body" id="drawerBody"></div></aside>
+
+<!-- ═══ 登录闸门：必须用平行宇宙电影院账号登录才能玩（默认落闸，token 有效才放行）═══ -->
+<div id="gate" class="open">
+  <div class="gate-box">
+    <div class="gate-brand">平行宇宙大乱斗</div>
+    <div class="gate-sub">用<b>平行宇宙电影院</b>的账号进场 · 同一个用户名，两边通用</div>
+    <div class="gate-form">
+      <input class="code" id="gateEmail" placeholder="电影院账号邮箱" autocomplete="username" />
+      <input class="code" id="gatePass" placeholder="密码（至少 6 位）" type="password" autocomplete="current-password" />
+      <div class="gate-btns">
+        <button id="gateLogin">登录进场</button>
+        <button id="gateReg" class="ghost">注册一个电影院账号</button>
+      </div>
+      <div id="gateMsg"></div>
+    </div>
+    <div class="gate-note">没电影院账号？点「注册」当场办——注册完即为电影院账号，两边都能用。</div>
+  </div>
+</div>
 
 <!-- ═══ 弹层（收藏/构筑/开包/兑换/欢迎）═══ -->
 <div id="panel">
