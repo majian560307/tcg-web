@@ -157,6 +157,12 @@ export function beginTurn(st: BattleState, side: Side) {
   p.heroPowerUsedThisTurn = false;
 
   const env = envById(st.environment);
-  const n = Math.max(0, 1 - (env?.cardDrawReduction ?? 0)); // 冰原：本回合不抽牌
-  for (let i = 0; i < n; i++) drawCard(st, side);
+  const red = env?.cardDrawReduction ?? 0;
+  // 冰原(减抽1)：基础抽牌只有 1 张，掐成 0 会让 100 张大盘对局直接停摆
+  // （12月实测：双方第 9 回合牌库仍 97/97）。改为「每 2 回合抽 1 张」：
+  // 保留冻结减速的味道，对局仍能推进。减抽≥2（若将来有）才真掐死。
+  let n = 1 - red;
+  // 敌方在回合号 T 内行动 → 用奇偶错开，保证每 2 回合双方各抽 1 张（对半减速）
+  if (n === 0 && red < 2) { const k = st.turn + (side === 'enemy' ? 1 : 0); n = k % 2 === 1 ? 1 : 0; }
+  for (let i = 0; i < Math.max(0, n); i++) drawCard(st, side);
 }

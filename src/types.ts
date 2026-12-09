@@ -121,7 +121,7 @@ export interface BattleState {
 export const CONST = {
   STARTING_HEALTH: 20,
   STARTING_HAND: 3,
-  MAX_HAND: 5,
+  MAX_HAND: 10, // 5 是 20 张牌组时代的口径；100 张大盘子下 5 会疯狂烧牌（12月实测对局双方全程顶手上限）
   MAX_BOARD: 5,
   MAX_MANA: 10,
   HERO_POWER_COST_FALLBACK: 2,
