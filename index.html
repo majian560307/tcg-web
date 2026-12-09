@@ -210,6 +210,8 @@
   #enemyHero { left:14px; }
   #playerHero { right:14px; }
   .zone .slots { display:flex; gap:8px; flex:1; justify-content:center; } /* 随从必须居中：否则战场整体偏一边 */
+  /* 固定 5 轨战线（Gemini demo/炉石式）：上下两排同一组格线，数量不等也列列对齐（main.ts 渲染空轨占位） */
+  .lane { width:86px; height:104px; flex:0 0 auto; border:1px dashed rgba(63,230,255,.14); clip-path:var(--clip-sm); }
   /* 中央分割线：青为主、品红渐隐，回合指示节点钉在线正中（对局有一条视觉中轴） */
   .laser-divider {
     flex:0 0 auto; height:2px; margin:4px 26px; position:relative;
@@ -464,6 +466,7 @@
     #view-home h1 { font-size:30px; letter-spacing:5px; }
     .home-grid { grid-template-columns:1fr; }
     .zone { min-height:96px; padding:6px 8px; gap:6px; }
+    .lane { width:64px; height:82px; }
     .hero { width:74px; }
     .minion { width:64px; height:82px; padding:34px 4px 4px; }
     .card { width:118px; height:168px; padding:6px 6px 5px; }

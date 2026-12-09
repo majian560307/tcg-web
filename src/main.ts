@@ -5,6 +5,7 @@
  * 他有自己的名字、主题牌组（meta.OPPONENTS 预设），输赢计入他的世界。
  */
 import type { BattleState, Side, Minion, CardDef, Rarity } from './types';
+import { CONST } from './types';
 import { newBattle, sideName, CARD_BY_ID } from './engine';
 import { startBattle, playCard, attack, endTurn, useHeroPower, canPlayCard, fusionSummon } from './battle';
 import { FUSIONS, availableFusions } from './skills';
@@ -219,7 +220,11 @@ function renderZones() {
     }
     $('enemySlots').appendChild(el);
   });
-  if (!st.enemy.board.length) $('enemySlots').appendChild(emptyHint(`${currentOpp.name}的场面`));
+  // 固定 5 轨战线（Gemini demo 同款）：空位画虚线轨占位，上下两排格线永远同列，数量不等也对称
+  for (let i = st.enemy.board.length; i < CONST.MAX_BOARD; i++) {
+    const lane = document.createElement('div'); lane.className = 'lane';
+    $('enemySlots').appendChild(lane);
+  }
 
   const pHero = $('playerHero');
   // 真人玩家 = 电影院账号 ID（未登录时显示「你」；联机对局里对手看到的就是这个）
@@ -243,14 +248,11 @@ function renderZones() {
     }
     $('playerSlots').appendChild(el);
   });
-  if (!st.player.board.length) $('playerSlots').appendChild(emptyHint('你的场面'));
-}
-
-function emptyHint(label: string) {
-  const d = document.createElement('div');
-  d.style.cssText = 'color:var(--dim);font-size:12px;padding:38px 12px;letter-spacing:1px;';
-  d.textContent = `（${label}为空）`;
-  return d;
+  // 我方同轨：空位虚线轨占位，与敌排格线严格对齐
+  for (let i = st.player.board.length; i < CONST.MAX_BOARD; i++) {
+    const lane = document.createElement('div'); lane.className = 'lane';
+    $('playerSlots').appendChild(lane);
+  }
 }
 
 // ── 牌库检索窗（Gemini 交互借鉴：牌库内容不可见 = 「卡池空了」恐慌的一半来源）──
