@@ -41,8 +41,8 @@ export function cardArtHTML(c: Pick<CardDef, 'id' | 'type' | 'rarity' | 'keyword
  */
 export function cardArtSVG(c: Pick<CardDef, 'id' | 'type' | 'rarity' | 'keywords'>, size = 100): string {
   const rnd = seeded(c.id);
-  const col = RARITY_HEX[c.rarity] ?? '#3fe6ff';
-  const col2 = c.rarity === 'Legendary' ? '#ff2d95' : '#3fe6ff';
+  const col = RARITY_HEX[c.rarity] ?? '#d4a843';
+  const col2 = c.rarity === 'Legendary' ? '#ff2d95' : '#d4a843';
   const glow = `filter="url(#g)"`;
   const defs = `<defs><filter id="g" x="-60%" y="-60%" width="220%" height="220%">
       <feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>

@@ -197,7 +197,7 @@ const RARITY_COLOR: Record<string, string> = {
 };
 function cardColor(id: string): string {
   const c = CARD_BY_ID.get(id);
-  return c ? RARITY_COLOR[c.rarity] ?? '#3fe6ff' : '#3fe6ff';
+  return c ? RARITY_COLOR[c.rarity] ?? '#d4a843' : '#d4a843';
 }
 /** 随从 uid → 当前 DOM 元素（main.ts 渲染时打 data-uid） */
 function minionElByUid(uid: number): HTMLElement | null {
@@ -220,7 +220,7 @@ export function diffAndPlayFx(prev: Snap | null, st: BattleState): boolean {
   if (now.activeSide !== prev.activeSide && now.phase === 'playing') {
     notable = true;
     SFX.turn();
-    if (now.activeSide === 'player') flashBanner('你的回合', `第 ${now.turn} 回合`, '#3fe6ff', 900);
+    if (now.activeSide === 'player') flashBanner('你的回合', `第 ${now.turn} 回合`, '#f0c858', 900);
   }
 
   for (const side of ['player', 'enemy'] as Side[]) {
@@ -324,7 +324,7 @@ export function diffAndPlayFx(prev: Snap | null, st: BattleState): boolean {
     if (now.phase === 'won') {
       SFX.win();
       const cx = innerWidth / 2, cy = innerHeight / 2;
-      ['#ffb02e', '#3fe6ff', '#ff2d95', '#a15bff'].forEach((c, i) =>
+      ['#ffb02e', '#00e8ff', '#ff2d95', '#a15bff'].forEach((c, i) =>
         setTimeout(() => burst(cx + (Math.random() - .5) * 300, cy + (Math.random() - .5) * 200, c, 26, 160), i * 160));
       flashBanner('胜利！', '', '#ffb02e', 1800);
     } else if (now.phase === 'lost') {

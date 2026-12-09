@@ -558,9 +558,9 @@ async function gateGo(reg: boolean) {
     ($('gateLogin') as HTMLButtonElement).disabled = ($('gateReg') as HTMLButtonElement).disabled = false;
   }
 }
-$('gateLogin').onclick = () => gateGo(false);
 $('gateReg').onclick = () => gateGo(true);
-($('gatePass') as HTMLInputElement).onkeydown = (e) => { if (e.key === 'Enter') gateGo(false); };
+$('gateForm').onsubmit = (e) => { e.preventDefault(); gateGo(false); };
+($('gateEmail') as HTMLInputElement).onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); ($('gatePass') as HTMLInputElement).focus(); } };
 
 // ── 账号条 ──
 function renderAcctBar() {
