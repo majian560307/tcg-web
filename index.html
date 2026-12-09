@@ -204,7 +204,11 @@
   .battle-plane { flex:1; display:flex; flex-direction:column; transform:rotateX(6deg); transform-style:preserve-3d; }
   /* 上下两区等高、内容居中，中轴线被精确夹在正中间（Gemini 构图核心） */
   .zone { flex:1 1 0; min-height:122px; display:flex; gap:10px; align-items:center; padding:8px 14px; position:relative; }
-  .zone .slots { display:flex; gap:8px; flex:1; }
+  /* 英雄改悬浮贴边：随从排满幅真居中（否则两排各偏 60px，且会被左日志盖到） */
+  .zone .hero { position:absolute; top:50%; transform:translateY(-50%); z-index:5; }
+  #enemyHero { left:14px; }
+  #playerHero { right:14px; }
+  .zone .slots { display:flex; gap:8px; flex:1; justify-content:center; } /* 随从必须居中：否则战场整体偏一边 */
   /* 中央分割线：青为主、品红渐隐，回合指示节点钉在线正中（对局有一条视觉中轴） */
   .laser-divider {
     flex:0 0 auto; height:2px; margin:4px 26px; position:relative;
