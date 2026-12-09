@@ -284,12 +284,14 @@
     padding:8px 8px 6px; font-size:12px; position:relative; cursor:pointer;
     display:flex; flex-direction:column; flex:0 0 auto;
     margin-left:var(--fan,0px);
+    transform-origin:50% 138%; /* 扇形支点在手行下方：绕它转才像手里的牌 */
     clip-path:var(--clip);
     box-shadow:inset 0 0 18px rgba(63,230,255,.06), 0 4px 14px rgba(0,0,0,.5);
     transition:transform .15s ease, box-shadow .15s ease;
   }
   .card:first-child { margin-left:0; }
-  .card:hover { transform:translateY(-16px) scale(1.06); z-index:30; }
+  /* hover 拉平抬起：带角度的牌直接抬会斜着跑；拉平也方便读牌面 */
+  .card:hover { transform:translateY(-18px) scale(1.07) !important; rotate:0deg !important; z-index:30; }
   .card::after{ /* 顶部能量线 */
     content:""; position:absolute; top:0; left:10px; right:0; height:2px;
     background:linear-gradient(90deg,var(--cyan),transparent); opacity:.7;
@@ -475,7 +477,7 @@
     .card .art svg { max-height:72px; }
     .card .d { height:40px; font-size:10px; }
     .card .s { font-size:12px; }
-    .card:hover { transform:translateY(-12px) scale(1.05); }
+    .card:hover { transform:translateY(-12px) scale(1.05) !important; rotate:0deg !important; }
     .hand { gap:5px; padding:8px 6px 6px; min-height:182px; }
     .bar { flex-wrap:wrap; gap:8px; padding:6px 8px; }
     .bar button { padding:7px 12px; font-size:13px; }

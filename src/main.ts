@@ -326,6 +326,10 @@ function renderHand() {
     const skillLine = c.skill ? `<div class="sk">✦ ${c.skill.text}</div>` : '';
     el.innerHTML = `<div class="cost">${c.cost}</div><div class="art">${cardArtSVG(c)}</div><div class="n">${c.name}</div><div class="d">${c.desc ?? ''}</div>${skillLine}${atkHp}`;
     el.style.borderColor = `var(--r-${c.rarity})`;
+    // 持牌扇形（Gemini 构图同款）：绕手行下方的支点微旋，两翼自然下垂成弧
+    const mid = (st.player.hand.length - 1) / 2;
+    const deg = Math.max(-12, Math.min(12, (i - mid) * 2.4));
+    el.style.transform = `rotate(${deg}deg)`;
     h.appendChild(el);
   });
   // 窄屏手牌扇形叠压：总宽超出容器时逐张负 margin，hover 抬升仍可见全貌
