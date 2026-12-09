@@ -44,6 +44,16 @@ const RARITIES: Rarity[] = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
 
 export type Collection = Record<string, number>; // cardId → 拥有份数
 
+/** 一场对战的复盘档案（Gemini 借鉴：战绩不该打完就忘）*/
+export interface MatchRecord {
+  won: boolean;
+  opp: string; // 对手名（联机 = 真人网名）
+  turns: number; // 终局回合数
+  gold: number; // 本局净得金币
+  at: number; // 结束时间戳 ms
+  log: { side: string; text: string }[]; // 终局关键解说（最多 40 条）
+}
+
 export interface SaveData {
   version: number;
   gold: number;
@@ -53,6 +63,8 @@ export interface SaveData {
   wins: number;
   losses: number;
   cinemaRedeemed: string[]; // 已领过的电影院兑换码，防重复领取
+  cinemaRedeemedAt: Record<string, number>; // 兑换码 → 领取时间戳（成就墙「解锁于」）
+  history: MatchRecord[]; // 最近对战复盘（新→旧，最多 20 场）
   onboarded: boolean; // 是否已发过新手礼盒
   welcomeCards: string[]; // 新手礼盒里的「个性散卡」，用于开场展示
   welcomeShown: boolean; // 开场礼盒弹层是否已展示过（只弹一次）
@@ -71,6 +83,8 @@ export function emptySave(): SaveData {
     wins: 0,
     losses: 0,
     cinemaRedeemed: [],
+    cinemaRedeemedAt: {},
+    history: [],
     onboarded: false,
     welcomeCards: [],
     welcomeShown: false,
@@ -251,7 +265,7 @@ export function redeemCinemaCode(s: SaveData, code: string): CinemaResult {
   const ids = CINEMA_GRANTS[key];
   if (!ids) return { ok: false, save: s, msg: '兑换码无效', cards: [] };
   if (s.cinemaRedeemed.includes(key)) return { ok: false, save: s, msg: '该兑换码已领取过', cards: [] };
-  const next: SaveData = { ...s, collection: { ...s.collection }, cinemaRedeemed: [...s.cinemaRedeemed, key] };
+  const next: SaveData = { ...s, collection: { ...s.collection }, cinemaRedeemed: [...s.cinemaRedeemed, key], cinemaRedeemedAt: { ...s.cinemaRedeemedAt, [key]: Date.now() } };
   const cards: CinemaResult['cards'] = [];
   for (const id of ids) {
     const c = CARD_BY_ID.get(id); if (!c) continue;
@@ -261,9 +275,15 @@ export function redeemCinemaCode(s: SaveData, code: string): CinemaResult {
   return { ok: true, save: next, msg: `院线成就达成，领取隐藏卡 ${cards.length} 张`, cards };
 }
 
-// ── 对战结算：胜场奖励金币 ───────────────────────────────────────
-export function recordMatch(s: SaveData, won: boolean): SaveData {
-  return { ...s, wins: s.wins + (won ? 1 : 0), losses: s.losses + (won ? 0 : 1), gold: s.gold + (won ? WIN_GOLD : 0) };
+// ── 对战结算：胜场奖励金币 + 落一条复盘档案（最多留 20 场）──
+export function recordMatch(s: SaveData, won: boolean, rec?: { opp: string; turns: number; log: { side: string; text: string }[] }): SaveData {
+  const gold = won ? WIN_GOLD : 0;
+  const next: SaveData = { ...s, wins: s.wins + (won ? 1 : 0), losses: s.losses + (won ? 0 : 1), gold: s.gold + gold };
+  if (rec) {
+    const entry: MatchRecord = { won, opp: rec.opp, turns: rec.turns, gold, at: Date.now(), log: rec.log.slice(-40) };
+    next.history = [entry, ...s.history].slice(0, 20);
+  }
+  return next;
 }
 
 // ── AI 对手预设牌库（分难度/主题：让对手用「他自己的」构筑，而非抄你的）──

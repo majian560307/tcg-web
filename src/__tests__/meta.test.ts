@@ -180,4 +180,16 @@ describe('对战结算', () => {
     expect(l.gold).toBe(w.gold);
     expect(l.losses).toBe(1);
   });
+
+  it('带 rec 时落盘复盘记录：最新在前、上限 20、日志截尾 40 条', () => {
+    let s = emptySave();
+    for (let i = 0; i < 25; i++) {
+      s = recordMatch(s, i % 2 === 0, { opp: 'op' + i, turns: 5, log: Array.from({ length: 50 }, (_, j) => ({ side: 'system', text: 'x' + j })) });
+    }
+    expect(s.history.length).toBe(20);
+    expect(s.history[0].opp).toBe('op24'); // 最新在前
+    expect(s.history[0].log.length).toBe(40);
+    expect(s.history[0].won).toBe(true);
+    expect(s.history[1].won).toBe(false);
+  });
 });
