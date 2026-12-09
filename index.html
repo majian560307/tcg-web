@@ -198,10 +198,46 @@
   /* 开包逐张弹入（animation-delay 由 JS 逐张设置） */
   @keyframes packIn { 0% { opacity:0; scale:.3; rotate:-8deg; } 100% { opacity:1; scale:1; rotate:0deg; } }
 
-  /* ── 对战 ── */
-  #view-battle { display:grid; grid-template-rows:auto 1fr auto auto; height:100dvh; max-width:1060px; margin:0 auto; position:relative; z-index:2; }
-  .zone { display:flex; gap:10px; align-items:center; padding:8px 14px; min-height:122px; }
+  /* ── 对战（构图移植自 Gemini demo：2.5D 战术台 + 中轴分割线 + 侧栏日志）── */
+  #view-battle { display:grid; grid-template-rows:1fr auto auto; height:100dvh; max-width:1280px; margin:0 auto; position:relative; z-index:2; }
+  .battle-stage { perspective:1400px; min-height:0; display:flex; }
+  .battle-plane { flex:1; display:flex; flex-direction:column; transform:rotateX(6deg); transform-style:preserve-3d; }
+  /* 上下两区等高、内容居中，中轴线被精确夹在正中间（Gemini 构图核心） */
+  .zone { flex:1 1 0; min-height:122px; display:flex; gap:10px; align-items:center; padding:8px 14px; position:relative; }
   .zone .slots { display:flex; gap:8px; flex:1; }
+  /* 中央分割线：青为主、品红渐隐，回合指示节点钉在线正中（对局有一条视觉中轴） */
+  .laser-divider {
+    flex:0 0 auto; height:2px; margin:4px 26px; position:relative;
+    display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(90deg,transparent 0%,rgba(255,45,149,.35) 12%,var(--cyan) 50%,rgba(255,45,149,.35) 88%,transparent);
+    box-shadow:0 0 14px var(--mana-glow), 0 0 30px rgba(63,230,255,.3);
+  }
+  .laser-divider .node {
+    font-family:"Consolas","Cascadia Code","Courier New",monospace; font-size:11.5px; letter-spacing:2px;
+    color:var(--cyan); background:rgba(4,7,15,.92); border:1px solid var(--cyan);
+    padding:3px 16px; clip-path:var(--clip-sm); white-space:nowrap;
+    animation:laserCycle 3.2s infinite ease-in-out;
+  }
+  @keyframes laserCycle { 50% { border-color:var(--magenta); color:#ffb8cf; box-shadow:0 0 18px var(--hp-glow), inset 0 0 8px rgba(255,45,149,.25); } }
+  .laser-divider .env {
+    position:absolute; right:0; top:-18px; color:var(--violet); font-size:11.5px; letter-spacing:1px;
+    text-shadow:0 0 8px rgba(192,97,255,.6); background:rgba(4,7,15,.8); padding:1px 8px; border:1px solid rgba(192,97,255,.4); clip-path:var(--clip-sm);
+  }
+  .laser-divider .env:empty { display:none; }
+  /* HUD 四角准星框（只在对战视图出现） */
+  .hud-corner { position:fixed; width:18px; height:18px; z-index:70; pointer-events:none; border:0 solid rgba(63,230,255,.55); }
+  .hud-corner.tl { top:6px; left:6px; border-top-width:2px; border-left-width:2px; }
+  .hud-corner.tr { top:6px; right:6px; border-top-width:2px; border-right-width:2px; }
+  .hud-corner.bl { bottom:6px; left:6px; border-bottom-width:2px; border-left-width:2px; }
+  .hud-corner.br { bottom:6px; right:6px; border-bottom-width:2px; border-right-width:2px; }
+  /* 战术提示悬浮条：跟着鼠标走的操作指引不该躺在状态栏里 */
+  #hint {
+    position:fixed; top:8px; left:50%; transform:translateX(-50%); z-index:70;
+    padding:4px 14px; font-size:12.5px; letter-spacing:1px; color:var(--amber);
+    border:1px solid var(--amber); background:rgba(30,16,4,.88); clip-path:var(--clip-sm);
+    box-shadow:0 0 16px rgba(255,210,74,.25);
+  }
+  #hint:empty { display:none; }
   .hero {
     width:120px; text-align:center; border:1px solid var(--line); border-radius:0; padding:6px;
     background:linear-gradient(180deg,rgba(31,42,71,.9),rgba(10,13,24,.9));
@@ -279,18 +315,33 @@
   .card.unplayable { opacity:.45; cursor:not-allowed; filter:saturate(.4); }
   .card.selected { border-color:var(--magenta); box-shadow:0 0 20px rgba(255,45,149,.8); }
 
-  .bar { display:flex; gap:14px; align-items:center; padding:8px 14px; background:rgba(8,11,20,.85); border-top:1px solid var(--line); backdrop-filter:blur(6px); }
+  .bar {
+    display:flex; gap:8px; align-items:center; justify-content:center; padding:7px 16px;
+    width:fit-content; max-width:96vw; margin:2px auto 8px; position:relative; z-index:4;
+    border:1px solid var(--line); background:rgba(8,11,20,.78); backdrop-filter:blur(6px);
+    clip-path:var(--clip-sm);
+  }
   .bar button { padding:8px 18px; }
   .bar .info { color:var(--dim); font-size:13px; letter-spacing:1px; }
   .env { color:var(--violet); text-shadow:0 0 8px rgba(192,97,255,.6); }
   #mana { color:var(--cyan); font-family:"Consolas","Cascadia Code","Courier New",monospace; text-shadow:0 0 8px var(--mana-glow); }
-  #turn { color:#aab8dd; }
-  #hint { color:var(--amber); text-shadow:0 0 8px rgba(255,210,74,.5); }
-  #log { max-height:110px; overflow-y:auto; font-size:12px; padding:6px 14px; border-top:1px solid var(--line); color:var(--dim); background:rgba(6,7,13,.6); }
+  /* 日志终端：构图移植——从底部横条改成左侧悬浮栏，战场多吃纵向空间 */
+  #log {
+    position:fixed; left:10px; top:50%; transform:translateY(-50%); z-index:65;
+    width:190px; max-height:46vh; overflow-y:auto; font-size:11.5px; padding:6px 9px;
+    border:1px solid var(--line); color:var(--dim); background:rgba(6,7,13,.82); backdrop-filter:blur(5px);
+    clip-path:var(--clip-sm);
+  }
+  #log .lg-head { color:var(--cyan); font-size:10px; letter-spacing:2px; border-bottom:1px solid var(--line); padding-bottom:3px; margin-bottom:4px; }
   #log div { padding:1px 0; font-family:"Consolas",monospace; }
   #log .system { color:var(--cyan); }
   #log .enemy { color:#ff8aa6; }
   #log .player { color:#7fffd0; }
+  @media (max-width:1180px) { /* 窄屏让位：日志回到底部横条 */
+    #log { position:static; width:auto; max-height:88px; transform:none; clip-path:none; border-radius:0; }
+    #log .lg-head { display:none; }
+    #view-battle { grid-template-rows:1fr auto auto auto; }
+  }
   .traps { position:absolute; top:2px; right:2px; color:var(--magenta); font-size:12px; letter-spacing:2px; text-shadow:0 0 8px rgba(255,45,149,.8); }
 
   /* ── 敌方倒扣手牌（Gemini 交互借鉴：对手手牌数量必须可见）── */
@@ -476,28 +527,35 @@
 
 <!-- ═══ 对战 ═══ -->
 <div id="view-battle" style="display:none">
+  <i class="hud-corner tl"></i><i class="hud-corner tr"></i><i class="hud-corner bl"></i><i class="hud-corner br"></i>
   <svg id="aimSvg" style="display:none"><path id="aimPath"></path><g id="aimRet"><circle r="14" fill="none" stroke="var(--hp)" stroke-width="2" stroke-dasharray="7 4"/><circle r="3.5" fill="var(--amber)"/></g></svg>
-  <div class="zone" id="enemyZone">
-    <div class="enemy-hand" id="enemyHand"></div>
-    <div class="hero" id="enemyHero"><div class="name">对手</div><div class="hp">20</div><div class="deck" style="font-size:11px;opacity:.7;margin-top:2px"></div></div>
-    <div class="slots" id="enemySlots"></div>
-  </div>
-  <div class="zone" id="playerZone">
-    <div class="slots" id="playerSlots"></div>
-    <div class="hero" id="playerHero"><div class="name">你</div><div class="hp">20</div><div class="deck" style="font-size:11px;opacity:.7;margin-top:2px"></div></div>
+  <div class="battle-stage">
+    <div class="battle-plane">
+      <div class="zone" id="enemyZone">
+        <div class="enemy-hand" id="enemyHand"></div>
+        <div class="hero" id="enemyHero"><div class="name">对手</div><div class="hp">20</div><div class="deck" style="font-size:11px;opacity:.7;margin-top:2px"></div></div>
+        <div class="slots" id="enemySlots"></div>
+      </div>
+      <div class="laser-divider">
+        <span class="node" id="turn">第 1 回合</span>
+        <span class="env" id="env"></span>
+      </div>
+      <div class="zone" id="playerZone">
+        <div class="slots" id="playerSlots"></div>
+        <div class="hero" id="playerHero"><div class="name">你</div><div class="hp">20</div><div class="deck" style="font-size:11px;opacity:.7;margin-top:2px"></div></div>
+      </div>
+    </div>
   </div>
   <div class="hand" id="hand"></div>
   <div class="bar">
     <span class="info" id="mana"></span>
-    <span class="info env" id="env"></span>
-    <span class="info" id="turn"></span>
     <button id="endBtn">结束回合</button>
     <button id="fusBtn" style="display:none">合体召唤</button>
     <button id="hpBtn">回溯 (2费·治疗2)</button>
     <button id="fleeBtn">逃跑</button>
-    <span class="info" id="hint"></span>
   </div>
-  <div id="log"></div>
+  <span id="hint"></span>
+  <div id="log"><div class="lg-head">REPLAY_LOG // 对局回放</div><div id="logBody"></div></div>
   <div id="toast"></div>
   <div id="over"><div class="box"><h1 id="overT"></h1><p id="overD"></p><p id="overR" style="color:var(--gold);margin-top:8px"></p><div class="btns"><button id="againBtn">再来一局</button><button id="homeBtn">返回大厅</button></div></div></div>
 </div>

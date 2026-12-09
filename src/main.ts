@@ -363,7 +363,7 @@ function renderBar() {
 }
 
 function renderLog() {
-  const l = $('log');
+  const l = $('logBody');
   l.innerHTML = st.log.slice(-40).map(x => `<div class="${x.side}">${x.text}</div>`).join('');
   l.scrollTop = l.scrollHeight;
 }
