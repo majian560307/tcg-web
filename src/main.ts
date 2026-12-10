@@ -51,11 +51,14 @@ import {
 import { $t, $tf, initLocale, setLocale, watchDom, curLocale, localizeDom, LOCALES, type Locale } from './i18n';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const KW_ZH: Record<string, string> = {
+const KW_RAW: Record<string, string> = {
   Taunt: $t('嘲讽'), Shield: $t('圣盾'), Lifesteal: $t('吸血'), Venomous: $t('毒'), Stun: $t('眩晕'),
   Charge: $t('冲锋'), Battlecry: $t('战吼'), Deathrattle: $t('亡语'), Stealth: $t('潜行'), Reborn: $t('复生'),
 };
-const RARITY_ZH: Record<Rarity, string> = { Common: $t('普通'), Uncommon: $t('精良'), Rare: $t('稀有'), Epic: $t('史诗'), Legendary: $t('传说'), Mythic: $t('隐藏') };
+const kwZh = (k: string) => $t(KW_RAW[k] ?? k);
+const RARITY_RAW: Record<Rarity, string> = { Common: '普通', Uncommon: '精良', Rare: '稀有', Epic: '史诗', Legendary: '传说', Mythic: '隐藏' };
+/** 渲染时查词条（别在模块作用域求值：那时候词典还没加载，会把中文锁死） */
+const rarityZh = (r: Rarity) => $t(RARITY_RAW[r] ?? r);
 const RARITY_ORDER: Rarity[] = ['Mythic', 'Legendary', 'Epic', 'Rare', 'Uncommon', 'Common'];
 
 let save: SaveData = loadSave();
@@ -328,7 +331,7 @@ function renderFxToggles() {
   const mk = (label: string, key: 'sound' | 'motion') => {
     const b = document.createElement('button');
     b.className = 'fx-toggle' + (s[key] ? ' on' : '');
-    b.textContent = `${label} ${s[key] ? '开' : '关'}`;
+    b.textContent = `${label} ${s[key] ? $t('开') : $t('关')}`;
     b.onclick = () => {
       const cur = getFxSettings();
       setFxSettings({ ...cur, [key]: !cur[key] });
@@ -561,7 +564,7 @@ function minionEl(m: Minion, enemy: boolean) {
     <div class="mart">${card?.poster ? `<img src="${thumbOf(card.poster)}" alt="" loading="lazy" decoding="async" />` : (card ? minionArtSVG(m.cardId, card.rarity, m.keywords) : '')}</div>
     <div class="n"${skillTip}>${$t(m.name)}${card?.skill ? ' <span class="sk">技</span>' : ''}</div>
     ${m.poisonStacks ? `<div class="poison">毒×${m.poisonStacks}</div>` : ''}
-    <div class="kw">${m.keywords.map(k => KW_ZH[k] ?? k).join(' ')}</div>
+    <div class="kw">${m.keywords.map(k => kwZh(k)).join(' ')}</div>
     <div class="st"><span class="atk">⚔${m.attack}</span><span class="hp">♥${m.health}</span></div>`;
   if (m.health <= 0) el.classList.add('dead');
   return el;
@@ -794,7 +797,7 @@ async function gateGo(reg: boolean) {
     refreshAll();
     bindCloudUser();
     void syncSaveWithCloud();
-    toast(`${reg ? '注册成功，欢迎' : '欢迎回来'}，${myName()}`);
+    toast($tf('{0}，{1}', [reg ? $t('注册成功，欢迎') : $t('欢迎回来'), myName()]));
   } catch (e: any) {
     // 账号中心返回的是英文报文，翻成人话再落登录页
     const m = String(e.message || e);
@@ -1057,7 +1060,7 @@ function showCardModal(c: CardDef, opts: { preview?: boolean } = {}) {
   const own = save.collection[c.id] ?? 0;
   const inDeck = save.deck.filter(x => x === c.id).length;
   const film = filmOf(c);
-  const kw = (c.keywords ?? []).map(k => KW_ZH[k]).filter(Boolean);
+  const kw = (c.keywords ?? []).map(k => (KW_RAW[k] ? kwZh(k) : '')).filter(Boolean);
   const art = c.poster
     ? $tf('<img src="{0}" alt="{1} 海报卡面" />', [c.poster, $t(c.name)])
     : cardArtHTML(c, 210);
@@ -1095,7 +1098,7 @@ function showCardModal(c: CardDef, opts: { preview?: boolean } = {}) {
     </div>
     {11}
     {12}
-    <div class="acts"><button id="cmDone">{13}</button></div>`, [$t(c.name), c.rarity, rarityDot(c.rarity), RARITY_ZH[c.rarity], c.folder, c.poster ? '0' : '10px', art, ($t(c.desc) || '—').replace(/\n/g, '<br/>'), c.type === 'Monster' ? `<span style="color:var(--dim)"> ⚔${c.attack} ♥${c.health}</span>` : '', kw.length ? `<div style="color:var(--dim);margin-top:4px">${kw.join(' / ')}</div>` : '', c.skill ? `<div style="color:#8fe8ff;margin-top:6px">✦ ${c.skill.text}</div>` : '', film ? $tf('<div class="flavor">隐藏卡 · 出自《{0}》{1}。能力取自原片剧情，卡面即海报。</div>', [$t(film.title), $t(film.planeName) ? $tf('（{0} 位面）', [$t(film.planeName)]) : '']) : '', colSec, preview ? $t('关闭') : $t('完成')]);
+    <div class="acts"><button id="cmDone">{13}</button></div>`, [$t(c.name), c.rarity, rarityDot(c.rarity), rarityZh(c.rarity), c.folder, c.poster ? '0' : '10px', art, ($t(c.desc) || '—').replace(/\n/g, '<br/>'), c.type === 'Monster' ? `<span style="color:var(--dim)"> ⚔${c.attack} ♥${c.health}</span>` : '', kw.length ? `<div style="color:var(--dim);margin-top:4px">${kw.join(' / ')}</div>` : '', c.skill ? `<div style="color:#8fe8ff;margin-top:6px">✦ ${c.skill.text}</div>` : '', film ? $tf('<div class="flavor">隐藏卡 · 出自《{0}》{1}。能力取自原片剧情，卡面即海报。</div>', [$t(film.title), $t(film.planeName) ? $tf('（{0} 位面）', [$t(film.planeName)]) : '']) : '', colSec, preview ? $t('关闭') : $t('完成')]);
   $('cardModal').classList.add('open');
   document.body.classList.add('modal-open');
   const again = () => { if (modalCard) showCardModal(modalCard, opts); };
@@ -1300,7 +1303,7 @@ function renderCollectionPage() {
         </select>
       </div>
       <div class="grid-cards" id="collGrid"></div>
-    </div>`, [owned.length, COLLECTIBLE.length, Math.round(owned.length / COLLECTIBLE.length * 100), owned.length / COLLECTIBLE.length * 100, collQuery, RARITY_ORDER.map(r => `<option value="${r}" ${collRarity === r ? 'selected' : ''}>${RARITY_ZH[r]}</option>`).join(''), collOwned === 'all' ? 'selected' : '', collOwned === 'owned' ? 'selected' : '', collOwned === 'missing' ? 'selected' : '', collOwned === 'cinema' ? 'selected' : '', collSort === 'default' ? 'selected' : '', collSort === 'cost' ? 'selected' : '', collSort === 'rarity' ? 'selected' : '']);
+    </div>`, [owned.length, COLLECTIBLE.length, Math.round(owned.length / COLLECTIBLE.length * 100), owned.length / COLLECTIBLE.length * 100, collQuery, RARITY_ORDER.map(r => `<option value="${r}" ${collRarity === r ? 'selected' : ''}>${rarityZh(r)}</option>`).join(''), collOwned === 'all' ? 'selected' : '', collOwned === 'owned' ? 'selected' : '', collOwned === 'missing' ? 'selected' : '', collOwned === 'cinema' ? 'selected' : '', collSort === 'default' ? 'selected' : '', collSort === 'cost' ? 'selected' : '', collSort === 'rarity' ? 'selected' : '']);
   const rerun = () => {
     const q = collQuery.trim().toLowerCase();
     const RORD: Record<Rarity, number> = { Common: 0, Uncommon: 1, Rare: 2, Epic: 3, Legendary: 4, Mythic: 5 };
@@ -1331,7 +1334,7 @@ function renderCollectionPage() {
         <div class="n">${$t(c.name)}</div>
         ${c.skill ? `<div style="color:#8fe8ff;font-size:10px;line-height:1.3;margin-top:2px">✦ ${c.skill.text}</div>` : ''}
         ${c.type === 'Monster' ? `<div class="atk-hp">⚔${c.attack} ♥${c.health}</div>` : ''}
-        <div class="r" style="color:var(--r-${c.rarity})">${rarityDot(c.rarity)}${RARITY_ZH[c.rarity]}</div>`;
+        <div class="r" style="color:var(--r-${c.rarity})">${rarityDot(c.rarity)}${rarityZh(c.rarity)}</div>`;
       tiltCard(el);
       el.onclick = () => showCardModal(c);
       g.appendChild(el);
@@ -1383,7 +1386,7 @@ function renderBuilderPage() {
         <span class="dg-n">{2}</span>
         <span class="dg-r" style="color:var(--r-{3})">{4}</span>
         <span class="dg-x">×{5}</span>
-      </div>`, [c.id, c.cost, $t(c.name), c.rarity, RARITY_ZH[c.rarity], n])).join('')])).join('')
+      </div>`, [c.id, c.cost, $t(c.name), c.rarity, rarityZh(c.rarity), n])).join('')])).join('')
     : $t('<div style="color:var(--dim);text-align:center;padding:30px 0">牌组是空的。<br>点左侧卡库加卡，或「自动补满」。</div>');
   dl.onclick = (e) => {
     const row = (e.target as HTMLElement).closest('.dg-row') as HTMLElement | null;
@@ -1413,7 +1416,7 @@ function renderBuilderPage() {
   const ownedCards = COLLECTIBLE.filter(c => (save.collection[c.id] ?? 0) > 0);
   $('libCnt').textContent = $tf('{0} 种可入组', [ownedCards.length]);
   const rarSel = $('libR') as HTMLSelectElement;
-  rarSel.innerHTML = $t('<option value="all">全部稀有度</option>') + RARITY_ORDER.map(r => `<option value="${r}" ${libRarity === r ? 'selected' : ''}>${RARITY_ZH[r]}</option>`).join('');
+  rarSel.innerHTML = $t('<option value="all">全部稀有度</option>') + RARITY_ORDER.map(r => `<option value="${r}" ${libRarity === r ? 'selected' : ''}>${rarityZh(r)}</option>`).join('');
   const costSel = $('libC') as HTMLSelectElement;
   costSel.innerHTML = $t('<option value="all">全部费用</option>') + [0,1,2,3,4,5,6].map(n => $tf('<option value="{0}" {1}>{2} 费</option>', [n, libCost === String(n) ? 'selected' : '', n === 6 ? '6+' : n])).join('');
   const qEl = $('libQ') as HTMLInputElement;
@@ -1443,7 +1446,7 @@ function renderBuilderPage() {
         <div class="art">{3}</div>
         <div class="n">{4}</div>
         {5}
-        <div class="r" style="color:var(--r-{6})">{7}</div>`, [c.cost, inDeck, own, cardArtHTML(c, 52), $t(c.name), c.type === 'Monster' ? `<div class="atk-hp">⚔${c.attack} ♥${c.health}</div>` : '', c.rarity, RARITY_ZH[c.rarity]]);
+        <div class="r" style="color:var(--r-{6})">{7}</div>`, [c.cost, inDeck, own, cardArtHTML(c, 52), $t(c.name), c.type === 'Monster' ? `<div class="atk-hp">⚔${c.attack} ♥${c.health}</div>` : '', c.rarity, rarityZh(c.rarity)]);
       tiltCard(el);
       el.onclick = () => {
         if (inDeck >= MAX_COPIES) { toast($t('同名最多 2 份'), 'warn'); return; }
@@ -1493,9 +1496,9 @@ function renderPacksInto(host: HTMLElement) {
         <div class="art">${cardArtHTML(CARD_BY_ID.get(c.id)!, 60)}</div>
         <div class="n">${$t(c.name)}</div>
         <div class="tags">
-          <div class="tag" style="color:var(--r-${c.rarity})">${RARITY_ZH[c.rarity]}</div>
-          <div class="pity-slot">${c.pity ? `<span class="tag pity ${c.pity === 'gold' ? 'g' : 'e'}">保底·${c.pity === 'gold' ? '金' : '紫'}</span>` : ''}</div>
-          <div class="tag ${c.duplicate ? 'dup' : 'new'}">${c.duplicate ? `重复 → 💎+${c.dustRefund}` : '新卡！'}</div>
+          <div class="tag" style="color:var(--r-${c.rarity})">${rarityZh(c.rarity)}</div>
+          <div class="pity-slot">${c.pity ? `<span class="tag pity ${c.pity === 'gold' ? 'g' : 'e'}">${$tf('保底·{0}', [c.pity === 'gold' ? $t('金') : $t('紫')])}</span>` : ''}</div>
+          <div class="tag ${c.duplicate ? 'dup' : 'new'}">${c.duplicate ? $tf('重复 → 💎+{0}', [c.dustRefund]) : $t('新卡！')}</div>
         </div>
       </div>`).join('');
     // 闪卡待遇：揭示出来的卡挂全息视差，点开可看详情
@@ -1545,7 +1548,7 @@ function renderCinemaInto(host: HTMLElement) {
         <div class="pl">{3}{4}</div>
         <div class="cd" title="点击复制成就码" data-code="{5}">🎫 {6}</div>
         <div class="st">{7}</div>
-      </div>`, [at ? 'got' : 'locked', f.poster ? `<img src="${thumbOf(assetUrl(f.poster))}" alt="${$t(f.title)}" loading="lazy" decoding="async" />` : '', $t(f.title), $t(f.planeName), c ? ` · ${RARITY_ZH[c.rarity]}「${$t(c.name)}」` : '', f.code, f.code, at ? $tf('✦ 解锁于 {0}', [achDate(at)]) : $t('🔒 未点亮 · 码在影院成就页')]);
+      </div>`, [at ? 'got' : 'locked', f.poster ? `<img src="${thumbOf(assetUrl(f.poster))}" alt="${$t(f.title)}" loading="lazy" decoding="async" />` : '', $t(f.title), $t(f.planeName), c ? ` · ${rarityZh(c.rarity)}「${$t(c.name)}」` : '', f.code, f.code, at ? $tf('✦ 解锁于 {0}', [achDate(at)]) : $t('🔒 未点亮 · 码在影院成就页')]);
   }).join('');
   $('achGrid').onclick = (e) => {
     const cell = (e.target as HTMLElement).closest('.cd') as HTMLElement | null;
@@ -1565,7 +1568,7 @@ function renderCinemaInto(host: HTMLElement) {
         <div class="n">{2}</div>
         <div class="tag" style="color:var(--r-{3})">{4}</div>
         <div class="tag new">已入收藏</div>
-      </div>`, [c.rarity, c.poster ? `<div class="art"><img class="art-poster" src="${thumbOf(c.poster)}" style="width:60px;border-radius:4px" loading="lazy" decoding="async" /></div>` : '', $t(c.name), c.rarity, RARITY_ZH[c.rarity]])).join('');
+      </div>`, [c.rarity, c.poster ? `<div class="art"><img class="art-poster" src="${thumbOf(c.poster)}" style="width:60px;border-radius:4px" loading="lazy" decoding="async" /></div>` : '', $t(c.name), c.rarity, rarityZh(c.rarity)])).join('');
     ($('codeInput') as HTMLInputElement).value = '';
     renderNavWallet();
     refreshStats();
@@ -1584,7 +1587,7 @@ function renderCinemaInto(host: HTMLElement) {
           <div class="pl">{3}{4}</div>
           <div class="cd" title="点击复制成就码" data-code="{5}">🎫 {6}</div>
           <div class="st">{7}</div>
-        </div>`, [at ? 'got' : 'locked', f.poster ? `<img src="${thumbOf(assetUrl(f.poster))}" alt="${$t(f.title)}" loading="lazy" decoding="async" />` : '', $t(f.title), $t(f.planeName), c ? ` · ${RARITY_ZH[c.rarity]}「${$t(c.name)}」` : '', f.code, f.code, at ? $tf('✦ 解锁于 {0}', [achDate(at)]) : $t('🔒 未点亮 · 码在影院成就页')]);
+        </div>`, [at ? 'got' : 'locked', f.poster ? `<img src="${thumbOf(assetUrl(f.poster))}" alt="${$t(f.title)}" loading="lazy" decoding="async" />` : '', $t(f.title), $t(f.planeName), c ? ` · ${rarityZh(c.rarity)}「${$t(c.name)}」` : '', f.code, f.code, at ? $tf('✦ 解锁于 {0}', [achDate(at)]) : $t('🔒 未点亮 · 码在影院成就页')]);
     }).join('');
   };
   $('redeemBtn').onclick = doRedeem;
@@ -1622,7 +1625,7 @@ function renderProfile() {
       <div class="cost">${c.cost}</div>
       <div class="art">${cardArtHTML(c, 88)}</div>
       <div class="n">${$t(c.name)}</div>
-      <div class="r" style="color:var(--r-${c.rarity})">${rarityDot(c.rarity)}${RARITY_ZH[c.rarity]}</div>`;
+      <div class="r" style="color:var(--r-${c.rarity})">${rarityDot(c.rarity)}${rarityZh(c.rarity)}</div>`;
     tiltCard(el);
     el.onclick = () => showCardModal(c);
     sigHost.appendChild(el);
@@ -1680,7 +1683,7 @@ function showWelcome() {
     <div class="grid-cards">{4}</div>`, [DECK_SIZE, DECK_SIZE, FIELD_SIZE, cards.length, cards.map(c => `
       <div class="gcard" style="border-color:var(--r-${c.rarity})">
         <div class="cost">${c.cost}</div><div class="n">${$t(c.name)}</div>
-        <div class="r" style="color:var(--r-${c.rarity})">${RARITY_ZH[c.rarity]}</div>
+        <div class="r" style="color:var(--r-${c.rarity})">${rarityZh(c.rarity)}</div>
       </div>`).join('')]);
 }
 
@@ -2074,12 +2077,21 @@ function paintLangButtons() {
   if (nb) nb.textContent = LOCALES.find((l) => l.id === cur)!.short;
 }
 
+/** 换语言＝整页重画：词典是后加载的，首帧那些一次性填充（大厅数据格/登录页卡扇）必须再跑一遍 */
+function repaintAll() {
+  paintLangButtons();
+  refreshAll();
+  refreshStats();
+  renderGateFan();
+  renderFxToggles();
+  updateGate();
+  localizeDom(document.body);
+}
+
 async function switchLang(l: Locale) {
   if (l === curLocale()) return;
   await setLocale(l);
-  paintLangButtons();
-  refreshAll();
-  localizeDom(document.body);
+  repaintAll();
   toast(LOCALES.find((x) => x.id === l)!.label);
 }
 
@@ -2092,5 +2104,5 @@ void (async () => {
   await initLocale();
   paintLangButtons();
   watchDom();
-  if (curLocale() !== 'zh') { refreshAll(); localizeDom(document.body); }
+  repaintAll();
 })();

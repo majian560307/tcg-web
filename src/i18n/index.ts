@@ -35,17 +35,23 @@ const i18nHtml = new WeakMap<Element, string>();
 export const curLocale = (): Locale => locale;
 export const isZh = () => locale === 'zh';
 
+/** 多行模板的 key 是按空白归一存的，直接查不到时再试归一形态 */
+const normKey = (s: string) => s.replace(/\s+/g, ' ').trim();
+function lookup(s: string): string | undefined {
+  const v = dict[s];
+  return v !== undefined ? v : dict[normKey(s)];
+}
+
 /** 静态串：直接一行中文进去，出来是当前语言 */
 export function $t(s: string): string {
   if (locale === 'zh') return s;
-  const hit = dict[s];
-  return hit === undefined ? s : hit;
+  return lookup(s) ?? s;
 }
 
 /** 模板串：{0} {1} 占位，参数按序替换（数字/名称都行） */
 export function $tf(tpl: string, args: (string | number | null | undefined)[]): string {
-  const s = locale === 'zh' ? tpl : (dict[tpl] ?? tpl);
-  return s.replace(/\{(\d+)\}/g, (_, i) => {
+  const s = locale === 'zh' ? tpl : (lookup(tpl) ?? tpl);
+  return s.replace(/\{(\d+)\}/g, (_: string, i: string) => {
     const v = args[Number(i)];
     return v === null || v === undefined ? '' : String(v);
   });
@@ -58,66 +64,69 @@ function hasCJK(s: string) { return /[\u4e00-\u9fff]/.test(s); }
 
 /** 把已渲染的 DOM 里的中文换成当前语言（index.html 静态文案、innerHTML 产出都走这里） */
 export function localizeDom(root: Node = document.body): void {
+  const isEl = root instanceof Element || root instanceof Document;
+  const allEls = (): Element[] => {
+    if (!isEl) return [];
+    const els = (root as Element).querySelectorAll?.('*') ?? [];
+    return [root as Element, ...Array.from(els)];
+  };
+
   if (locale === 'zh') {
     // 回填中文原文
-    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    let n: Node | null;
-    while ((n = w.nextNode())) {
-      const back = applied.get(n);
-      if (back !== undefined && n.nodeValue !== back) n.nodeValue = back;
-    }
-    (root as Element).querySelectorAll?.('*').forEach((el) => {
+    allEls().forEach((el) => {
       const html = i18nHtml.get(el);
       if (html !== undefined && el.innerHTML !== html) el.innerHTML = html;
       const m = originalAttr.get(el);
       if (!m) return;
       m.forEach((v, k) => el.setAttribute(k, v));
     });
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let n: Node | null;
+    while ((n = w.nextNode())) {
+      const back = applied.get(n);
+      if (back !== undefined && n.nodeValue !== back) n.nodeValue = back;
+    }
     return;
   }
+
+  // 顺序要紧：整块先翻，再逐文本节点。反了会先把整句切碎，整条译文就再也对不上。
+  allEls().forEach((el) => {
+    if (el.hasAttribute?.('data-i18n-html')) {
+      if (!i18nHtml.has(el)) i18nHtml.set(el, el.innerHTML); // 第一次见就记住原文
+      const cur = i18nHtml.get(el)!;
+      const key = normKey(cur);
+      const hit = hasCJK(key) ? lookup(key) : undefined;
+      const want = hit !== undefined ? hit : cur;
+      if (el.innerHTML !== want) el.innerHTML = want;
+      return;
+    }
+    for (const a of ATTRS) {
+      const v = el.getAttribute?.(a);
+      if (!v || !hasCJK(v)) continue;
+      const hit = lookup(v);
+      if (hit === undefined) continue;
+      let m = originalAttr.get(el);
+      if (!m) { m = new Map(); originalAttr.set(el, m); }
+      if (!m.has(a)) m.set(a, v);
+      el.setAttribute(a, hit);
+    }
+  });
+
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let n: Node | null;
   while ((n = w.nextNode())) {
+    const tag = n.parentElement?.tagName;
+    if (tag === 'SCRIPT' || tag === 'STYLE') continue;
     const raw = n.nodeValue;
     if (!raw || !hasCJK(raw)) continue;
     const key = raw.trim();
     if (!key) continue;
-    const hit = dict[key];
+    const hit = lookup(key);
     if (hit === undefined) continue;
     if (!applied.has(n)) applied.set(n, raw);
     const lead = raw.match(/^\s*/)?.[0] ?? '';
     const tail = raw.match(/\s*$/)?.[0] ?? '';
     n.nodeValue = lead + hit + tail;
-  }
-  if (root instanceof Element || root instanceof Document) {
-    const els = (root as Element).querySelectorAll?.('*') ?? [];
-    [root as Element, ...Array.from(els)].forEach((el) => {
-      // 整块 HTML（含 <b> 打断的句子）按 innerHTML 整条翻译，避免碎句
-      if (el.hasAttribute?.('data-i18n-html')) {
-        const cur = el.innerHTML;
-        const key = cur.replace(/\s+/g, ' ').trim();
-        if (hasCJK(key)) {
-          const hit = dict[key];
-          if (hit !== undefined) {
-            if (!i18nHtml.has(el)) i18nHtml.set(el, cur);
-            if (cur.replace(/\s+/g, ' ').trim() !== hit) el.innerHTML = hit;
-            return;
-          }
-        }
-        const back = i18nHtml.get(el);
-        if (back !== undefined && el.innerHTML !== back) el.innerHTML = back;
-      }
-      for (const a of ATTRS) {
-        const v = el.getAttribute?.(a);
-        if (!v || !hasCJK(v)) continue;
-        const hit = dict[v.trim()];
-        if (hit === undefined) continue;
-        let m = originalAttr.get(el);
-        if (!m) { m = new Map(); originalAttr.set(el, m); }
-        if (!m.has(a)) m.set(a, v);
-        el.setAttribute(a, hit);
-      }
-    });
   }
 }
 

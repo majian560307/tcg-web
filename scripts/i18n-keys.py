@@ -5,7 +5,7 @@
   B. index.html 的文本节点（trim 后）+ [data-i18n-html] 的整块 innerHTML（空白归一）
   C. 卡牌/场地/环境/影片/对手 的名字与描述（JSON + meta.ts 常量）
 """
-import glob, json, re, os, html
+import glob, io, json, re, os, html
 from html.parser import HTMLParser
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -13,12 +13,14 @@ CJK = re.compile(r'[\u4e00-\u9fff]')
 keys = {}
 
 
-def add(s):
+def add(s, allow_short=False):
     if not isinstance(s, str):
         return
+    if '/*' in s or '*/' in s or '--display-font' in s:
+        return  # CSS 注释/变量混进来的，不是文案
     t = ' '.join(s.split()) if '\n' in s or '<' in s else s.strip()
     t = t.strip()
-    if t and CJK.search(t) and len(t) > 1:
+    if t and CJK.search(t) and (len(t) > 1 or allow_short):
         keys.setdefault(t, '')
 
 
@@ -81,7 +83,13 @@ class H(HTMLParser):
             self.skip += 1
         self._flush()
         d = dict(attrs)
-        self.stack.append([tag, 'data-i18n-html' in d, ''])
+        # 属性里的中文也要进词表（输入框 placeholder / 图片 alt / 悬浮 title）
+        for an, av in attrs:
+            if an in ('placeholder', 'title', 'aria-label', 'alt') and av and CJK.search(av):
+                self.out.append(('attr', av))
+        # 重建 innerHTML 时保留属性，否则和运行时的 innerHTML 对不上
+        at = ''.join(f' {k}' + (f'="{v}"' if v is not None else '') for k, v in attrs)
+        self.stack.append([tag, 'data-i18n-html' in d, '', at])
 
     def handle_endtag(self, tag):
         if tag in ('style', 'script') and self.skip:
@@ -89,11 +97,11 @@ class H(HTMLParser):
         self._flush()
         if not self.stack:
             return
-        t, is_h, buf = self.stack.pop()
+        t, is_h, buf, at = self.stack.pop()
         if is_h:
             self.out.append(('html', buf))
         if self.stack:
-            self.stack[-1][2] += f'<{t}>{buf}</{t}>'
+            self.stack[-1][2] += f'<{t}{at}>{buf}</{t}>'
 
     def handle_data(self, data):
         if self.skip:
@@ -142,6 +150,22 @@ for m in re.finditer(r"\b(?:name|desc|title|planeName):\s*'([^']*)'", meta):
     add(m.group(1))
 for m in re.finditer(r"\b(?:name|desc|title|planeName):\s*\"([^\"]*)\"", meta):
     add(m.group(1))
+
+
+# ── D. 原文常量表（稀有度/关键词）─────────────────────
+_m = io.open(os.path.join(ROOT, 'src', 'main.ts'), encoding='utf-8').read()
+for _mm in re.finditer(r"const (?:RARITY_RAW|KW_RAW)[^=]*= \{(.*?)\n\};", _m, re.S):
+    for _v in re.findall(r":\s*'([^']+)'", _mm.group(1)):
+        add(_v, allow_short=True)
+
+# ── E. 嵌套在 ${} 里的 $t/$tf（扫描器按字面量走的会漏掉）──────
+for _f in glob.glob(os.path.join(ROOT, 'src', '*.ts')):
+    if _f.endswith('.test.ts'):
+        continue
+    _src = io.open(_f, encoding='utf-8').read()
+    for _m in re.finditer(r"\$(?:t|tf)\(\s*(['\"`])((?:\\.|(?!\1).)*)\1", _src):
+        add(_m.group(2), allow_short=True)
+
 
 out = os.path.join(ROOT, 'src', 'i18n', 'keys.zh.json')
 json.dump(keys, open(out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
