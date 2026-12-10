@@ -214,6 +214,33 @@ function renderNavWallet() {
   el.innerHTML = `◈ <b>${save.gold}</b> · 💎 ${save.dust} · 图鉴 ${owned}/${COLLECTIBLE.length}`;
 }
 
+/** 大厅数据格（独立函数：开包后要原地重画，不能重建整页，否则揭示结果被清掉） */
+function homeStatsHTML() {
+  const owned = Object.keys(save.collection).length;
+  return `
+    <div class="stat"><div class="v">${save.wins}胜 ${save.losses}负</div><div class="k">战绩</div></div>
+    <div class="stat"><div class="v" style="color:var(--gold)">◈ ${save.gold}</div><div class="k">碎片（100 = 1 包）</div></div>
+    <div class="stat"><div class="v" style="color:var(--r-Epic)">💎 ${save.dust}</div><div class="k">粉尘（合成用）</div></div>
+    <div class="stat"><div class="v">${owned}/${COLLECTIBLE.length}</div><div class="k">已收藏卡种</div></div>`;
+}
+/** 个人中心数据格 */
+function profileStatsHTML() {
+  const owned = Object.keys(save.collection).length;
+  const winRate = save.wins + save.losses > 0 ? Math.round(save.wins / (save.wins + save.losses) * 100) : 0;
+  return `
+    <div class="stat"><div class="v">${save.wins}胜 ${save.losses}负</div><div class="k">总战绩 · 胜率 ${winRate}%</div></div>
+    <div class="stat"><div class="v" style="color:var(--gold)">◈ ${save.gold}</div><div class="k">碎片</div></div>
+    <div class="stat"><div class="v" style="color:var(--r-Epic)">💎 ${save.dust}</div><div class="k">粉尘</div></div>
+    <div class="stat"><div class="v">${owned}/${COLLECTIBLE.length}</div><div class="k">图鉴收集</div></div>
+    <div class="stat"><div class="v" style="color:var(--amber)">${save.cinemaRedeemed.length}/${CINEMA_FILMS.length}</div><div class="k">成就墙点亮</div></div>
+    <div class="stat"><div class="v">${save.deck.length}/${DECK_SIZE}</div><div class="k">出战牌组</div></div>`;
+}
+/** 只重画数据格：凡是原地更新存档（开包、兑换成就码）的动作，都要叫一次，否则数字看着像没扣 */
+function refreshStats() {
+  const h = document.getElementById('homeStats'); if (h) h.innerHTML = homeStatsHTML();
+  const p = document.getElementById('pfStats'); if (p) p.innerHTML = profileStatsHTML();
+}
+
 /** 费用曲线柱状图：只返回柱子（宿主元素自身带 .curve 类，勿再包一层 .curve——否则子项宽度塌成 0）。 */
 function curveHTML(deck: CardDef[]) {
   const buckets = new Array(7).fill(0);
@@ -226,12 +253,7 @@ function curveHTML(deck: CardDef[]) {
 // ── 页 1 · 对战大厅 ──
 function renderLobby() {
   renderAcctBar();
-  const owned = Object.keys(save.collection).length;
-  $('homeStats').innerHTML = `
-    <div class="stat"><div class="v">${save.wins}胜 ${save.losses}负</div><div class="k">战绩</div></div>
-    <div class="stat"><div class="v" style="color:var(--gold)">◈ ${save.gold}</div><div class="k">碎片（100 = 1 包）</div></div>
-    <div class="stat"><div class="v" style="color:var(--r-Epic)">💎 ${save.dust}</div><div class="k">粉尘（合成用）</div></div>
-    <div class="stat"><div class="v">${owned}/${COLLECTIBLE.length}</div><div class="k">已收藏卡种</div></div>`;
+  $('homeStats').innerHTML = homeStatsHTML();
   renderFxToggles();
   // 出战卡组确认条
   const deckCards = save.deck.map(id => CARD_BY_ID.get(id)!).filter(Boolean);
@@ -1231,9 +1253,11 @@ function renderPacksInto(host: HTMLElement) {
       if (card) (el as HTMLElement).onclick = () => showCardModal(card);
     });
     SFX.pack();
+    toast(`−◈${PACK_COST} · 余 ◈${save.gold}`, 'ok');
     if (r.cards.some(c => c.rarity === 'Legendary')) setTimeout(() => SFX.legendary(), 400);
     // 只刷新货币/按钮态，不重建分区（否则开包揭示会被清空）
     renderNavWallet();
+    refreshStats();
     ($('buyPack') as HTMLButtonElement).disabled = !canOpenPack(save);
     host.querySelector('.sec-meta')!.textContent = `◈${save.gold} · 一包 ${PACK_COST}`;
     const pb = $('pityBar'); if (pb) pb.outerHTML = pityBarHTML(save);
@@ -1292,6 +1316,7 @@ function renderCinemaInto(host: HTMLElement) {
       </div>`).join('');
     ($('codeInput') as HTMLInputElement).value = '';
     renderNavWallet();
+    refreshStats();
     SFX.pack();
     toast(r.msg, 'ok');
     // 刷新成就墙点亮状态（保留刚兑换的揭示卡）
@@ -1328,16 +1353,8 @@ function renderProfile() {
   const logoutBtn = $('pfLogout'); if (logoutBtn) logoutBtn.onclick = doLogout;
   const pfAdminBtn = $('pfAdmin'); if (pfAdminBtn) pfAdminBtn.onclick = () => showPage('admin');
   // 数据格
-  const owned = Object.keys(save.collection).length;
   const hist = save.history ?? [];
-  const winRate = save.wins + save.losses > 0 ? Math.round(save.wins / (save.wins + save.losses) * 100) : 0;
-  $('pfStats').innerHTML = `
-    <div class="stat"><div class="v">${save.wins}胜 ${save.losses}负</div><div class="k">总战绩 · 胜率 ${winRate}%</div></div>
-    <div class="stat"><div class="v" style="color:var(--gold)">◈ ${save.gold}</div><div class="k">碎片</div></div>
-    <div class="stat"><div class="v" style="color:var(--r-Epic)">💎 ${save.dust}</div><div class="k">粉尘</div></div>
-    <div class="stat"><div class="v">${owned}/${COLLECTIBLE.length}</div><div class="k">图鉴收集</div></div>
-    <div class="stat"><div class="v" style="color:var(--amber)">${save.cinemaRedeemed.length}/${CINEMA_FILMS.length}</div><div class="k">成就墙点亮</div></div>
-    <div class="stat"><div class="v">${save.deck.length}/${DECK_SIZE}</div><div class="k">出战牌组</div></div>`;
+  $('pfStats').innerHTML = profileStatsHTML();
   // 签名卡：拥有卡里稀有度最高的一张（可轮换），挂全息视差
   const ownedList = COLLECTIBLE.filter(c => (save.collection[c.id] ?? 0) > 0);
   const RORD: Record<Rarity, number> = { Common: 0, Uncommon: 1, Rare: 2, Epic: 3, Legendary: 4, Mythic: 5 };
