@@ -995,6 +995,7 @@ function showCardModal(c: CardDef) {
     </div>
     <div class="acts"><button id="cmDone">完成</button></div>`;
   $('cardModal').classList.add('open');
+  document.body.classList.add('modal-open');
   const again = () => { if (modalCard) showCardModal(modalCard); };
   const act = (fn: () => void) => () => { fn(); again(); refreshAll(); };
   $('cmClose').onclick = $('cmDone').onclick = closeCardModal;
@@ -1013,8 +1014,154 @@ function showCardModal(c: CardDef) {
     if (i >= 0) { const d = [...save.deck]; d.splice(i, 1); save = persist({ ...save, deck: d }); toast(`「${c.name}」移出牌组`, 'info'); }
   });
 }
-function closeCardModal() { modalCard = null; $('cardModal').classList.remove('open'); }
+function closeCardModal() { modalCard = null; $('cardModal').classList.remove('open'); document.body.classList.remove('modal-open'); }
 $('cardModal').onclick = (e) => { if (e.target === $('cardModal')) closeCardModal(); };
+
+// ── 玩法规则（大厅速览区的「查看完整规则」+ 顶栏「玩法规则」共用一套内容）──
+interface RuleSec { id: string; label: string; html: string }
+const RULE_SECS: RuleSec[] = [
+  {
+    id: 'basic', label: '基本玩法', html: `
+      <h3>目标</h3>
+      <p>把对手的<b>衍月分身打到 0 血</b>就赢。双方各 20 血，场上最多 5 个角色。</p>
+      <h3>一个回合做什么</h3>
+      <ul>
+        <li>回合开始：<b>法力水晶 +1</b>（上限 10），所有水晶回满。</li>
+        <li>抽 1 张牌；起手 3 张，手牌上限 10，超出的直接烧掉。</li>
+        <li>随便出牌、指挥场上角色攻击；什么时候停由你，最后点「结束回合」。</li>
+      </ul>
+      <h3>战斗细则</h3>
+      <ul>
+        <li>角色卡<b>上场当回合不能攻击</b>，带「冲锋」的除外；攻击后本回合即疲。</li>
+        <li>角色对拼<b>互相扣血</b>：双方都按对方攻击力掉血，血到 0 当回合死亡。</li>
+        <li>对手场上有<b>嘲讽</b>角色时，必须先打嘲讽，不能越过它打脸或打后排。</li>
+        <li><b>潜行</b>角色不能被选为目标，它自己出手后现形。</li>
+        <li><b>眩晕</b>：点一下该角色，消耗它本回合的一次行动。</li>
+      </ul>
+      <h3>英雄技能「回溯」</h3>
+      <p>2 费<b>治疗 2</b>，每回合一次。血量吃紧时留着 2 费续命，往往比多下一张 3 费角色更值。</p>
+      <h3>疲劳</h3>
+      <p>牌库抽空后，每抽一次改为对自己分身扣血，且伤害逐次递增（1、2、3……）。拖到最后拼的是谁先抽空。</p>
+      <div class="note">单机对战里随时可以逃，逃跑不计胜负；联机对局逃了算输，还会计进排行榜战报。</div>`,
+  },
+  {
+    id: 'cards', label: '卡牌与关键词', html: `
+      <h3>三种卡</h3>
+      <ul>
+        <li><b>角色卡</b>：打进场上变成战力，能攻击、能被攻击，靠血量站场。</li>
+        <li><b>科技道具</b>：打出立刻结算一次性效果——伤害、治疗、抽牌、涨法力、改宇宙、群体增益或群体伤害。</li>
+        <li><b>时空陷阱</b>：盖在场上，<b>不占角色位</b>，对手满足条件（发起攻击 / 打出卡牌 / 回合开始）时自动发动。</li>
+      </ul>
+      <h3>关键词</h3>
+      <div class="kw">
+        <div><b>嘲讽</b><span>对手必须先攻击它。</span></div>
+        <div><b>冲锋</b><span>进场当回合就能攻击。</span></div>
+        <div><b>圣盾</b><span>抵挡一次伤害后破碎。</span></div>
+        <div><b>潜行</b><span>不能被选为目标，出手后现形。</span></div>
+        <div><b>吸血</b><span>造成的伤害同时治疗自己分身。</span></div>
+        <div><b>剧毒</b><span>对角色造成伤害即将其消灭。</span></div>
+        <div><b>复生</b><span>首次死亡后以 1 血复活一次。</span></div>
+        <div><b>眩晕</b><span>下一次行动会被消耗掉。</span></div>
+        <div><b>战吼</b><span>进场时触发一次效果。</span></div>
+        <div><b>亡语</b><span>死亡时触发一次效果。</span></div>
+      </div>
+      <h3>卡面上的金标</h3>
+      <p>卡面下方带 <b>✦</b> 的那一行是该卡的<b>附条件技能</b>：满足条件时自动发动，每个技能每回合最多发动 1 次，少数卡例外。技能大多是小数值——±1、奶 1、抽 1，只有分身系列才给大招，所以别指望一张牌翻盘。</p>`,
+  },
+  {
+    id: 'combo', label: '合体召唤', html: `
+      <h3>场上凑素材，免费出融合体</h3>
+      <p>三组固定配方，素材同时在场上就能合体：</p>
+      <ul>
+        <li>镜影少女 + 溯流少女 → <b>衍月·双月同天</b></li>
+        <li>造星者 + 逐星信使 → <b>衍月·燃星投递员</b></li>
+        <li>黑洞邮差 + 终幕观测者 → <b>衍月·视界尽头</b></li>
+      </ul>
+      <h4>合体规矩</h4>
+      <ul>
+        <li>不花法力，但素材要<b>真的站在场上</b>，不能从手牌凑。</li>
+        <li>素材离场<b>不触发亡语</b>，别指望用它刷两次死亡收益。</li>
+        <li>融合体召唤当回合<b>就能攻击</b>，这是它最大的价值——突然多 6~8 点打脸。</li>
+        <li>融合体是特殊召唤物，不进卡池、不进收藏、不能合成。</li>
+      </ul>
+      <div class="note">合体按钮只在素材齐了才亮，亮之前先看场上有没有被嘲讽卡着——融合体也要遵守嘲讽。</div>`,
+  },
+  {
+    id: 'env', label: '平行宇宙', html: `
+      <h3>每局随机定一个宇宙，双方同受其害</h3>
+      <ul>
+        <li><b>日常宇宙</b>：无额外规则，最纯的牌技对局。</li>
+        <li><b>熔核宇宙</b>：每个回合开始，<b>全场角色各受 1 点伤害</b>——小血量角色活不过几回合，快攻在这里特别凶。</li>
+        <li><b>静默宇宙</b>：<b>治疗减半</b>，并且<b>抽牌变慢</b>（每 2 回合才抽 1 张）——控场和疲劳战的地盘，别带一堆回血。</li>
+        <li><b>长明宇宙</b>：<b>道具系治疗 ×1.5</b>——奶卡、群奶在这局更值钱。</li>
+      </ul>
+      <p>宇宙由本局随机决定，双方各自从场地借 20 张宇宙专属卡进牌库，所以同一个卡组在不同宇宙里手感完全不同。</p>
+      <div class="note">牌库是 80 张自带 + 20 张场地借入 = 100 张；同名卡最多 2 份。</div>`,
+  },
+  {
+    id: 'economy', label: '碎片与抽卡', html: `
+      <h3>碎片（◈）</h3>
+      <ul>
+        <li>胜利 <b>+120</b>，失败 <b>+60</b>（输了也有，别白打）。</li>
+        <li>一包 <b>5 张卡 = 100 碎片</b>。</li>
+        <li>新号有一笔新手礼碎片，够先开几包凑卡组。</li>
+      </ul>
+      <h3>保底</h3>
+      <ul>
+        <li>连 <b>100 抽</b>没出史诗，下一包必出史诗（紫）。</li>
+        <li>连 <b>1000 抽</b>没出传说，下一包必出传说（金）。</li>
+        <li>保底计数在图鉴页能看，进度条不会偷偷重置。</li>
+      </ul>
+      <h3>合成 / 分解</h3>
+      <p>重复卡分解成粉尘，粉尘合成缺的卡：稀有度越高，合成越贵、分解越赚。同名卡最多带 2 份。</p>
+      <h3>隐藏卡（影院限定）</h3>
+      <p>隐藏卡<b>抽不到、合不了、也分不掉</b>。唯一入口是去平行宇宙电影院看片，同一部片刷满 10 次解锁成就码，用成就码在个人中心兑换——数值比同费金卡高一档（+1/+1）。</p>`,
+  },
+  {
+    id: 'online', label: '联机与分身', html: `
+      <h3>匹配</h3>
+      <p>点「开始对战」先找真人（约 5 秒）；等不到真人，系统从<b>你自己的分身</b>里挑一位代打，所以永远不必空等。</p>
+      <h3>排行榜</h3>
+      <p>联机胜场计入全服排行榜（胜场 / 连胜 / 胜率三榜）。单机对局不计入。</p>
+      <h3>逃跑与断线</h3>
+      <ul>
+        <li>联机中逃跑或断线<b>算一局失败</b>，仍给 60 碎片。</li>
+        <li>单机随时可逃，不计胜负、不扣奖励。</li>
+      </ul>
+      <h3>操作捷径</h3>
+      <ul>
+        <li>点自己场上角色 → 点对手角色 = 攻击；点对手分身 = 打脸。</li>
+        <li><b>空格</b> = 结束回合；<b>Esc</b> = 取消选择 / 关当前面板。</li>
+        <li>拖卡牌从手牌到场上 = 打出；点手牌看大图详情。</li>
+      </ul>
+      <div class="note">联机是房主权威模型：所有结算由房主一台机器判定，双端只做展示，所以你看到的数字永远一致。</div>`,
+  },
+];
+let ruleSec = 'basic';
+function showRuleSec(id: string) {
+  const sec = RULE_SECS.find(s => s.id === id) ?? RULE_SECS[0];
+  ruleSec = sec.id;
+  $('rulesNav').innerHTML = RULE_SECS
+    .map(s => `<button data-sec="${s.id}" class="${s.id === ruleSec ? 'on' : ''}">${s.label}</button>`)
+    .join('');
+  $('rulesNav').querySelectorAll('button').forEach(b => {
+    (b as HTMLButtonElement).onclick = () => showRuleSec((b as HTMLButtonElement).dataset.sec!);
+  });
+  $('rulesBody').innerHTML = sec.html;
+  $('rulesBody').scrollTop = 0;
+}
+function openRules(id = ruleSec) {
+  showRuleSec(id);
+  $('rulesModal').classList.add('open');
+  document.body.classList.add('modal-open');
+}
+function closeRules() { $('rulesModal').classList.remove('open'); document.body.classList.remove('modal-open'); }
+$('rulesClose').onclick = closeRules;
+$('navRules').onclick = () => openRules();
+$('rulesModal').onclick = (e) => { if (e.target === $('rulesModal')) closeRules(); };
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && $('rulesModal').classList.contains('open')) { closeRules(); e.stopPropagation(); }
+});
 
 // ── 收藏（页 3 · 卡牌图鉴整页；原 openCollection 面板升格）──
 let collQuery = '', collRarity = 'all', collOwned = 'all', collSort = 'default';
@@ -1437,6 +1584,8 @@ $('battleBtn').onclick = onStartBattle;
 $('lobbyDeckBtn').onclick = () => showPage('builder');
 $('lobbyCollBtn').onclick = () => showPage('collection');
 $('rankBtn').onclick = openLeaderboard;
+// 「查看完整规则」在大厅速览区（静态 DOM，重渲染不动它）
+$('rulesBtn').onclick = () => openRules('basic');
 
 function clickEndTurn() {
   if (!isPlayerTurn()) return;
