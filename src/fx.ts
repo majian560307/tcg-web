@@ -32,6 +32,22 @@ function ac(): AudioContext | null {
     return ctx;
   } catch { return null; }
 }
+// 主总线：增益 + 限幅压缩。多条采样叠放时不会互相削顶，听感更"厚"而不是"炸"。
+let masterIn: GainNode | null = null;
+function out(c: AudioContext): AudioNode {
+  if (!masterIn) {
+    const comp = c.createDynamicsCompressor();
+    comp.threshold.value = -6;
+    comp.knee.value = 8;
+    comp.ratio.value = 10;
+    comp.attack.value = 0.002;
+    comp.release.value = 0.22;
+    masterIn = c.createGain();
+    masterIn.gain.value = 0.92;
+    masterIn.connect(comp).connect(c.destination);
+  }
+  return masterIn;
+}
 /** 首次用户手势时解锁音频（浏览器自动播放策略） */
 export function unlockAudio() { ac(); prewarmSamples(); }
 
@@ -43,7 +59,7 @@ function tone(freq: number, dur: number, type: OscillatorType = 'sine', vol = 0.
   if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t0 + dur);
   g.gain.setValueAtTime(vol, t0);
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  o.connect(g).connect(c.destination);
+  o.connect(g).connect(out(c));
   o.start(t0); o.stop(t0 + dur + 0.02);
 }
 function noise(dur: number, vol = 0.2, filterFreq = 1200, delay = 0) {
@@ -57,7 +73,7 @@ function noise(dur: number, vol = 0.2, filterFreq = 1200, delay = 0) {
   const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filterFreq;
   const g = c.createGain(); g.gain.setValueAtTime(vol, t0);
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  src.connect(f).connect(g).connect(c.destination);
+  src.connect(f).connect(g).connect(out(c));
   src.start(t0);
 }
 export const SFX = {
@@ -115,7 +131,7 @@ async function sample(group: string, vol = 0.5, pitchJitter = 0.12): Promise<boo
   src.playbackRate.value = 1 + (Math.random() - 0.5) * 2 * pitchJitter;
   const g = c.createGain();
   g.gain.setValueAtTime(Math.min(1, vol), c.currentTime);
-  src.connect(g).connect(c.destination);
+  src.connect(g).connect(out(c));
   src.start();
   return true;
 }
@@ -221,7 +237,7 @@ function sampleSync(group: string, vol: number, pitchJitter = 0.12): boolean {
   src.playbackRate.value = 1 + (Math.random() - 0.5) * 2 * pitchJitter;
   const g = c.createGain();
   g.gain.setValueAtTime(Math.min(1, vol), c.currentTime);
-  src.connect(g).connect(c.destination);
+  src.connect(g).connect(out(c));
   src.start();
   return true;
 }
