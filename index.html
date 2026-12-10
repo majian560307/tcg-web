@@ -487,11 +487,21 @@
   /* 日志终端：构图移植——从底部横条改成左侧悬浮栏，战场多吃纵向空间 */
   #log {
     position:fixed; left:10px; top:50%; transform:translateY(-50%); z-index:65;
-    width:190px; max-height:46vh; overflow-y:auto; font-size:11.5px; padding:6px 9px;
-    border:1px solid var(--line); color:var(--dim); background:rgba(6,7,13,.82); backdrop-filter:blur(5px);
+    width:190px; max-height:46vh; font-size:11.5px; padding:6px 9px;
+    display:flex; flex-direction:column; min-height:0; overflow:hidden;
+    border:1px solid rgba(212,168,67,.22); border-left:2px solid rgba(212,168,67,.42);
+    color:var(--dim); background:rgba(6,7,13,.86); backdrop-filter:blur(6px);
+    box-shadow:0 0 24px rgba(0,0,0,.45), inset 0 0 30px rgba(212,168,67,.03);
     clip-path:var(--clip-sm);
   }
-  #log .lg-head { color:var(--cyan); font-size:10px; letter-spacing:2px; border-bottom:1px solid var(--line); padding-bottom:3px; margin-bottom:4px; }
+  /* 滚动条不再画：自动撸到底靠 JS，视觉上用上下淡出代替硬切口（原生 Windows 滚动条在这套暗金 UI 里像贴上去的） */
+  #logBody {
+    overflow-y:auto; min-height:0; flex:1 1 auto; scrollbar-width:none; -ms-overflow-style:none;
+    -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 17px,#000 calc(100% - 26px),transparent 100%);
+            mask-image:linear-gradient(180deg,transparent 0,#000 17px,#000 calc(100% - 26px),transparent 100%);
+  }
+  #logBody::-webkit-scrollbar { width:0; height:0; }
+  #log .lg-head { flex:0 0 auto; color:var(--cyan); font-size:10px; letter-spacing:2px; border-bottom:1px solid var(--line); padding-bottom:3px; margin-bottom:4px; }
   #log div { padding:1px 0; font-family:"Consolas",monospace; }
   #log .system { color:var(--cyan); }
   #log .enemy { color:#ff8aa6; }
