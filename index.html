@@ -17,7 +17,9 @@
     --clip-sm: polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);
   }
   * { box-sizing:border-box; margin:0; padding:0; }
-  html,body { background:var(--bg); overflow-x:hidden; }
+  html,body { background:var(--bg); }
+  /* overflow-x:hidden 会让 body 变成滚动容器、顶栏 sticky 失效；clip 不产生滚动容器 */
+  html,body { overflow-x:hidden; overflow-x:clip; }   /* 不认 clip 的老 Safari 回落到 hidden */
   html {
     background:
       radial-gradient(1200px 700px at 50% -10%, rgba(212,168,67,.10), transparent 60%),
@@ -1061,14 +1063,33 @@
       -webkit-mask-image:radial-gradient(ellipse 96% 66% at 50% 46%,#000 34%,rgba(0,0,0,.7) 74%,transparent 98%);
               mask-image:radial-gradient(ellipse 96% 66% at 50% 46%,#000 34%,rgba(0,0,0,.7) 74%,transparent 98%); }
     .bg-core::after { background:linear-gradient(180deg, rgba(5,6,15,.26), transparent 20%, transparent 74%, rgba(5,6,15,.30)); }
-    /* 导航条：手机上会折成 121px 高（品牌+4个标签+钱包挤不下）→ 压成单行 52px */
-    #topNav { gap:8px; padding:8px 10px; }
-    #topNav .brand { font-size:13px; letter-spacing:.06em; }
+    /* 导航条：原来挤成单行会把 .tabs 压成 2px 宽 —— 标签溢出到钱包底下，点哪都没反应。
+       改成两行：第一行 品牌/钱包/规则，第二行 4 个标签整行均分（手机上永远全露）。 */
+    #topNav { flex-wrap:wrap; gap:6px 10px; padding:7px 10px; }
+    #topNav .brand { order:1; margin-right:auto; font-size:12.5px; letter-spacing:.08em; }
     #topNav .brand span { display:none; }
-    #topNav .tabs { overflow-x:auto; gap:2px; scrollbar-width:none; }
-    #topNav .tabs::-webkit-scrollbar { display:none; }
-    #topNav .tabs button { padding:7px 9px !important; font-size:12px !important; letter-spacing:0; white-space:nowrap; }
-    #topNav .wallet { font-size:11px; }
+    #topNav .wallet { order:2; font-size:11px; }
+    #topNav .wallet .w-colls { display:none; }   /* 手机上 360 宽塞不下，图鉴计数进个人中心看 */
+    #topNav .nav-rule { order:3; padding:6px 9px !important; font-size:11px !important; letter-spacing:0; }
+    #topNav .tabs { order:4; flex:1 0 100%; display:grid; grid-template-columns:repeat(4,1fr);
+      gap:5px; overflow:visible; }
+    #topNav .tabs button { padding:9px 0 !important; font-size:12.5px !important; letter-spacing:1px;
+      text-align:center; white-space:nowrap; min-height:38px; }
+    /* 手机触控高度：按钮一律 >=44（含开包） */
+    .main-view button:not(.gcard):not(.pg-btn) { min-height:44px; }
+    /* 个人中心：手机上把「开包」提到横幅正下方（原位置要滚 ~980px，用户以为没有抽卡） */
+    #view-profile { display:flex; flex-direction:column; }
+    /* display:contents 之后的卡片成了 flex 项，不显式拉伸会被挤成 51px 宽（实测） */
+    #view-profile > *, #view-profile .profile-cols > * { width:100%; align-self:stretch; min-width:0; }
+    .profile-cols { display:contents; }
+    #view-profile .profile-banner { order:1; flex-direction:column; align-items:stretch; gap:14px; }
+    /* 手机上左右并排会让签名卡压住邮箱/签名文案（实测截断） */
+    #view-profile .profile-banner .id-block { width:100%; }
+    #view-profile .profile-banner .sig-wrap { width:100%; max-width:330px; margin:0 auto; }
+    #view-profile .packs-card { order:0; }   /* 开包置顶：进个人中心第一眼就是抽卡 */
+    #view-profile .stat-strip { order:3; }
+    #view-profile .cinema-card { order:4; }
+    #view-profile > .home-card:last-child { order:5; }
     /* 竖屏去掉战场 6° 透视（透视会把右侧挤出屏幕） */
     .battle-plane { transform:none; }
 
@@ -1360,6 +1381,7 @@
       <div class="mode-foot">同名上限 2 份 · 每场 80+20 张进场</div>
       <button id="lobbyDeckBtn">前往牌组构筑</button>
       <button id="lobbyCollBtn" class="ghost">浏览卡牌图鉴</button>
+      <button id="lobbyPackBtn" class="ghost">开包抽卡</button>
     </div>
   </div>
   <div class="home-card rules-brief">
@@ -1445,8 +1467,8 @@
   </div>
   <div class="stat-strip" id="pfStats"></div>
   <div class="profile-cols">
-    <div class="home-card"><div id="pfPacks"></div></div>
-    <div class="home-card"><div id="pfCinema"></div></div>
+    <div class="home-card packs-card"><div id="pfPacks"></div></div>
+    <div class="home-card cinema-card"><div id="pfCinema"></div></div>
   </div>
   <div class="home-card">
     <div class="sec-head"><h2>对局档案</h2><span class="sec-meta">最近 20 场 · 点开看关键回合时间线</span></div>

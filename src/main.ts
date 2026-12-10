@@ -182,6 +182,8 @@ function showPage(p0: Page) {
   $('view-battle').style.display = 'none';
   for (const [k, id] of Object.entries(PAGE_VIEW)) $(id).style.display = k === p ? '' : 'none';
   document.querySelectorAll('#topNav .tabs button').forEach(b => b.classList.toggle('on', (b as HTMLElement).dataset.page === p));
+  // 切页回顶（手机上构筑页能滚到 12000px，返回大厅时停在原地等于顶栏都看不见）
+  try { window.scrollTo(0, 0); } catch { /* noop */ }
   // 入场动画重播
   const v = $(PAGE_VIEW[p]); v.style.animation = 'none'; void v.offsetHeight; v.style.animation = '';
   renderNavWallet();
@@ -211,7 +213,7 @@ function renderNavWallet() {
   }
   const el = $('navWallet'); if (!el) return;
   const owned = Object.keys(save.collection).length;
-  el.innerHTML = `◈ <b>${save.gold}</b> · 💎 ${save.dust} · 图鉴 ${owned}/${COLLECTIBLE.length}`;
+  el.innerHTML = `◈ <b>${save.gold}</b> · 💎 ${save.dust}<span class="w-colls"> · 图鉴 ${owned}/${COLLECTIBLE.length}</span>`;
 }
 
 /** 大厅数据格（独立函数：开包后要原地重画，不能重建整页，否则揭示结果被清掉） */
@@ -1660,6 +1662,17 @@ function showWelcome() {
 $('battleBtn').onclick = onStartBattle;
 $('lobbyDeckBtn').onclick = () => showPage('builder');
 $('lobbyCollBtn').onclick = () => showPage('collection');
+// 开包抽卡：一步到「个人中心 · 开包」并把它滚进视野（手机上省掉翻页找入口）
+$('lobbyPackBtn').onclick = () => {
+  showPage('profile');
+  const host = $('pfPacks');
+  if (!host) return;
+  // 必须等这一帧布局落定再量；同步量会把滚动算空（实测 scrollY 仍为 0）
+  requestAnimationFrame(() => {
+    const y = Math.max(0, host.getBoundingClientRect().top + window.scrollY - 96);
+    try { window.scrollTo({ top: y, behavior: 'smooth' }); } catch { window.scrollTo(0, y); }
+  });
+};
 $('rankBtn').onclick = openLeaderboard;
 // 「查看完整规则」在大厅速览区（静态 DOM，重渲染不动它）
 $('rulesBtn').onclick = () => openRules('basic');
