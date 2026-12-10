@@ -1,7 +1,8 @@
 /** 卡牌与战斗的类型定义 —— 从 C# CardData / CardKeyword / SpellEffectType 移植 */
 
 export type CardType = 'Monster' | 'Spell' | 'Trap';
-export type Rarity = 'Common' | 'Uncommon' | 'Rare' | 'Epic' | 'Legendary';
+// Mythic = 院线隐藏卡专属档（比抽卡能出的 Legendary/金 高一档，不进抽卡池）
+export type Rarity = 'Common' | 'Uncommon' | 'Rare' | 'Epic' | 'Legendary' | 'Mythic';
 export type SpellEffect =
   | 'None' | 'Heal5' | 'DamageEnemy5' | 'DrawCard' | 'GainManaCrystal'
   | 'ChangeEnvironment' | 'DamageAllEnemyMinions' | 'DamageAllMinions' | 'BuffAllFriendlyMinions';

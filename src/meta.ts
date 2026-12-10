@@ -23,22 +23,33 @@ export const isCinemaCard = (c: CardDef) => c.folder === CINEMA_FOLDER;
 /** 抽卡/随机兜底用的池 = 可收集池扣除院线隐藏卡 */
 export const GACHA_POOL: CardDef[] = COLLECTIBLE.filter((c) => !isCinemaCard(c));
 
-// ── 经济常量（数值参照炉石，可按手感调）────────────────────────────
-export const PACK_COST = 100; // 一包含金币
-export const PACK_SIZE = 5; // 一包几张
-export const WIN_GOLD = 60; // 对战胜利奖励
+// ── 货币：游戏碎片（胶片碎片）────────────────────────────────────
+// 内部字段仍叫 gold（存档兼容），对外 UI 一律显示「碎片」。锚点：20 碎片 = 1 张卡。
+export const PACK_COST = 100; // 一包（5 张）= 100 碎片
+export const PACK_SIZE = 5;
+export const WIN_GOLD = 120; // 胜利奖励
+export const LOSS_GOLD = 60; // 失败安慰（减半，别让玩家白打）
 
-/** 合成一张需要的粉尘 / 分解一张回收的粉尘 */
+/**
+ * 统一保底：按「张」计数，不按包。
+ *  - 连续 100 抽（100 张）没出紫（Epic）→ 第 100 张强制紫
+ *  - 连续 1000 抽没出金（Legendary）→ 第 1000 张强制金
+ * 金也算紫（出了金，两个计数器一起清零）。旧版「每包首张必稀有」已废弃——那会让保底永远打不响。
+ */
+export const PITY_EPIC = 100;
+export const PITY_GOLD = 1000;
+
+/** 合成一张需要的粉尘 / 分解一张回收的粉尘（Mythic=隐藏卡只能院线兑换，不可合成/分解） */
 export const CRAFT_COST: Record<Rarity, number> = {
-  Common: 40, Uncommon: 100, Rare: 350, Epic: 750, Legendary: 1600,
+  Common: 40, Uncommon: 100, Rare: 350, Epic: 750, Legendary: 1600, Mythic: 2400,
 };
 export const DISCARD_GAIN: Record<Rarity, number> = {
-  Common: 10, Uncommon: 20, Rare: 55, Epic: 110, Legendary: 225,
+  Common: 10, Uncommon: 20, Rare: 55, Epic: 110, Legendary: 225, Mythic: 340,
 };
 
-/** 抽卡稀有度权重（一包首张必带「稀有及以上」保底，其余按此权重）*/
+/** 抽卡稀有度权重（实测：紫 2.6% 含保底、金 0.5%；Mythic 不进池，权重 0）*/
 const RARITY_WEIGHT: Record<Rarity, number> = {
-  Common: 60, Uncommon: 30, Rare: 7, Epic: 2.5, Legendary: 0.5,
+  Common: 60, Uncommon: 30, Rare: 7, Epic: 2.5, Legendary: 0.5, Mythic: 0,
 };
 const RARITIES: Rarity[] = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
 
@@ -56,8 +67,11 @@ export interface MatchRecord {
 
 export interface SaveData {
   version: number;
-  gold: number;
+  gold: number; // 游戏碎片（对外显示「碎片」）
   dust: number;
+  pulls: number; // 累计抽卡张数（保底计数的分母，也给玩家看）
+  pityEpic: number; // 距上次紫（含金）已抽多少张
+  pityGold: number; // 距上次金已抽多少张
   collection: Collection;
   deck: string[]; // 当前构筑（cardId 列表，可含重复，长度≤DECK_SIZE）
   wins: number;
@@ -71,13 +85,18 @@ export interface SaveData {
 }
 
 const SAVE_KEY = 'tcg-web-save-v1';
-const SAVE_VERSION = 2; // v2: 卡组 20→80（每场 100 张 = 80+20 场地卡），旧档自动补组
+// v2: 卡组 20→80（每场 100 张 = 80+20 场地卡），旧档自动补组
+// v3: 加保底计数器 pulls/pityEpic/pityGold（旧档缺字段→归零，不影响已有收藏）
+const SAVE_VERSION = 3;
 
 export function emptySave(): SaveData {
   return {
     version: SAVE_VERSION,
     gold: 0,
     dust: 0,
+    pulls: 0,
+    pityEpic: 0,
+    pityGold: 0,
     collection: {},
     deck: [],
     wins: 0,
@@ -154,45 +173,63 @@ export function grantNewbieGift(s: SaveData, rng: () => number = Math.random): S
   for (const id of picks) next.collection[id] = (next.collection[id] ?? 0) + 1;
   next.welcomeCards = [...picks];
   next.deck = starterDeckIds();
-  next.gold = PACK_COST * 2 + WIN_GOLD; // 够开 2 包 + 一点余量
+  next.gold = PACK_COST * 2 + WIN_GOLD; // 320 碎片：够开 3 包 + 余量
   next.dust = 300; // 够合成一张稀有体验合成机制
   next.onboarded = true;
   return next;
 }
 
 // ── 抽卡 ───────────────────────────────────────────────────────
-function pickRarity(rng: () => number, minRare: boolean): Rarity {
-  const table: Rarity[] = minRare ? ['Rare', 'Epic', 'Legendary'] : RARITIES;
-  const total = table.reduce((sum, r) => sum + RARITY_WEIGHT[r], 0);
+function pickRarity(rng: () => number): Rarity {
+  const total = RARITIES.reduce((sum, r) => sum + RARITY_WEIGHT[r], 0);
   let roll = rng() * total;
-  for (const r of table) { roll -= RARITY_WEIGHT[r]; if (roll <= 0) return r; }
-  return table[table.length - 1];
+  for (const r of RARITIES) { roll -= RARITY_WEIGHT[r]; if (roll <= 0) return r; }
+  return RARITIES[RARITIES.length - 1];
 }
 
 export interface OpenResult {
-  cards: { id: string; name: string; rarity: Rarity; duplicate: boolean; dustRefund: number }[];
+  cards: { id: string; name: string; rarity: Rarity; duplicate: boolean; dustRefund: number; pity: 'epic' | 'gold' | null }[];
   goldSpent: number; dustGained: number; save: SaveData;
 }
 
+/** 保底进度（给 UI 直接用）。 */
+export function pityProgress(s: SaveData) {
+  return {
+    epic: s.pityEpic ?? 0, epicMax: PITY_EPIC,
+    gold: s.pityGold ?? 0, goldMax: PITY_GOLD,
+    pulls: s.pulls ?? 0,
+  };
+}
+
 /**
- * 开一包：扣金币、出 PACK_SIZE 张卡（首张稀有保底）。
- * 重复卡自动转粉尘（炉石式，不做金卡）。rng 可注入。金币不足返回 ok 语义由调用方判（见 canOpen）。
+ * 开一包：扣碎片、出 PACK_SIZE 张卡，逐张结算统一保底（100 抽必紫 / 1000 抽必金）。
+ * 重复卡自动转粉尘（炉石式，不做金卡）。rng 可注入（测试用）。
  */
 export function openPack(s: SaveData, rng: () => number = Math.random): OpenResult {
-  const next: SaveData = { ...s, collection: { ...s.collection } };
+  const next: SaveData = {
+    ...s, collection: { ...s.collection },
+    pulls: s.pulls ?? 0, pityEpic: s.pityEpic ?? 0, pityGold: s.pityGold ?? 0,
+  };
   next.gold -= PACK_COST;
   const cards: OpenResult['cards'] = [];
   let dustGained = 0;
   for (let i = 0; i < PACK_SIZE; i++) {
-    const minRare = i === 0; // 首张保底稀有及以上
-    const rarity = pickRarity(rng, minRare);
+    next.pulls++; next.pityEpic++; next.pityGold++;
+    let rarity: Rarity;
+    let pity: 'epic' | 'gold' | null = null;
+    if (next.pityGold >= PITY_GOLD) { rarity = 'Legendary'; pity = 'gold'; }
+    else if (next.pityEpic >= PITY_EPIC) { rarity = 'Epic'; pity = 'epic'; }
+    else rarity = pickRarity(rng);
+    if (rarity === 'Legendary') { next.pityGold = 0; next.pityEpic = 0; }
+    else if (rarity === 'Epic') { next.pityEpic = 0; }
+
     let bucket = GACHA_POOL.filter((c) => c.rarity === rarity);
     if (!bucket.length) bucket = GACHA_POOL.filter((c) => c.rarity === 'Common');
     const card = bucket[Math.floor(rng() * bucket.length)];
     const dup = (next.collection[card.id] ?? 0) >= MAX_COPIES; // 满份数视为重复→转粉尘
     if (dup) { const gain = DISCARD_GAIN[card.rarity]; next.dust += gain; dustGained += gain; }
     else next.collection[card.id] = (next.collection[card.id] ?? 0) + 1;
-    cards.push({ id: card.id, name: card.name, rarity: card.rarity, duplicate: dup, dustRefund: dup ? DISCARD_GAIN[card.rarity] : 0 });
+    cards.push({ id: card.id, name: card.name, rarity: card.rarity, duplicate: dup, dustRefund: dup ? DISCARD_GAIN[card.rarity] : 0, pity });
   }
   return { cards, goldSpent: PACK_COST, dustGained, save: next };
 }
@@ -204,6 +241,7 @@ export const canOpenPack = (s: SaveData) => s.gold >= PACK_COST;
 export function craft(s: SaveData, cardId: string): { ok: boolean; save: SaveData; msg: string } {
   const card = CARD_BY_ID.get(cardId);
   if (!card) return { ok: false, save: s, msg: '未知卡牌' };
+  if (isCinemaCard(card)) return { ok: false, save: s, msg: '隐藏卡只能凭院线成就码兑换，不可合成' };
   if ((s.collection[cardId] ?? 0) >= MAX_COPIES)
     return { ok: false, save: s, msg: `已持有 ${MAX_COPIES} 份，先分解一张` };
   const cost = CRAFT_COST[card.rarity];
@@ -217,6 +255,7 @@ export function disenchant(s: SaveData, cardId: string): { ok: boolean; save: Sa
   const have = s.collection[cardId] ?? 0;
   if (have <= 0) return { ok: false, save: s, msg: '没有可分解的该卡' };
   const card = CARD_BY_ID.get(cardId)!;
+  if (isCinemaCard(card)) return { ok: false, save: s, msg: '隐藏卡不可分解（院线限定）' };
   const gain = DISCARD_GAIN[card.rarity];
   const next: SaveData = { ...s, collection: { ...s.collection, [cardId]: have - 1 }, dust: s.dust + gain };
   return { ok: true, save: next, msg: `分解「${card.name}」 +${gain} 粉尘` };
@@ -275,9 +314,9 @@ export function redeemCinemaCode(s: SaveData, code: string): CinemaResult {
   return { ok: true, save: next, msg: `院线成就达成，领取隐藏卡 ${cards.length} 张`, cards };
 }
 
-// ── 对战结算：胜场奖励金币 + 落一条复盘档案（最多留 20 场）──
+// ── 对战结算：胜/负发碎片（120/60）+ 落一条复盘档案（最多留 20 场）──
 export function recordMatch(s: SaveData, won: boolean, rec?: { opp: string; turns: number; log: { side: string; text: string }[] }): SaveData {
-  const gold = won ? WIN_GOLD : 0;
+  const gold = won ? WIN_GOLD : LOSS_GOLD;
   const next: SaveData = { ...s, wins: s.wins + (won ? 1 : 0), losses: s.losses + (won ? 0 : 1), gold: s.gold + gold };
   if (rec) {
     const entry: MatchRecord = { won, opp: rec.opp, turns: rec.turns, gold, at: Date.now(), log: rec.log.slice(-40) };

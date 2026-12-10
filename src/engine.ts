@@ -1,4 +1,4 @@
-import type { CardDef, EnvironmentDef, PlayerState, BattleState, Minion, Side } from './types';
+import type { CardDef, EnvironmentDef, PlayerState, BattleState, Minion, Side, Rarity } from './types';
 import { CONST } from './types';
 import cardsJson from './data_cards.json';
 import cinemaCardsJson from './data_cards_cinema.json';
@@ -6,7 +6,16 @@ import envsJson from './data_environments.json';
 import { resetSkillTurn } from './skills';
 
 // 平行宇宙电影院隐藏卡由 scripts/make-cinema-cards.py 从院线 manifest 生成，与常规卡池合并成同一权威表
-export const ALL_CARDS = [...cardsJson, ...cinemaCardsJson] as unknown as CardDef[];
+// 院线隐藏卡统一提升到 Mythic（隐藏）档：抽卡能出的天花板是 Legendary（金），隐藏卡高一级。
+// 数值同步抬一档（怪兽 +1/+1，法术不动）：稀有度不只是标签，「比金卡强」在卡面上读得出来。
+export const ALL_CARDS = [
+  ...(cardsJson as unknown as CardDef[]),
+  ...(cinemaCardsJson as unknown as CardDef[]).map((c) => ({
+    ...c,
+    rarity: 'Mythic' as Rarity,
+    ...(c.type === 'Monster' ? { attack: c.attack + 1, health: c.health + 1 } : {}),
+  })),
+];
 export const ENVS = envsJson as unknown as EnvironmentDef[];
 export const CARD_BY_ID = new Map(ALL_CARDS.map(c => [c.id, c]));
 

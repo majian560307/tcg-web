@@ -31,7 +31,7 @@ import {
 } from './net';
 import {
   type SaveData, loadSave, saveSave, grantNewbieGift,
-  openPack, canOpenPack, craft, disenchant, checkDeck, resolveDeckCards,
+  openPack, canOpenPack, craft, disenchant, checkDeck, resolveDeckCards, pityProgress,
   redeemCinemaCode, recordMatch, CINEMA_GRANTS, CINEMA_FILMS, CINEMA_FOLDER, isCinemaCard,
   OPPONENTS, deckFromIds, pickVenue, venueCards,
   COLLECTIBLE, PACK_COST, DECK_SIZE, FIELD_SIZE, MAX_COPIES, CRAFT_COST, DISCARD_GAIN,
@@ -43,7 +43,8 @@ const KW_ZH: Record<string, string> = {
   Taunt: '嘲讽', Shield: '圣盾', Lifesteal: '吸血', Venomous: '毒', Stun: '眩晕',
   Charge: '冲锋', Battlecry: '战吼', Deathrattle: '亡语', Stealth: '潜行', Reborn: '复生',
 };
-const RARITY_ZH: Record<Rarity, string> = { Common: '普通', Uncommon: '精良', Rare: '稀有', Epic: '史诗', Legendary: '传说' };
+const RARITY_ZH: Record<Rarity, string> = { Common: '普通', Uncommon: '精良', Rare: '稀有', Epic: '史诗', Legendary: '传说', Mythic: '隐藏' };
+const RARITY_ORDER: Rarity[] = ['Mythic', 'Legendary', 'Epic', 'Rare', 'Uncommon', 'Common'];
 
 let save: SaveData = loadSave();
 let st: BattleState;
@@ -210,7 +211,7 @@ function renderNavWallet() {
   }
   const el = $('navWallet'); if (!el) return;
   const owned = Object.keys(save.collection).length;
-  el.innerHTML = `🪙 <b>${save.gold}</b> · 💎 ${save.dust} · 图鉴 ${owned}/${COLLECTIBLE.length}`;
+  el.innerHTML = `◈ <b>${save.gold}</b> · 💎 ${save.dust} · 图鉴 ${owned}/${COLLECTIBLE.length}`;
 }
 
 /** 费用曲线柱状图：只返回柱子（宿主元素自身带 .curve 类，勿再包一层 .curve——否则子项宽度塌成 0）。 */
@@ -228,7 +229,7 @@ function renderLobby() {
   const owned = Object.keys(save.collection).length;
   $('homeStats').innerHTML = `
     <div class="stat"><div class="v">${save.wins}胜 ${save.losses}负</div><div class="k">战绩</div></div>
-    <div class="stat"><div class="v" style="color:var(--gold)">🪙 ${save.gold}</div><div class="k">金币（100 = 1 包）</div></div>
+    <div class="stat"><div class="v" style="color:var(--gold)">◈ ${save.gold}</div><div class="k">碎片（100 = 1 包）</div></div>
     <div class="stat"><div class="v" style="color:var(--r-Epic)">💎 ${save.dust}</div><div class="k">粉尘（合成用）</div></div>
     <div class="stat"><div class="v">${owned}/${COLLECTIBLE.length}</div><div class="k">已收藏卡种</div></div>`;
   renderFxToggles();
@@ -348,8 +349,8 @@ function endMatch(won: boolean | null, serverSettled = false) {
     const before = save.gold;
     save = recordMatch(save, won, { opp: currentOpp.name, turns: st.turn, log: st.log });
     $('overR').textContent = won
-      ? `获得 🪙${save.gold - before} 金币`
-      : '输了不扣钱，攒金币靠赢';
+      ? `获得 ◈${save.gold - before} 碎片`
+      : '输了不扣钱，攒碎片靠赢';
   } else $('overR').textContent = '逃跑不计胜负、不发奖励';
   save = persist(save);
   if (!serverSettled && isLoggedIn() && won !== null) reportResult(won, myName()); // 全服战绩（模拟/单机局）
@@ -895,7 +896,7 @@ function openPanel(title: string, meta: string, body: () => void) {
   (window as any).__panelRerender = rerender;
   rerender();
 }
-function panelMetaFor() { return `🪙${save.gold} · 💎${save.dust}`; }
+function panelMetaFor() { return `◈${save.gold} · 💎${save.dust}`; }
 function closePanel() { $('panel').classList.remove('open'); }
 $('panelClose').onclick = closePanel;
 
@@ -1005,7 +1006,7 @@ function renderCollectionPage() {
         <input id="collQ" placeholder="搜名称或效果…" value="${collQuery}" style="flex:1;min-width:130px" />
         <select id="collR">
           <option value="all">全部稀有度</option>
-          ${(['Legendary','Epic','Rare','Uncommon','Common'] as Rarity[]).map(r => `<option value="${r}" ${collRarity === r ? 'selected' : ''}>${RARITY_ZH[r]}</option>`).join('')}
+          ${RARITY_ORDER.map(r => `<option value="${r}" ${collRarity === r ? 'selected' : ''}>${RARITY_ZH[r]}</option>`).join('')}
         </select>
         <select id="collO">
           <option value="all" ${collOwned === 'all' ? 'selected' : ''}>已拥+未拥</option>
@@ -1023,7 +1024,7 @@ function renderCollectionPage() {
     </div>`;
   const rerun = () => {
     const q = collQuery.trim().toLowerCase();
-    const RORD: Record<Rarity, number> = { Common: 0, Uncommon: 1, Rare: 2, Epic: 3, Legendary: 4 };
+    const RORD: Record<Rarity, number> = { Common: 0, Uncommon: 1, Rare: 2, Epic: 3, Legendary: 4, Mythic: 5 };
     let list = COLLECTIBLE.filter(c => {
       if (collRarity !== 'all' && c.rarity !== collRarity) return false;
       const own = (save.collection[c.id] ?? 0) > 0;
@@ -1133,7 +1134,7 @@ function renderBuilderPage() {
   const ownedCards = COLLECTIBLE.filter(c => (save.collection[c.id] ?? 0) > 0);
   $('libCnt').textContent = `${ownedCards.length} 种可入组`;
   const rarSel = $('libR') as HTMLSelectElement;
-  rarSel.innerHTML = `<option value="all">全部稀有度</option>` + (['Legendary','Epic','Rare','Uncommon','Common'] as Rarity[]).map(r => `<option value="${r}" ${libRarity === r ? 'selected' : ''}>${RARITY_ZH[r]}</option>`).join('');
+  rarSel.innerHTML = `<option value="all">全部稀有度</option>` + RARITY_ORDER.map(r => `<option value="${r}" ${libRarity === r ? 'selected' : ''}>${RARITY_ZH[r]}</option>`).join('');
   const costSel = $('libC') as HTMLSelectElement;
   costSel.innerHTML = `<option value="all">全部费用</option>` + [0,1,2,3,4,5,6].map(n => `<option value="${n}" ${libCost === String(n) ? 'selected' : ''}>${n === 6 ? '6+' : n} 费</option>`).join('');
   const qEl = $('libQ') as HTMLInputElement;
@@ -1182,15 +1183,27 @@ function renderBuilderPage() {
   rerun();
 }
 
+/** 保底进度组件：累计抽数 + 紫/金两条细进度。数字给足，别让玩家自己算。 */
+function pityBarHTML(s: SaveData): string {
+  const p = pityProgress(s);
+  const ePct = Math.min(100, (p.epic / p.epicMax) * 100);
+  const gPct = Math.min(100, (p.gold / p.goldMax) * 100);
+  return `<div class="pity" id="pityBar">
+    <div class="pity-h">累计 <b>${p.pulls}</b> 抽</div>
+    <div class="meter e"><span class="lab">紫保底</span><span class="track"><i style="width:${ePct.toFixed(1)}%"></i></span><span class="num">${p.epic}/${p.epicMax}</span></div>
+    <div class="meter g"><span class="lab">金保底</span><span class="track"><i style="width:${gPct.toFixed(1)}%"></i></span><span class="num">${p.gold}/${p.goldMax}</span></div>
+  </div>`;
+}
+
 // ── 开包（个人中心分区；渲染进任意宿主）──
 function renderPacksInto(host: HTMLElement) {
   host.innerHTML = `
-    <div class="sec-head"><h2>开包</h2><span class="sec-meta">🪙${save.gold} · 一包 ${PACK_COST}</span></div>
-    <div style="color:var(--dim);font-size:13px;margin-bottom:6px">
-      每包 5 张随机卡，首张必出<b style="color:var(--r-Rare)">稀有</b>及以上；
-      重复卡自动分解成粉尘（💎），粉尘可在图鉴详情里合成指定卡。
+    <div class="sec-head"><h2>开包</h2><span class="sec-meta">◈${save.gold} · 一包 ${PACK_COST}</span></div>
+    <div style="color:var(--dim);font-size:13px;margin-bottom:8px">
+      每包 <b style="color:var(--warm)">5 张</b> · <b style="color:var(--warm)">20 碎片/张</b>；重复卡自动分解成粉尘（💎），粉尘可在图鉴详情里合成指定卡。
     </div>
-    <div><button id="buyPack" ${canOpenPack(save) ? '' : 'disabled'}>购买并开一包（🪙${PACK_COST}）</button></div>
+    ${pityBarHTML(save)}
+    <div><button id="buyPack" ${canOpenPack(save) ? '' : 'disabled'}>购买并开一包（◈${PACK_COST}）</button></div>
     <div class="pack-cards" id="packOut"></div>`;
   $('buyPack').onclick = () => {
     if (!canOpenPack(save)) return;
@@ -1200,8 +1213,11 @@ function renderPacksInto(host: HTMLElement) {
       <div class="pack-card tilt-src" data-i="${i}" style="border-color:var(--r-${c.rarity});animation-delay:${i * 0.12}s">
         <div class="art">${cardArtHTML(CARD_BY_ID.get(c.id)!, 60)}</div>
         <div class="n">${c.name}</div>
-        <div class="tag" style="color:var(--r-${c.rarity})">${RARITY_ZH[c.rarity]}</div>
-        <div class="tag ${c.duplicate ? 'dup' : 'new'}">${c.duplicate ? `重复 → 💎+${c.dustRefund}` : '新卡！'}</div>
+        <div class="tags">
+          <div class="tag" style="color:var(--r-${c.rarity})">${RARITY_ZH[c.rarity]}</div>
+          <div class="pity-slot">${c.pity ? `<span class="tag pity ${c.pity === 'gold' ? 'g' : 'e'}">保底·${c.pity === 'gold' ? '金' : '紫'}</span>` : ''}</div>
+          <div class="tag ${c.duplicate ? 'dup' : 'new'}">${c.duplicate ? `重复 → 💎+${c.dustRefund}` : '新卡！'}</div>
+        </div>
       </div>`).join('');
     // 闪卡待遇：揭示出来的卡挂全息视差，点开可看详情
     Array.from($('packOut').children).forEach((el, i) => {
@@ -1214,7 +1230,8 @@ function renderPacksInto(host: HTMLElement) {
     // 只刷新货币/按钮态，不重建分区（否则开包揭示会被清空）
     renderNavWallet();
     ($('buyPack') as HTMLButtonElement).disabled = !canOpenPack(save);
-    host.querySelector('.sec-meta')!.textContent = `🪙${save.gold} · 一包 ${PACK_COST}`;
+    host.querySelector('.sec-meta')!.textContent = `◈${save.gold} · 一包 ${PACK_COST}`;
+    const pb = $('pityBar'); if (pb) pb.outerHTML = pityBarHTML(save);
   };
 }
 
@@ -1311,14 +1328,14 @@ function renderProfile() {
   const winRate = save.wins + save.losses > 0 ? Math.round(save.wins / (save.wins + save.losses) * 100) : 0;
   $('pfStats').innerHTML = `
     <div class="stat"><div class="v">${save.wins}胜 ${save.losses}负</div><div class="k">总战绩 · 胜率 ${winRate}%</div></div>
-    <div class="stat"><div class="v" style="color:var(--gold)">🪙 ${save.gold}</div><div class="k">金币</div></div>
+    <div class="stat"><div class="v" style="color:var(--gold)">◈ ${save.gold}</div><div class="k">碎片</div></div>
     <div class="stat"><div class="v" style="color:var(--r-Epic)">💎 ${save.dust}</div><div class="k">粉尘</div></div>
     <div class="stat"><div class="v">${owned}/${COLLECTIBLE.length}</div><div class="k">图鉴收集</div></div>
     <div class="stat"><div class="v" style="color:var(--amber)">${save.cinemaRedeemed.length}/${CINEMA_FILMS.length}</div><div class="k">成就墙点亮</div></div>
     <div class="stat"><div class="v">${save.deck.length}/${DECK_SIZE}</div><div class="k">出战牌组</div></div>`;
   // 签名卡：拥有卡里稀有度最高的一张（可轮换），挂全息视差
   const ownedList = COLLECTIBLE.filter(c => (save.collection[c.id] ?? 0) > 0);
-  const RORD: Record<Rarity, number> = { Common: 0, Uncommon: 1, Rare: 2, Epic: 3, Legendary: 4 };
+  const RORD: Record<Rarity, number> = { Common: 0, Uncommon: 1, Rare: 2, Epic: 3, Legendary: 4, Mythic: 5 };
   const sigPool = [...ownedList].sort((a, b) => RORD[b.rarity] - RORD[a.rarity] || b.cost - a.cost);
   const sigHost = $('pfSig');
   sigHost.innerHTML = '';
@@ -1354,7 +1371,7 @@ function historyHTML() {
         <summary>
           <span class="res ${h.won ? 'w' : 'l'}">${h.won ? '胜' : '负'}</span>
           <span class="opp">对 ${h.opp}</span>
-          <span class="meta">${h.turns} 回合 · ${when}${h.gold ? ` · 🪙+${h.gold}` : ''}</span>
+          <span class="meta">${h.turns} 回合 · ${when}${h.gold ? ` · ◈+${h.gold}` : ''}</span>
         </summary>
         <div class="timeline">${h.log.map(l => `<div class="tl-node"><span class="who ${l.side === 'player' ? 'me' : l.side === 'enemy' ? 'foe' : 'sys'}">${l.side === 'player' ? '你' : l.side === 'enemy' ? h.opp : '宇宙'}</span>${l.text}</div>`).join('')}</div>
       </details>`;
@@ -1383,7 +1400,7 @@ function showWelcome() {
     <div style="color:var(--dim);font-size:14px;line-height:1.9;margin-bottom:18px">
       一套 <b style="color:var(--gold)">${DECK_SIZE} 张</b>新手牌组已组好，直接开打就行。<br>
       每场固定 100 张进场：你的 ${DECK_SIZE} 张卡组 ＋ 宇宙借给双方的 ${FIELD_SIZE} 张宇宙卡（双方相同、不占卡组名额）。<br>
-      另外随机抽了 <b style="color:var(--gold)">${cards.length} 张散卡</b>给你——对战赢金币、开包、找电影院领赠礼码，慢慢攒出自己的卡池。<br>
+      另外随机抽了 <b style="color:var(--gold)">${cards.length} 张散卡</b>给你——对战赢碎片、开包、找电影院领赠礼码，慢慢攒出自己的卡池。<br>
       对面坐的都是虚拟玩家（程序代打）——按设定，她们是其他时间线的衍月分身，但入乡随俗学了真人取网名、攒卡组。打赢一个换一个。
     </div>
     <div class="grid-cards">${cards.map(c => `
@@ -1517,7 +1534,7 @@ function adminRowsHTML(): string {
     return `<div class="ad-row${adminSel === r.id ? ' sel' : ''}" data-id="${r.id}">
       <div class="ad-who"><b>${esc(nm)}</b>${r.is_admin ? '<span class="ad-badge adm">管理员</span>' : ''}${r.banned ? '<span class="ad-badge ban">已封禁</span>' : ''}
         <div class="ad-em">${esc(r.email)} · ID ${r.id}</div></div>
-      <div class="ad-n ad-gold${r.gold ? '' : ' ad-zero'}"><i class="ad-lb">金币</i><b>${r.gold}</b></div>
+      <div class="ad-n ad-gold${r.gold ? '' : ' ad-zero'}"><i class="ad-lb">碎片</i><b>${r.gold}</b></div>
       <div class="ad-n ad-dust${r.dust ? '' : ' ad-zero'}"><i class="ad-lb">粉尘</i>${r.dust}</div>
       <div class="ad-n"><i class="ad-lb">卡牌</i>${r.cards}<span class="ad-dim">/${COLLECTIBLE.length}</span></div>
       <div class="ad-n"><i class="ad-lb">战绩</i>${st}</div>
@@ -1555,7 +1572,7 @@ async function renderAdminPage() {
     if (adminRows.some((r) => r.id === adminSel)) void openAdminEditor(adminSel, true);
     else { adminSel = null; box.innerHTML = ''; }
   } else if (!box.innerHTML.trim()) {
-    box.innerHTML = '<div class="home-card ad-hint">点玩家的「管理」调出存档编辑：金币/粉尘/胜负/收藏/卡组都能直接改写。</div>';
+    box.innerHTML = '<div class="home-card ad-hint">点玩家的「管理」调出存档编辑：碎片/粉尘/胜负/收藏/卡组都能直接改写。</div>';
   }
 }
 
@@ -1570,7 +1587,7 @@ function adminFillEditor(d: any) {
       <span class="sec-meta">${esc(r.email)}${r.is_admin ? ' · 管理员' : ''} · ${j ? `存档 ${esc(String(d.updated_at || r.save_at || '').slice(0, 16).replace('T', ' '))}` : '云端无存档'}</span></div>
     <div class="ad-ed-grid">
       <div class="ad-f ad-f-wide"><label>玩家名</label><input id="adName" maxlength="24" value="${esc(nm)}" /></div>
-      <div class="ad-f"><label>金币</label><input id="adGold" type="number" min="0" value="${j ? Number(j.gold) || 0 : 0}" /></div>
+      <div class="ad-f"><label>碎片</label><input id="adGold" type="number" min="0" value="${j ? Number(j.gold) || 0 : 0}" /></div>
       <div class="ad-f"><label>粉尘</label><input id="adDust" type="number" min="0" value="${j ? Number(j.dust) || 0 : 0}" /></div>
       <div class="ad-f"><label>胜场</label><input id="adWins" type="number" min="0" value="${Number(r.wins) || 0}" /></div>
       <div class="ad-f"><label>负场</label><input id="adLosses" type="number" min="0" value="${Number(r.losses) || 0}" /></div>

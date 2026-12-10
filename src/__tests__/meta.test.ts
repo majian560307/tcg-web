@@ -3,7 +3,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import {
-  COLLECTIBLE, PACK_SIZE, PACK_COST, DECK_SIZE, FIELD_SIZE, MAX_COPIES, CRAFT_COST, DISCARD_GAIN,
+  COLLECTIBLE, GACHA_POOL, PACK_SIZE, PACK_COST, DECK_SIZE, FIELD_SIZE, MAX_COPIES, CRAFT_COST, DISCARD_GAIN,
+  WIN_GOLD, LOSS_GOLD, PITY_EPIC, PITY_GOLD,
   emptySave, grantNewbieGift, openPack, canOpenPack, craft, disenchant,
   checkDeck, redeemCinemaCode, recordMatch, isCinemaCard, CINEMA_GRANTS,
   VENUES, venueCards, OPPONENTS, deckFromIds,
@@ -28,16 +29,72 @@ describe('新手礼盒', () => {
 });
 
 describe('开包', () => {
-  it('每包 PACK_SIZE 张、扣 PACK_COST 金币、首张必为稀有及以上', () => {
+  it('每包 PACK_SIZE 张、扣 PACK_COST 碎片、张数累计到 pulls', () => {
     let s = { ...emptySave(), gold: 10000 };
     for (let i = 0; i < 30; i++) {
       const r = openPack(s, Math.random);
       expect(r.cards).toHaveLength(PACK_SIZE);
       expect(r.goldSpent).toBe(PACK_COST);
       expect(r.save.gold).toBe(s.gold - PACK_COST);
-      expect(['Rare', 'Epic', 'Legendary']).toContain(r.cards[0].rarity);
+      expect(r.save.pulls).toBe(s.pulls + PACK_SIZE);
       s = r.save;
     }
+  });
+
+  it('保底：rng 全出最低档时，第 100 抽必出紫（Epic）', () => {
+    // rng 恒为 0 → 权重表的第一个（Common），没有保底就永远出不了紫
+    const zero = () => 0;
+    let s = { ...emptySave(), gold: PACK_COST * 200 };
+    let epicAt = 0, pulls = 0;
+    for (let i = 0; i < 20; i++) {
+      const r = openPack(s, zero);
+      for (const c of r.cards) {
+        pulls++;
+        if (!epicAt && (c.rarity === 'Epic' || c.rarity === 'Legendary')) epicAt = pulls;
+      }
+      s = r.save;
+    }
+    expect(epicAt).toBe(PITY_EPIC); // 正好第 100 张，不多不少
+    expect(s.pityEpic).toBe(0); // 第 100 张刚清零，20 包正好停在那一刻
+  });
+
+  it('保底：rng 全出最低档时，第 1000 抽必出金（Legendary）', () => {
+    const zero = () => 0;
+    let s = { ...emptySave(), gold: PACK_COST * 400 };
+    let goldAt = 0, pulls = 0;
+    for (let i = 0; i < 200 && !goldAt; i++) {
+      const r = openPack(s, zero);
+      for (const c of r.cards) {
+        pulls++;
+        if (!goldAt && c.rarity === 'Legendary') goldAt = pulls;
+      }
+      s = r.save;
+    }
+    expect(goldAt).toBe(PITY_GOLD);
+    expect(s.pityGold).toBe(0);
+  });
+
+  it('隐藏卡（Mythic）不进抽卡池，且比金卡高一档', () => {
+    expect(GACHA_POOL.some((c) => isCinemaCard(c))).toBe(false);
+    expect(GACHA_POOL.some((c) => c.rarity === 'Mythic')).toBe(false);
+    const hidden = COLLECTIBLE.filter(isCinemaCard);
+    expect(hidden.length).toBeGreaterThan(0);
+    for (const c of hidden) expect(c.rarity).toBe('Mythic');
+    // 抽卡能出的最高档只能是 Legendary
+    const s = { ...emptySave(), gold: PACK_COST * 60 };
+    let st = s;
+    for (let i = 0; i < 60; i++) {
+      const r = openPack(st, Math.random);
+      for (const c of r.cards) expect(['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary']).toContain(c.rarity);
+      st = r.save;
+    }
+  });
+
+  it('隐藏卡不可合成、不可分解', () => {
+    const hidden = COLLECTIBLE.find(isCinemaCard)!;
+    const s = { ...emptySave(), dust: 99999, collection: { [hidden.id]: 1 } };
+    expect(craft(s, hidden.id).ok).toBe(false);
+    expect(disenchant(s, hidden.id).ok).toBe(false);
   });
   it('重复卡转粉尘、新卡入收藏', () => {
     let s = { ...emptySave(), gold: 100000 };
@@ -171,13 +228,14 @@ describe('场地与 100 张进场规模', () => {
 });
 
 describe('对战结算', () => {
-  it('胜利 +金币 +胜场，失败只记负场', () => {
+  it('胜利 +WIN_GOLD、失败 +LOSS_GOLD（安慰半额）', () => {
     const s = { ...emptySave(), gold: 0 };
     const w = recordMatch(s, true);
-    expect(w.gold).toBeGreaterThan(0);
+    expect(w.gold).toBe(WIN_GOLD);
     expect(w.wins).toBe(1);
+    expect(w.losses).toBe(0);
     const l = recordMatch(w, false);
-    expect(l.gold).toBe(w.gold);
+    expect(l.gold).toBe(WIN_GOLD + LOSS_GOLD);
     expect(l.losses).toBe(1);
   });
 
