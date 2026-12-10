@@ -731,6 +731,8 @@ renderGateFan();
 function updateGate() {
   const g = $('gate');
   if (!g) return;
+  // 门开着时锁住页面滚动：否则文档那条自定义金滚动条会露在最右缘，像一条多余金线
+  document.documentElement.classList.toggle('gate-open', !netUser);
   if (netUser) {
     g.classList.remove('open');
     if (!document.body.classList.contains('in-battle')) playTrack('lobby');  // 存档已登录时补齐大厅曲

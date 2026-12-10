@@ -392,6 +392,7 @@
   /* 满屏覆盖层不该出现滚动条：自定义滚动条会在右缘留一条金线 */
   #gate { scrollbar-width:none; -ms-overflow-style:none; }
   #gate::-webkit-scrollbar { width:0; height:0; }
+  html.gate-open, html.gate-open body { overflow:hidden !important; }
   /* 取景网格：压暗到 .14，别把底图的暗部搅浑 */
   #gate::before { content:""; position:absolute; inset:0; pointer-events:none; opacity:.14;
     background-image:linear-gradient(rgba(212,168,67,.06) 1px,transparent 1px),
