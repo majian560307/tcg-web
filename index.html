@@ -6,9 +6,9 @@
 <title>平行宇宙大乱斗 · 衍月之痕</title>
 <style>
   :root {
-    --bg: #05060f; --bg2:#0a0e1c; --panel: rgba(12,16,32,.85); --line: rgba(212,168,67,.22);
+    --bg: #05060f; --bg2:#0a0e1c; --panel: rgba(9,14,30,.58); --line: rgba(212,168,67,.22);
     --cyan:#d4a843; --magenta:#ff2d95; --violet:#a15bff; --amber:#ffd24a;
-    --ink:#f0ece4; --dim:#767060;
+    --ink:#f0ece4; --dim:#b3aa97;
     --hp:#ff4d6d; --hp-glow:rgba(255,77,109,.55);
     --mana:#00e8ff; --mana-glow:rgba(0,232,255,.5);
     --gold:#d4a843; /* 兼容旧代码里的 --gold：金色强调统一成主霓虹青 */
@@ -17,7 +17,7 @@
     --clip-sm: polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);
   }
   * { box-sizing:border-box; margin:0; padding:0; }
-  html,body { background:var(--bg); }
+  html,body { background:var(--bg); overflow-x:hidden; }
   html {
     background:
       radial-gradient(1200px 700px at 50% -10%, rgba(212,168,67,.10), transparent 60%),
@@ -111,7 +111,7 @@
   .home-card {
     border:1px solid var(--line); border-radius:0; background:var(--panel); padding:20px;
     clip-path:var(--clip); position:relative;
-    backdrop-filter:blur(6px);
+    backdrop-filter:blur(16px) saturate(1.15);
     box-shadow:0 0 0 1px rgba(0,0,0,.4), 0 10px 40px rgba(0,0,0,.5), inset 0 0 30px rgba(212,168,67,.04);
   }
   .home-card::before{
@@ -224,8 +224,8 @@
   /* 登录页：照搬电影院 scene-login 结构——毛玻璃金边面板 + 标签式字段，登录完直接落进大厅 */
   #gate { position:fixed; inset:0; z-index:9100; display:none; place-items:center;
     background:
-      radial-gradient(ellipse 32% 46% at 50% 50%, rgba(4,5,13,.90), rgba(4,5,13,.62) 55%, rgba(4,5,13,.10) 100%),
-      linear-gradient(180deg, rgba(4,5,13,.62) 0%, rgba(4,5,13,.18) 34%, rgba(4,5,13,.30) 66%, rgba(4,5,13,.72) 100%),
+      radial-gradient(ellipse 26% 38% at 50% 50%, rgba(4,5,13,.52), rgba(4,5,13,.26) 60%, rgba(4,5,13,0) 100%),
+      linear-gradient(180deg, rgba(4,5,13,.30) 0%, rgba(4,5,13,.04) 30%, rgba(4,5,13,.06) 62%, rgba(4,5,13,.34) 100%),
       url("/login-bg.webp") center/cover no-repeat,
       linear-gradient(165deg, var(--bg2) 0%, var(--bg) 60%, #070511 100%); }
   #gate.open { display:grid; }
@@ -234,7 +234,7 @@
       linear-gradient(90deg, rgba(212,168,67,.05) 1px,transparent 1px);
     background-size:44px 44px; mask-image:radial-gradient(ellipse at 50% 40%,#000,transparent 78%); }
   .gate-wrap { width:100%; max-width:452px; padding:0 24px; position:relative; }
-  .gate-box { background:rgba(12,16,32,.72); border:1px solid rgba(212,168,67,.28);
+  .gate-box { background:rgba(10,15,30,.56); border:1px solid rgba(212,168,67,.30);
     border-radius:14px; backdrop-filter:blur(20px); padding:36px 34px 26px; text-align:center;
     box-shadow:0 0 60px rgba(212,168,67,.12), 0 20px 60px rgba(0,0,0,.5);
     animation:gateIn .8s ease-out both; }
@@ -687,7 +687,8 @@
     display:flex; flex-direction:column; box-shadow:-18px 0 50px rgba(0,0,0,.6);
     clip-path:polygon(0 0,100% 0,100% 100%,12px 100%,0 calc(100% - 12px));
   }
-  #drawer.open { transform:translateX(0); }
+  #drawer:not(.open) { visibility:hidden; }
+  #drawer.open { transform:translateX(0); visibility:visible; }
   #drawer header { display:flex; align-items:center; gap:10px; padding:14px 18px; border-bottom:1px solid var(--line); }
   #drawer header h2 { color:var(--cyan); font-size:16px; flex:1; letter-spacing:2px; }
   #drawer .body { flex:1; overflow-y:auto; padding:16px 18px; }
@@ -720,19 +721,46 @@
   /* ── 背景衬底：大厅/全站=未来基地整备室 ── */
   .bg-blur, .bg-core { position:fixed; inset:0; z-index:0; pointer-events:none;
     background-image:url("/lobby-bg.webp"); background-repeat:no-repeat; background-position:center 42%; }
-  .bg-blur { background-size:cover; filter:blur(26px) brightness(.34) saturate(1.25); transform:scale(1.1); }
-  .bg-core { z-index:1; background-size:cover; filter:brightness(.56) saturate(1.08) contrast(1.04);
+  .bg-blur { background-size:cover; filter:blur(26px) brightness(.62) saturate(1.3); transform:scale(1.1); }
+  .bg-core { z-index:1; background-size:cover; filter:brightness(.94) saturate(1.12) contrast(1.02);
     -webkit-mask-image:radial-gradient(ellipse 78% 74% at 50% 46%,#000 30%,rgba(0,0,0,.72) 68%,transparent 96%);
             mask-image:radial-gradient(ellipse 78% 74% at 50% 46%,#000 30%,rgba(0,0,0,.72) 68%,transparent 96%); }
-  /* 整备室太亮的地方压一层墨蓝，保证面板/文字的对比度 */
+  /* 亮背景下只压一层很轻的墨蓝，保住文字对比度又不压暗画面 */
   .bg-core::after { content:""; position:absolute; inset:0;
-    background:radial-gradient(ellipse 62% 52% at 50% 52%, rgba(5,6,15,.38), rgba(5,6,15,.10) 72%, transparent 100%),
-      linear-gradient(180deg, rgba(5,6,15,.35), transparent 30%, transparent 70%, rgba(5,6,15,.55)); }
+    background:linear-gradient(180deg, rgba(5,6,15,.30), transparent 22%, transparent 72%, rgba(5,6,15,.34)); }
+
+  /* ── 手机竖屏：换 9:16 竖版底图，16:9 横图在竖屏会被裁成中间一条 ── */
+  @media (max-aspect-ratio:1/1) {
+    .bg-blur, .bg-core { background-image:url("/lobby-bg-m.webp"); background-position:center 50%; }
+    .bg-blur { filter:blur(22px) brightness(.66) saturate(1.3); }
+    .bg-core { filter:brightness(.98) saturate(1.12) contrast(1.02);
+      -webkit-mask-image:radial-gradient(ellipse 96% 66% at 50% 46%,#000 34%,rgba(0,0,0,.7) 74%,transparent 98%);
+              mask-image:radial-gradient(ellipse 96% 66% at 50% 46%,#000 34%,rgba(0,0,0,.7) 74%,transparent 98%); }
+    .bg-core::after { background:linear-gradient(180deg, rgba(5,6,15,.26), transparent 20%, transparent 74%, rgba(5,6,15,.30)); }
+    #gate { background:
+        radial-gradient(ellipse 92% 22% at 50% 48%, rgba(4,5,13,.50), rgba(4,5,13,.24) 62%, rgba(4,5,13,0) 100%),
+        linear-gradient(180deg, rgba(4,5,13,.28) 0%, rgba(4,5,13,.04) 26%, rgba(4,5,13,.06) 62%, rgba(4,5,13,.32) 100%),
+        url("/login-bg-m.webp") center/cover no-repeat,
+        linear-gradient(165deg, var(--bg2) 0%, var(--bg) 60%, #070511 100%); }
+    .gate-wrap { padding:0 16px; }
+    .gate-box { padding:30px 22px 22px; }
+    /* 导航条：手机上会折成 121px 高（品牌+4个标签+钱包挤不下）→ 压成单行 52px */
+    #topNav { gap:8px; padding:8px 10px; }
+    #topNav .brand { font-size:13px; letter-spacing:.06em; }
+    #topNav .brand span { display:none; }
+    #topNav .tabs { overflow-x:auto; gap:2px; scrollbar-width:none; }
+    #topNav .tabs::-webkit-scrollbar { display:none; }
+    #topNav .tabs button { padding:7px 9px !important; font-size:12px !important; letter-spacing:0; white-space:nowrap; }
+    #topNav .wallet { font-size:11px; }
+    /* 竖屏去掉战场 6° 透视（透视会把右侧挤出屏幕） */
+    .battle-plane { transform:none; }
+
+  }
 
   @media (max-width:720px) {
     #view-home { padding:18px 12px; }
     #view-home h1 { font-size:30px; letter-spacing:5px; }
-    .home-grid { grid-template-columns:1fr; }
+    .home-grid, .mode-grid { grid-template-columns:1fr; }
     .zone { min-height:96px; padding:6px 8px; gap:6px; }
     .lane { width:64px; height:82px; }
     .hero { width:74px; }
