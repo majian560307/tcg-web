@@ -62,6 +62,8 @@ export function playCard(st: BattleState, side: Side, handIndex: number, target?
   }
 
   if (card.type === 'Spell') {
+    // 道具卡发动也要出大图：先记一条 spell 演出事件，fx.ts 在结算前把卡面打到屏心
+    (st.fxq ??= []).push({ t: 'spell', side, cardId: card.id });
     applyEffect(st, side, card.spellEffect, card.effectValue, card, { healChannel: 'Spell' });
     // 法术/陷阱技能：onPlay 一次性追加（fireSkills 无 subject=遍历己方场，法术本体不在场→用 spellSkill 直发）
     if (card.skill && card.skill.trigger === 'onPlay' && st.phase === 'playing') {

@@ -941,6 +941,7 @@ function showCardModal(c: CardDef) {
     ? `<img src="${c.poster}" alt="${c.name} 海报卡面" />`
     : cardArtHTML(c, 210);
   const craftable = CRAFT_COST[c.rarity] <= save.dust;
+  const hidden = isCinemaCard(c);
   $('cardModalBody').innerHTML = `
     <div class="hdr">
       <div><div class="nm">${c.name}</div>
@@ -953,13 +954,15 @@ function showCardModal(c: CardDef) {
       ${kw.length ? `<div style="color:var(--dim);margin-top:4px">${kw.join(' / ')}</div>` : ''}
       ${c.skill ? `<div style="color:#8fe8ff;margin-top:6px">✦ ${c.skill.text}</div>` : ''}
     </div>
-    ${film ? `<div class="flavor">隐藏卡 · 出自《${film.title}》（${film.planeName} 位面）。能力取自原片剧情，卡面即海报。</div>` : ''}
+    ${film ? `<div class="flavor">隐藏卡 · 出自《${film.title}》${film.planeName ? `（${film.planeName} 位面）` : ''}。能力取自原片剧情，卡面即海报。</div>` : ''}
     <div class="sec"><b>收藏与牌组</b>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
         <span>拥有 <b style="color:var(--cyan)">${own}</b>/${MAX_COPIES} 份 · 牌组 ${inDeck} 张${film ? ' · <span style="color:var(--gold)">不在抽卡池，凭成就码兑换</span>' : ''}</span>
         <span>
-          <button id="cmCraft" ${craftable ? '' : 'disabled'} title="${craftable ? '' : `粉尘不足 💎${CRAFT_COST[c.rarity]}`}">合成 💎${CRAFT_COST[c.rarity]}</button>
-          <button id="cmDispel" ${own ? '' : 'disabled'}>分解 +💎${DISCARD_GAIN[c.rarity]}</button>
+          ${hidden
+            ? `<span style="color:var(--gold);font-size:12.5px;letter-spacing:.04em">院线隐藏卡 · 不可合成 / 不可分解</span>`
+            : `<button id="cmCraft" ${craftable ? '' : 'disabled'} title="${craftable ? '' : `粉尘不足 💎${CRAFT_COST[c.rarity]}`}">合成 💎${CRAFT_COST[c.rarity]}</button>
+          <button id="cmDispel" ${own ? '' : 'disabled'}>分解 +💎${DISCARD_GAIN[c.rarity]}</button>`}
         </span>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px">
@@ -973,8 +976,10 @@ function showCardModal(c: CardDef) {
   const again = () => { if (modalCard) showCardModal(modalCard); };
   const act = (fn: () => void) => () => { fn(); again(); refreshAll(); };
   $('cmClose').onclick = $('cmDone').onclick = closeCardModal;
-  $('cmCraft').onclick = act(() => { const r = craft(save, c.id); toast(r.ok ? `合成「${c.name}」+1` : r.msg, r.ok ? 'ok' : 'warn'); if (r.ok) save = persist(r.save); });
-  $('cmDispel').onclick = act(() => { const r = disenchant(save, c.id); toast(r.ok ? `分解「${c.name}」+💎${DISCARD_GAIN[c.rarity]}` : r.msg, r.ok ? 'ok' : 'warn'); if (r.ok) save = persist(r.save); });
+  const cmCraft = document.getElementById('cmCraft') as HTMLButtonElement | null;
+  const cmDispel = document.getElementById('cmDispel') as HTMLButtonElement | null;
+  if (cmCraft) cmCraft.onclick = act(() => { const r = craft(save, c.id); toast(r.ok ? `合成「${c.name}」+1` : r.msg, r.ok ? 'ok' : 'warn'); if (r.ok) save = persist(r.save); });
+  if (cmDispel) cmDispel.onclick = act(() => { const r = disenchant(save, c.id); toast(r.ok ? `分解「${c.name}」+💎${DISCARD_GAIN[c.rarity]}` : r.msg, r.ok ? 'ok' : 'warn'); if (r.ok) save = persist(r.save); });
   $('cmAdd').onclick = act(() => {
     if (inDeck >= Math.min(own, MAX_COPIES)) { toast('牌组里这个名额到顶了（同名上限/收藏份数）', 'warn'); return; }
     if (save.deck.length >= DECK_SIZE) { toast(`牌库已满 ${DECK_SIZE} 张`, 'warn'); return; }
@@ -996,7 +1001,7 @@ function renderCollectionPage() {
   const owned = COLLECTIBLE.filter(c => (save.collection[c.id] ?? 0) > 0);
   host.innerHTML = `
     <div class="home-card">
-      <div class="sec-head"><h2>全卡图鉴</h2><span class="sec-meta">点卡看详情：合成 💎→收藏 / 分解 收藏→💎 / 进牌组</span></div>
+      <div class="sec-head"><h2>全卡图鉴</h2><span class="sec-meta">点卡看详情：合成 💎→收藏 / 分解 收藏→💎 / 进牌组（隐藏卡只能院线成就码兑换）</span></div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
         <span style="font-size:12px;color:var(--dim);font-family:Consolas,monospace">图鉴 <b style="color:var(--cyan);font-size:16px">${owned.length}</b> / ${COLLECTIBLE.length}</span>
         <span style="font-size:12px;color:var(--dim)">${Math.round(owned.length / COLLECTIBLE.length * 100)}%</span>

@@ -362,7 +362,7 @@ export function flyCard(from: { x: number; y: number }, to: { x: number; y: numb
  */
 let lastZoom = 0;
 let activeZoom: { wrap: HTMLElement; kill: () => void } | null = null;
-export function cardCloseUp(cardId: string, side: Side, stats?: { atk?: number; hp?: number }) {
+export function cardCloseUp(cardId: string, side: Side, stats?: { atk?: number; hp?: number }, kind: 'unit' | 'spell' = 'unit') {
   if (!settings.motion) return;
   const card = CARD_BY_ID.get(cardId);
   if (!card) return;
@@ -371,9 +371,10 @@ export function cardCloseUp(cardId: string, side: Side, stats?: { atk?: number; 
   lastZoom = now;
   if (activeZoom) { activeZoom.kill(); activeZoom = null; }   // 抢镜：旧的快速让位
 
+  const spell = kind === 'spell';
   const host = layer();
   const wrap = document.createElement('div');
-  wrap.className = 'fxzoom' + (side === 'enemy' ? ' foe' : '');
+  wrap.className = 'fxzoom' + (side === 'enemy' ? ' foe' : '') + (spell ? ' fz-spell' : '');
   const glow = document.createElement('div'); glow.className = 'fz-glow';
   const streak = document.createElement('div'); streak.className = 'fz-streak';
   const stack = document.createElement('div'); stack.className = 'fz-stack';
@@ -396,16 +397,33 @@ export function cardCloseUp(cardId: string, side: Side, stats?: { atk?: number; 
   if (stats?.hp != null) {
     const h = document.createElement('div'); h.className = 'fz-hp'; h.textContent = '血 ' + stats.hp; plate.append(h);
   }
+  if (spell) {
+    // 道具卡：没有攻/血，改成「道具」标签 + 效果一行，特写里也要读得出这张卡干了什么
+    const tagEl = document.createElement('div'); tagEl.className = 'fz-tag'; tagEl.textContent = '道具';
+    plate.append(tagEl);
+  }
   stack.append(box, plate);
+  if (spell && card.desc) {
+    const cap = document.createElement('div'); cap.className = 'fz-cap';
+    cap.textContent = card.desc.split('\n')[0].replace(/\s+/g, ' ').slice(0, 46);
+    stack.append(cap);
+  }
 
   const dim = document.createElement('div'); dim.className = 'fz-dim';
-  wrap.append(dim, glow, stack, streak);
+  const rings: HTMLElement[] = [];
+  if (spell) {
+    // 法术法阵：两道反向旋转的虚线环，把「道具发动」和「怪兽出招」区分开（压在卡后、暗底之上）
+    const r1 = document.createElement('div'); r1.className = 'fz-ring';
+    const r2 = document.createElement('div'); r2.className = 'fz-ring fz-ring2';
+    rings.push(r1, r2);
+  }
+  wrap.append(dim, glow, ...rings, stack, streak);
   host.appendChild(wrap);
-  SFX.zoom();
+  if (spell) sfxOr('cast', () => SFX.zoom(), 0.62); else SFX.zoom();
 
-  // 节奏：0.16s 冲入 → 1.0s 停在屏心（让玩家看清卡面）→ 0.34s 甩出
+  // 节奏：0.16s 冲入 → 1.0s 停在屏心（让玩家看清卡面）→ 0.34s 甩出；道具卡多停 0.25s 让人读完效果
   const SLOW = Number((window as any).__fxZoomSlow) || 1;   // 仅调试：整体放慢倍数，方便逐帧截取
-  const IN = 160 * SLOW, HOLD = 1000 * SLOW, OUT = 340 * SLOW, TOTAL = IN + HOLD + OUT;
+  const IN = 160 * SLOW, HOLD = (spell ? 1250 : 1000) * SLOW, OUT = 340 * SLOW, TOTAL = IN + HOLD + OUT;
   const o1 = IN / TOTAL, o2 = (IN + HOLD) / TOTAL;
   const boxAnim = stack.animate([
     { transform: 'translate(-50%,-50%) scale(.58) rotate(-10deg)', opacity: 0, filter: 'blur(14px) brightness(1.7)' },
@@ -432,6 +450,14 @@ export function cardCloseUp(cardId: string, side: Side, stats?: { atk?: number; 
     { transform: 'translate(130%,-50%) skewX(-18deg)', opacity: 0, offset: .34 },
     { transform: 'translate(130%,-50%) skewX(-18deg)', opacity: 0 },
   ], { duration: TOTAL, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'forwards' });
+
+  // 法阵两环：跟着卡一起冲入、停住时慢慢外扩，甩出时一起散
+  rings.forEach((r, i) => r.animate([
+    { transform: 'translate(-50%,-50%) scale(.62)', opacity: 0 },
+    { transform: 'translate(-50%,-50%) scale(1)', opacity: .9, offset: o1 },
+    { transform: 'translate(-50%,-50%) scale(1.06)', opacity: .66, offset: o2 },
+    { transform: 'translate(-50%,-50%) scale(1.42)', opacity: 0 },
+  ], { duration: TOTAL, easing: 'ease-out', fill: 'forwards', delay: i * 90 }));
 
   const rm = setTimeout(() => { wrap.remove(); if (activeZoom?.wrap === wrap) activeZoom = null; }, TOTAL + 60);
   activeZoom = {
@@ -694,6 +720,11 @@ function trapSeq(e: Extract<FxEvt, { t: 'trap' }>, foeUids: number[]) {
   }, 200);
 }
 
+/** 道具/法术发动：卡面大特写 + 法阵，然后由 effects 层继续放伤害/治疗演出 */
+function spellSeq(e: { side: Side; cardId: string }) {
+  cardCloseUp(e.cardId, e.side, undefined, 'spell');
+}
+
 /** 小事件：直击 / 治疗 / 增益 / 召唤（不抢戏，只补体积感） */
 function minorSeq(e: FxEvt) {
   if (e.t === 'strike') {
@@ -737,6 +768,7 @@ function consumeFxq(st: BattleState, prev: Snap, now: Snap): { heal: Set<Side>; 
       if (e.t === 'lifesteal') lifestealSeq(e);
       else if (e.t === 'aoe') aoeSeq(e, foeUids);
       else if (e.t === 'trap') trapSeq(e, foeUids);
+      else if (e.t === 'spell') spellSeq(e);
       else minorSeq(e);
     }, delay);
   });

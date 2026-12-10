@@ -121,7 +121,8 @@ export type FxEvt =
   | { t: 'heal'; side: Side; v: number }
   | { t: 'buff'; side: Side }
   | { t: 'summon'; side: Side; uid: number }
-  | { t: 'trap'; side: Side; name: string };
+  | { t: 'trap'; side: Side; name: string }
+  | { t: 'spell'; side: Side; cardId: string };
 
 export interface BattleState {
   rng: () => number;

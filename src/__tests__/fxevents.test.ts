@@ -77,6 +77,22 @@ describe('战斗演出事件（fxq）', () => {
     expect(tr).toMatchObject({ t: 'trap', name: '测试陷阱' });
   });
 
+  it('道具/法术打出 → spell 事件带卡面 cardId，且排在伤害事件之前（大图先出）', () => {
+    const bolt = reg({ id: 'T_BOLT', name: '测试弹', type: 'Spell', cost: 1, spellEffect: 'DamageEnemy5', effectValue: 3 });
+    const st = newBattle({ seed: 9, playerDeck: [], enemyDeck: [] });
+    startBattle(st);
+    st.activeSide = 'player';
+    st.player.mana = 10;
+    st.player.hand.push(bolt);
+    take(st);
+    expect(playCard(st, 'player', st.player.hand.length - 1)).toBe(true);
+    const evs = take(st);
+    const sp = evs.find(e => e.t === 'spell')!;
+    expect(sp).toMatchObject({ t: 'spell', side: 'player', cardId: 'T_BOLT' });
+    expect(evs.indexOf(sp)).toBe(0);   // 特写在前，伤害弹道在后
+    expect(evs.some(e => e.t === 'strike')).toBe(true);
+  });
+
   it('不产生演出的普通回合切换，队列保持空', () => {
     const st = newBattle({ seed: 5, playerDeck: [], enemyDeck: [] });
     startBattle(st);
