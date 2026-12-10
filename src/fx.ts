@@ -6,7 +6,7 @@
  */
 import type { BattleState, Side, FxEvt } from './types';
 import { CARD_BY_ID } from './engine';
-import { pfxBeam, pfxBolt, pfxBurst, pfxClear, pfxDrain, pfxEmbers, pfxHit, pfxOrb, pfxRing, pfxShock, pfxSigil, pfxVeil } from './pfx';
+import { pfxBeam, pfxBolt, pfxBurst, pfxClear, pfxDrain, pfxEmbers, pfxFlash, pfxHit, pfxOrb, pfxRing, pfxShock, pfxSigil, pfxStreak, pfxVeil } from './pfx';
 
 export interface FxSettings { sound: boolean; motion: boolean }
 const FX_KEY = 'tcg-fx-settings';
@@ -468,10 +468,11 @@ function aoeSeq(e: Extract<FxEvt, { t: 'aoe' }>, foeUids: number[]) {
   // 调试台可整体放慢（实时演出太快，截图/肉眼难逐帧核）
   const S = Math.max(1, Number((window as any).__fxSlowmo) || 1); // 1=实时，调试台可设 8 逐帧看
   const foe = other(e.side);
-  const src = (e.from != null ? posOfMinion(e.from) : null) ?? posOfHero(e.side) ?? posOfSlots(e.side);
+  // 施法源：若有具体随从就从他身上发；否则从我方"卡牌阵列"中央发，绝不从英雄头像发
+  const src = (e.from != null ? posOfMinion(e.from) : null) ?? posOfSlots(e.side) ?? posOfHero(e.side);
   if (!src) return;
-  const color = e.side === 'player' ? '#ffd76a' : '#ff4d6d';
-  const hot = e.side === 'player' ? '#fff2c8' : '#ffd0d8';
+  const color = e.side === 'player' ? '#ffae2b' : '#ff3b5c';
+  const hot = e.side === 'player' ? '#fff6dd' : '#ffe1e7';
 
   // ① 蓄力：法阵在脚下展开，四周粒子被吸进手心，天色压暗
   SFX.charge();
@@ -497,33 +498,43 @@ function aoeSeq(e: Extract<FxEvt, { t: 'aoe' }>, foeUids: number[]) {
     shake(1.9);
     pfxVeil('#fff6de', 0.3, 0.28);
     pfxBurst(src, hot, 26, 40, 420);
-    pfxRing(src, hot, { r0: 20, r1: 240, dur: 0.5 * S, w: 6 });
+    pfxRing(src, color, { r0: 20, r1: 240, dur: 0.5 * S, w: 12 });
 
     // 分裂点：目标群上方，炸开后向下扇形散开，避免压住卡面文字
     const cxs = targets.reduce((a, t) => a + t.x, 0) / Math.max(1, targets.length);
     const cys = targets.reduce((a, t) => a + t.y, 0) / Math.max(1, targets.length);
     const split = { x: cxs, y: cys - Math.max(80, Math.abs(cys - src.y) * 0.42) };
 
-    pfxOrb(src, split, hot, {
-      dur: 0.16 * S, w: 18, curve: 0.04, star: true,
+    pfxOrb(src, split, color, {
+      dur: 0.13 * S, w: 11, curve: 0.03, trailLife: 0.6, tailLen: 240, star: true,
       onHit: () => {
         SFX.split();
-        pfxHit(split, hot, 150);
-        pfxBurst(split, hot, 34, 0, 540);
-        pfxRing(split, color, { r0: 8, r1: 170, dur: 0.34 * S, w: 5 });
-        pfxRing(split, hot, { r0: 0, r1: 96, dur: 0.22 * S, w: 3 });
+        pfxHit(split, hot, 64);
+        pfxStreak(split, hot, 200, 20, 0.4 * S);
+        pfxFlash(split, hot, 92, 0.2 * S);
+        pfxBurst(split, hot, 14, 90, 430);
+        pfxRing(split, color, { r0: 8, r1: 128, dur: 0.3 * S, w: 9 });
+        pfxRing(split, hot, { r0: 0, r1: 72, dur: 0.18 * S, w: 5 });
         targets.forEach((tp, i) => {
           setTimeout(() => {
-            pfxOrb(split, tp, i % 2 ? color : hot, {
-              dur: 0.23 * S, w: 10, curve: 0.24, star: true,
+            // 起步就沿法线错开，分裂那一下才数得清几枚
+            const vx = tp.x - split.x, vy = tp.y - split.y, vl = Math.hypot(vx, vy) || 1;
+            const spread = (i - (targets.length - 1) / 2);
+            const off = spread * 78;
+            const from = { x: split.x - (vy / vl) * off, y: split.y + (vx / vl) * off };
+            pfxOrb(from, tp, color, {
+              // bend 有符号：中间直、两侧向外鼓 → 三条弹道明显分叉，肉眼可数
+              dur: 0.19 * S, w: 11, bend: -spread * 0.18, trailLife: 0.6, tailLen: 130, star: true,
               onHit: () => {
-                pfxHit(tp, color, 118);
+                pfxHit(tp, color, 92);
+                pfxStreak(tp, hot, 120, 15, 0.3 * S);
+                pfxFlash(tp, color, 104, 0.24 * S);
                 pfxBurst(tp, hot, 18, 0, 300);
                 pfxEmbers(tp, color, 10, 150);
                 shake(0.8);
               },
             });
-          }, i * 44 * S);
+          }, i * 45 * S);
         });
       },
     });
@@ -531,7 +542,7 @@ function aoeSeq(e: Extract<FxEvt, { t: 'aoe' }>, foeUids: number[]) {
     // ③ 收尾：一道横扫环掠过整排，宣告"全体"
     const row = posOfSlots(foe);
     if (row) setTimeout(() => {
-      pfxRing(row, color, { r0: 40, r1: 430, dur: 0.78 * S, w: 5 });
+      // 不再画整排大环：三个同半径环叠在一起就是"奥运五环"，爆发力被摊平
       pfxEmbers(row, color, 26, 260);
     }, (200 + targets.length * 95) * S);
   }, 250 * S);

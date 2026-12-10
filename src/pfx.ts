@@ -55,6 +55,15 @@ function sprite(color: string): HTMLCanvasElement {
   sprites.set(color, s);
   return s;
 }
+/** 取同色系的"深色"版本，用于最外层辉光（层次感的来源：冷/暖分家，不是一片白） */
+function deepen(hex: string, f = 0.42) {
+  const h = hex.replace('#', '');
+  const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+  const r = (n >> 16) & 255, g2 = (n >> 8) & 255, b = n & 255;
+  const to = (v: number) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+  return '#' + to(r) + to(g2 * f) + to(b * f * 0.55);
+}
+
 function hexA(hex: string, a: number) {
   const h = hex.replace('#', '');
   const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
@@ -77,6 +86,10 @@ interface Ring { x: number; y: number; r0: number; r1: number; t: number; dur: n
 interface Bolt { pts: Pt[]; color: string; t: number; dur: number; w: number; seed: number }
 interface Sigil { x: number; y: number; color: string; t: number; dur: number; r: number }
 interface Veil { color: string; a: number; t: number; dur: number }
+/** 横向镜头光斑（anamorphic flare）—— 命中那一下拉长的一道亮痕 */
+interface Flare { x: number; y: number; color: string; len: number; thick: number; t: number; dur: number }
+/** 局部照明：一大团极淡的加法光，让被击中的卡"被照亮"，而不是光浮在卡前面 */
+interface Flash { x: number; y: number; color: string; r: number; t: number; dur: number }
 
 const parts: Part[] = [];
 const beams: Beam[] = [];
@@ -85,6 +98,8 @@ const rings: Ring[] = [];
 const bolts: Bolt[] = [];
 const sigils: Sigil[] = [];
 const veils: Veil[] = [];
+const flares: Flare[] = [];
+const flashes: Flash[] = [];
 
 let running = false, last = 0;
 
@@ -96,12 +111,15 @@ function kick() {
   requestAnimationFrame(tick);
 }
 function busy() {
-  return parts.length || beams.length || orbs.length || rings.length || bolts.length || sigils.length || veils.length;
+  return parts.length || beams.length || orbs.length || rings.length || bolts.length || sigils.length || veils.length || flares.length || flashes.length;
 }
 
 function tick(now: number) {
   if (!cx) { running = false; return; }
-  const dt = Math.min(0.05, (now - last) / 1000);
+  let dt = Math.min(0.05, (now - last) / 1000);
+  // 调试慢放：缩放 dt 而不是拉长时长，拖尾衰减与位移同步变慢，看到的才是真实形态
+  const dts = Number((window as any).__fxDtScale);
+  if (dts > 0 && dts !== 1) dt *= dts;
   last = now;
   cx.clearRect(0, 0, W, H);
   cx.globalCompositeOperation = 'source-over';
@@ -113,9 +131,71 @@ function tick(now: number) {
   stepBeams(dt);
   stepOrbs(dt);
   stepParts(dt);
+  stepFlares(dt);
+  stepFlashes(dt);
   cx.globalAlpha = 1;
+  bloom();
   if (busy()) requestAnimationFrame(tick);
-  else { running = false; cx.clearRect(0, 0, W, H); }
+  else {
+    running = false;
+    cx.clearRect(0, 0, W, H);
+    if (trailCx) trailCx.clearRect(0, 0, W, H);
+  }
+}
+
+/**
+ * 辉光后处理：整层降采样 → 模糊 → 加法叠回。
+ * 没有这一步，Canvas2D 画出来的永远是"矢量贴纸"；有了这层，同样的图形才开始像光。
+ */
+/**
+ * 拖尾缓冲区：每帧先把上一帧的拖尾按指数衰减擦掉一点，再把弹体沿本帧位移"盖"上去。
+ * 这是运动模糊/残影的标准做法 —— 出来的是一条连续的、边缘自然的、越靠尾越淡的光带，
+ * 而不是用多边形拼出来的"喇叭口三角"，也没有逐帧采样造成的锯齿毛边。
+ */
+let trailCv: HTMLCanvasElement | null = null;
+let trailCx: CanvasRenderingContext2D | null = null;
+const TRAIL_SC_N = 0.9;
+const TRAIL_SC = () => (MOBILE() ? 0.55 : 0.9);
+function trailBuf(): CanvasRenderingContext2D | null {
+  if (!cv) return null;
+  const sc = TRAIL_SC();
+  const bw = Math.max(2, Math.round(cv.width * sc)), bh = Math.max(2, Math.round(cv.height * sc));
+  if (!trailCv) { trailCv = document.createElement('canvas'); trailCx = trailCv.getContext('2d'); }
+  if (trailCv.width !== bw || trailCv.height !== bh) {
+    trailCv.width = bw; trailCv.height = bh;
+    if (trailCx) trailCx.setTransform(sc, 0, 0, sc, 0, 0);
+  }
+  return trailCx;
+}
+function fadeTrail(dt: number) {
+  const t = trailBuf();
+  if (!t) return;
+  t.globalCompositeOperation = 'destination-out';
+  t.globalAlpha = Math.min(1, 1 - Math.exp(-dt / 0.045));
+  t.fillStyle = '#fff';
+  t.fillRect(0, 0, W, H);
+  t.globalAlpha = 1;
+  t.globalCompositeOperation = 'lighter';
+}
+
+let bloomCv: HTMLCanvasElement | null = null;
+let bloomCx: CanvasRenderingContext2D | null = null;
+function bloom() {
+  if (!cv || !cx) return;
+  const sc = MOBILE() ? 0.26 : 0.32;
+  const bw = Math.max(2, Math.round(cv.width * sc)), bh = Math.max(2, Math.round(cv.height * sc));
+  if (!bloomCv) { bloomCv = document.createElement('canvas'); bloomCx = bloomCv.getContext('2d'); }
+  if (bloomCv.width !== bw || bloomCv.height !== bh) { bloomCv.width = bw; bloomCv.height = bh; }
+  if (!bloomCx) return;
+  bloomCx.clearRect(0, 0, bw, bh);
+  bloomCx.filter = `blur(${Math.max(1, bw / 320)}px)`;
+  bloomCx.drawImage(cv, 0, 0, bw, bh);
+  bloomCx.filter = 'none';
+  cx.globalCompositeOperation = 'lighter';
+  cx.globalAlpha = 0.5;
+  cx.drawImage(bloomCv, 0, 0, W, H);
+  cx.globalAlpha = 1;
+  cx.globalCompositeOperation = 'source-over';
 }
 
 /* ───────────────────────── 更新/绘制 ───────────────────────── */
@@ -271,26 +351,32 @@ function stepBolts(dt: number) {
 }
 
 interface Orb {
-  a: Pt; c: Pt; b: Pt; color: string;
+  a: Pt; c: Pt; b: Pt; color: string; deep?: string;
+  dir?: Pt;
   t: number; dur: number; w: number;
   star: boolean;
   trailLife: number;
+  tailLen: number;
+  last?: Pt;
+  acc?: number;
   trail: (Pt & { t: number })[]; onHit?: () => void;
 }
 
 /** 能量弹：沿二次曲线飞行，带残影拖尾，到点回调命中 */
-export function pfxOrb(from: Pt, to: Pt, color: string, opts: { dur?: number; w?: number; curve?: number; star?: boolean; onHit?: () => void } = {}) {
+export function pfxOrb(from: Pt, to: Pt, color: string, opts: { dur?: number; w?: number; curve?: number; bend?: number; trailLife?: number; tailLen?: number; star?: boolean; onHit?: () => void } = {}) {
   if (!ctx2d()) return;
   const dx = to.x - from.x, dy = to.y - from.y;
   const len = Math.hypot(dx, dy) || 1;
-  const bend = (opts.curve ?? 0.18) * len;
   const nx = -dy / len, ny = dx / len;
-  const sgn = Math.random() < 0.5 ? -1 : 1;
+  // bend 显式给绝对值（可为负）→ 弹道可控地扇开，便于"数导弹"；不给才随机弯
+  const bend = opts.bend != null ? opts.bend * len : (opts.curve ?? 0.18) * len * (Math.random() < 0.5 ? -1 : 1);
   orbs.push({
     a: from, b: to,
-    c: { x: (from.x + to.x) / 2 + nx * bend * sgn, y: (from.y + to.y) / 2 + ny * bend * sgn - len * 0.06 },
+    c: { x: (from.x + to.x) / 2 + nx * bend, y: (from.y + to.y) / 2 + ny * bend - len * 0.06 },
     color, t: 0, dur: opts.dur ?? 0.34, w: opts.w ?? 8, star: !!opts.star,
-    trailLife: Math.max(0.16, Math.min(0.9, (opts.dur ?? 0.34) * 1.5)),
+    // 拖尾长度按"像素"截（tailLen），不按时间 —— 按时间截在 60fps 下只剩三四个采样点，描边直接不画了
+    trailLife: opts.trailLife ?? 0.6,
+    tailLen: opts.tailLen ?? 200,
     trail: [], onHit: opts.onHit,
   });
   kick();
@@ -305,6 +391,11 @@ function orbPos(o: Orb, k: number): Pt {
 }
 
 function stepOrbs(dt: number) {
+  if (orbs.length) {
+    fadeTrail(dt);
+    // 先叠上一帧的拖尾残影，再画本帧光束 —— 顺序反了，光束就被软光斑糊成一根发虚的灯管
+    if (trailCv) { cx!.globalAlpha = 1; cx!.drawImage(trailCv, 0, 0, W, H); }
+  }
   for (let i = orbs.length - 1; i >= 0; i--) {
     const o = orbs[i];
     o.t += dt;
@@ -319,6 +410,11 @@ function stepOrbs(dt: number) {
     }
     // 只留最近 0.34 秒的路径（导弹尾焰长度），超长路径也不会糊成一整条
     while (o.trail.length && o.t - o.trail[0].t > o.trailLife) o.trail.shift();
+    // 再按"长度"截一次：高速弹体在 0.1 秒里能跑半个屏，光靠时间截尾还是会拖成长条
+    for (let q = o.trail.length - 1, acc = 0; q > 0; q--) {
+      acc += Math.hypot(o.trail[q].x - o.trail[q - 1].x, o.trail[q].y - o.trail[q - 1].y);
+      if (acc > o.tailLen) { o.trail.splice(0, q); break; }
+    }
     // 尾焰火星：小而暗，只做点缀，不能抢拖尾
     if (Math.random() < 0.5) {
       parts.push({
@@ -328,73 +424,110 @@ function stepOrbs(dt: number) {
         color: o.color, drag: 1.4, grav: 0, glow: 0.7,
       });
     }
-    // 拖尾：连续的锥形光带（不是一串点），头粗尾细、从头色渐隐到全透
-    const tr = o.trail;
-    if (tr.length >= 3) {
-      const n = tr.length;
-      const L: Pt[] = [], R: Pt[] = [];
-      for (let j = 0; j < n; j++) {
-        const f = j / (n - 1);
-        const w2 = o.w * (0.05 + 1.45 * Math.pow(f, 0.85));
-        const pa = tr[Math.max(0, j - 1)], pb = tr[Math.min(n - 1, j + 1)];
-        let dx = pb.x - pa.x, dy = pb.y - pa.y;
-        const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
-        L.push({ x: tr[j].x - dy * w2, y: tr[j].y + dx * w2 });
-        R.push({ x: tr[j].x + dy * w2, y: tr[j].y - dx * w2 });
-      }
-      const head = tr[n - 1], tail = tr[0];
-      const g = cx!.createLinearGradient(head.x, head.y, tail.x, tail.y);
-      g.addColorStop(0, hexA(o.color, 0.9));
-      g.addColorStop(0.22, hexA(o.color, 0.55));
-      g.addColorStop(0.62, hexA(o.color, 0.12));
-      g.addColorStop(1, hexA(o.color, 0));
-      cx!.globalAlpha = 1;
-      cx!.fillStyle = g;
-      cx!.beginPath();
-      cx!.moveTo(L[0].x, L[0].y);
-      for (let j = 1; j < n; j++) cx!.lineTo(L[j].x, L[j].y);
-      for (let j = n - 1; j >= 0; j--) cx!.lineTo(R[j].x, R[j].y);
-      cx!.closePath();
-      cx!.fill();
-      // 白热芯线：整条拖尾的中轴，尖细、透亮
-      const gc = cx!.createLinearGradient(head.x, head.y, tail.x, tail.y);
-      gc.addColorStop(0, 'rgba(255,255,255,0.95)');
-      gc.addColorStop(0.45, 'rgba(255,255,255,0.45)');
-      gc.addColorStop(1, 'rgba(255,255,255,0)');
-      cx!.strokeStyle = gc;
-      cx!.lineWidth = Math.max(1.2, o.w * 0.34);
-      cx!.lineJoin = 'round';
-      cx!.lineCap = 'round';
-      cx!.beginPath();
-      for (let j = 0; j < n; j++) (j ? cx!.lineTo : cx!.moveTo).call(cx!, tr[j].x, tr[j].y);
-      cx!.stroke();
+    // 拖尾：写进运动模糊缓冲区（fade + 沿位移盖章），不在这里拼多边形
+    const lp = o.last ?? p;
+    {
+      // 方向取弹道切线（与帧率/慢放无关），矛头才不会在慢放时指错
+      const k2 = Math.min(1, Math.pow(k, 0.72) + 0.02);
+      const q2 = orbPos(o, k2);
+      const mdx = q2.x - p.x, mdy = q2.y - p.y, ml = Math.hypot(mdx, mdy);
+      if (ml > 0.001) o.dir = { x: mdx / ml, y: mdy / ml };
     }
-    // 弹头：外晕 + 白核 +（导弹）十字星芒与迎风拉丝
+    // 拖尾改用纯矢量描边（见下），不再往位图缓冲盖章 —— 大半径软斑等距叠加会形成"颗粒珠链"
+    o.last = p;
+
+    // 光束本体：三层平滑描边 + 用"长度差"做出收尖的锥度（宽层只管尾段，窄层管全程）
+    if (o.trail.length > 2) {
+      const pts = o.trail.slice();
+      const deep = o.deep ?? deepen(o.color);
+      const seg = (from: number) => {
+        const q = new Path2D();
+        const a = pts[from];
+        q.moveTo(a.x, a.y);
+        for (let j = from + 1; j < pts.length - 1; j++) {
+          const mx = (pts[j].x + pts[j + 1].x) / 2, my = (pts[j].y + pts[j + 1].y) / 2;
+          q.quadraticCurveTo(pts[j].x, pts[j].y, mx, my);
+        }
+        const e = pts[pts.length - 1];
+        q.lineTo(e.x, e.y);
+        return q;
+      };
+      const gradC = (col: string, a0: number) => {
+        const g2 = cx!.createLinearGradient(p.x, p.y, pts[0].x, pts[0].y);
+        g2.addColorStop(0, hexA(col, a0));
+        g2.addColorStop(0.3, hexA(col, a0 * 0.42));
+        g2.addColorStop(0.7, hexA(col, a0 * 0.1));
+        g2.addColorStop(1, hexA(col, 0));
+        return g2;
+      };
+      const N = pts.length;
+      const wide = seg(Math.max(0, Math.floor(N * 0.62)));   // 只有靠近头部的一段是粗的
+      const midd = seg(Math.max(0, Math.floor(N * 0.3)));
+      const core = seg(0);
+      cx!.lineCap = 'round';
+      cx!.lineJoin = 'round';
+      cx!.globalAlpha = 1;
+      cx!.strokeStyle = gradC(deep, 0.5);
+      cx!.lineWidth = Math.max(2.5, o.w * 1.2);
+      cx!.stroke(wide);
+      cx!.strokeStyle = gradC(o.color, 0.72);
+      cx!.lineWidth = Math.max(1.6, o.w * 0.52);
+      cx!.stroke(midd);
+      cx!.strokeStyle = gradC('#fffaf0', 1);
+      cx!.lineWidth = Math.max(1.1, o.w * 0.17);
+      cx!.stroke(core);
+    }
+    // 弹头：外晕 + 白核
     const sp = sprite(o.color), sw = sprite('#ffffff');
-    const hr = o.w * (o.star ? 2.9 : 2.2);
-    cx!.globalAlpha = 0.85;
+    const hr = o.w * (o.star ? 1.85 : 1.5);
+    cx!.globalAlpha = 0.9;
     cx!.drawImage(sp, p.x - hr, p.y - hr, hr * 2, hr * 2);
     cx!.globalAlpha = 1;
-    cx!.drawImage(sw, p.x - o.w * 0.85, p.y - o.w * 0.85, o.w * 1.7, o.w * 1.7);
+    cx!.drawImage(sw, p.x - o.w * 0.52, p.y - o.w * 0.52, o.w * 1.04, o.w * 1.04);
+    let hdx = o.dir?.x ?? 1, hdy = o.dir?.y ?? 0;
+    // 弹体：真正的"矛头"轮廓（细长叶片形），不是一团光球 —— 锐利感来自硬边，不来自模糊
     if (o.star) {
-      const prev = tr.length >= 2 ? tr[tr.length - 2] : { x: p.x - 1, y: p.y };
-      let dx = p.x - prev.x, dy = p.y - prev.y;
-      const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
-      const nx = -dy, ny = dx;
-      const len = o.w * 5.2, wid = o.w * 0.5;
-      // 沿飞行方向的迎风尾焰
-      const g2 = cx!.createLinearGradient(p.x, p.y, p.x - dx * len, p.y - dy * len);
-      g2.addColorStop(0, 'rgba(255,255,255,0.9)');
-      g2.addColorStop(0.35, hexA(o.color, 0.7));
-      g2.addColorStop(1, hexA(o.color, 0));
-      cx!.strokeStyle = g2; cx!.lineWidth = o.w * 0.5;
-      cx!.beginPath(); cx!.moveTo(p.x, p.y); cx!.lineTo(p.x - dx * len, p.y - dy * len); cx!.stroke();
-      // 侧向星芒
-      cx!.strokeStyle = 'rgba(255,255,255,0.55)';
-      cx!.lineWidth = Math.max(1, o.w * 0.22);
+      const nw = o.w;
+      const tip = { x: p.x + hdx * nw * 3.6, y: p.y + hdy * nw * 3.6 };
+      const tail = { x: p.x - hdx * nw * 2.4, y: p.y - hdy * nw * 2.4 };
+      const sx = -hdy, sy = hdx, wa = nw * 1.05;
+      const gA = cx!.createLinearGradient(tip.x, tip.y, tail.x, tail.y);
+      gA.addColorStop(0, 'rgba(255,255,255,0.98)');
+      gA.addColorStop(0.3, hexA(o.color, 0.9));
+      gA.addColorStop(0.75, hexA(o.color, 0.35));
+      gA.addColorStop(1, hexA(o.color, 0));
+      cx!.globalAlpha = 1;
+      cx!.fillStyle = gA;
       cx!.beginPath();
-      cx!.moveTo(p.x - nx * wid * 3, p.y - ny * wid * 3); cx!.lineTo(p.x + nx * wid * 3, p.y + ny * wid * 3);
-      cx!.moveTo(p.x - nx * wid, p.y - ny * wid); cx!.lineTo(p.x + nx * wid, p.y + ny * wid);
+      cx!.moveTo(tip.x, tip.y);
+      cx!.quadraticCurveTo(p.x + sx * wa * 1.15, p.y + sy * wa * 1.15, tail.x, tail.y);
+      cx!.quadraticCurveTo(p.x - sx * wa * 1.15, p.y - sy * wa * 1.15, tip.x, tip.y);
+      cx!.closePath();
+      cx!.fill();
+      cx!.strokeStyle = 'rgba(255,255,255,0.8)';
+      cx!.lineWidth = Math.max(1, nw * 0.15);
+      cx!.beginPath();
+      cx!.moveTo(tail.x, tail.y);
+      cx!.lineTo(tip.x, tip.y);
+      cx!.stroke();
+    }
+
+    if (o.star) {
+      const nx = -hdy, ny = hdx;
+      const len = o.w * 4.4, wid = o.w * 0.42;
+      // 沿飞行方向的迎风尾焰
+      const g2 = cx!.createLinearGradient(p.x, p.y, p.x - hdx * len, p.y - hdy * len);
+      g2.addColorStop(0, 'rgba(255,255,255,0.85)');
+      g2.addColorStop(0.35, hexA(o.color, 0.55));
+      g2.addColorStop(1, hexA(o.color, 0));
+      cx!.strokeStyle = g2; cx!.lineWidth = o.w * 0.42;
+      cx!.beginPath(); cx!.moveTo(p.x, p.y); cx!.lineTo(p.x - hdx * len, p.y - hdy * len); cx!.stroke();
+      // 侧向星芒：一长一短两根，别做满十字
+      cx!.strokeStyle = 'rgba(255,255,255,0.6)';
+      cx!.lineWidth = Math.max(1, o.w * 0.18);
+      cx!.beginPath();
+      cx!.moveTo(p.x - nx * wid * 5.5, p.y - ny * wid * 5.5); cx!.lineTo(p.x + nx * wid * 5.5, p.y + ny * wid * 5.5);
+      cx!.moveTo(p.x - nx * wid * 2.2, p.y - ny * wid * 2.2); cx!.lineTo(p.x + nx * wid * 2.2, p.y + ny * wid * 2.2);
       cx!.stroke();
     }
     if (k >= 1) {
@@ -402,6 +535,63 @@ function stepOrbs(dt: number) {
       orbs.splice(i, 1);
       cb && cb();
     }
+  }
+  cx!.globalAlpha = 1;
+}
+
+/**
+ * 镜头光斑：横向拉长的一道亮痕（anamorphic flare）。
+ * 命中/分裂那一下的"duang"全靠它——一个圆点打不出镜头感，一道横痕才有。
+ */
+export function pfxStreak(p: Pt, color: string, len = 150, thick = 16, dur = 0.34) {
+  if (!ctx2d()) return;
+  flares.push({ x: p.x, y: p.y, color, len, thick, t: 0, dur });
+  kick();
+}
+
+function stepFlares(dt: number) {
+  for (let i = flares.length - 1; i >= 0; i--) {
+    const f = flares[i];
+    f.t += dt;
+    const k = f.t / f.dur;
+    if (k >= 1) { flares.splice(i, 1); continue; }
+    const a = Math.pow(1 - k, 1.6);
+    const sp = sprite(f.color), wp = sprite('#fffdf4');
+    // radial 精灵横向拉长绘制 = 镜头横向光带
+    cx!.globalAlpha = 0.72 * a;
+    cx!.drawImage(sp, f.x - f.len, f.y - f.thick / 2, f.len * 2, f.thick);
+    cx!.globalAlpha = 0.95 * a;
+    cx!.drawImage(wp, f.x - f.len * 0.62, f.y - f.thick * 0.16, f.len * 1.24, f.thick * 0.32);
+    // 竖向一小截，避免只有一条横杠
+    cx!.globalAlpha = 0.5 * a;
+    cx!.drawImage(sp, f.x - f.thick * 0.7, f.y - f.thick * 1.6, f.thick * 1.4, f.thick * 3.2);
+  }
+  cx!.globalAlpha = 1;
+}
+
+/**
+ * 局部照亮：命中点附近撒一团大而极淡的加法光。
+ * 特效"浮在卡前面"的塑料感，多半就是因为光没有照在东西上。
+ */
+export function pfxFlash(p: Pt, color: string, r = 160, dur = 0.34) {
+  if (!ctx2d()) return;
+  flashes.push({ x: p.x, y: p.y, color, r, t: 0, dur });
+  kick();
+}
+
+function stepFlashes(dt: number) {
+  for (let i = flashes.length - 1; i >= 0; i--) {
+    const f = flashes[i];
+    f.t += dt;
+    const k = f.t / f.dur;
+    if (k >= 1) { flashes.splice(i, 1); continue; }
+    const a = Math.pow(1 - k, 2.2);
+    const rr = f.r * (0.85 + 0.5 * k);
+    const sp = sprite(f.color), wp = sprite('#fffdf4');
+    cx!.globalAlpha = 0.3 * a;
+    cx!.drawImage(sp, f.x - rr, f.y - rr, rr * 2, rr * 2);
+    cx!.globalAlpha = 0.26 * a;
+    cx!.drawImage(wp, f.x - rr * 0.55, f.y - rr * 0.55, rr * 1.1, rr * 1.1);
   }
   cx!.globalAlpha = 1;
 }
@@ -494,7 +684,18 @@ function stepParts(dt: number) {
     const alpha = Math.min(1, (1 - k) * 2.2) * p.glow;
     const r = Math.max(0.8, p.r);
     cx!.globalAlpha = alpha;
-    cx!.drawImage(sprite(p.color), p.x - r, p.y - r, r * 2, r * 2);
+    const spd = Math.hypot(p.vx, p.vy);
+    if (p.mode === 'free' && spd > 60) {
+      // 速度拉伸：碎屑沿速度方向拉成短条，才有"崩飞"的方向感（圆点=撒亮粉）
+      const len = r * 2 + spd * 0.045;
+      cx!.save();
+      cx!.translate(p.x, p.y);
+      cx!.rotate(Math.atan2(p.vy, p.vx));
+      cx!.drawImage(sprite(p.color), -len * 0.7, -r, len, r * 2);
+      cx!.restore();
+    } else {
+      cx!.drawImage(sprite(p.color), p.x - r, p.y - r, r * 2, r * 2);
+    }
   }
   cx!.globalAlpha = 1;
 }
@@ -520,16 +721,11 @@ export function pfxBeam(from: Pt, to: Pt, color: string, o: { w?: number; grow?:
 
 /** 命中爆点：双层冲击环 + 四向星芒 + 火花，光束到点必配 */
 export function pfxHit(p: Pt, color: string, r = 96) {
-  pfxRing(p, color, { r0: 4, r1: r, dur: 0.44, w: 4 });
-  pfxRing(p, '#fffdf6', { r0: 2, r1: r * 0.5, dur: 0.24, w: 2 });
-  for (let k = 0; k < 4; k++) {
-    const a = Math.PI * 0.25 + (k * Math.PI) / 2;
-    pfxBeam(
-      { x: p.x, y: p.y },
-      { x: p.x + Math.cos(a) * r * 0.95, y: p.y + Math.sin(a) * r * 0.95 },
-      '#fffdf6', { w: 3, grow: 0.07, hold: 0.03, fade: 0.2, wig: 0 },
-    );
-  }
+  pfxRing(p, color, { r0: 4, r1: r, dur: 0.44, w: 11 });
+  pfxRing(p, '#fffdf6', { r0: 2, r1: r * 0.5, dur: 0.24, w: 6 });
+  // 不再画十字硬芒（那根"圣诞星"最廉价）；改成柔光芯 + 横向镜头拉丝
+  pfxFlash(p, color, r * 0.85, 0.3);
+  pfxStreak(p, '#fffdf6', r * 1.6, r * 0.16, 0.26);
   pfxBurst(p, color, 22, 0, 430);
 }
 
