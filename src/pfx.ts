@@ -85,7 +85,7 @@ interface Beam {
 interface Ring { x: number; y: number; r0: number; r1: number; t: number; dur: number; color: string; w: number }
 interface Bolt { pts: Pt[]; color: string; t: number; dur: number; w: number; seed: number }
 interface Sigil { x: number; y: number; color: string; t: number; dur: number; r: number }
-interface Veil { color: string; a: number; t: number; dur: number }
+interface Veil { color: string; a: number; t: number; dur: number; vig?: boolean }
 /** 横向镜头光斑（anamorphic flare）—— 命中那一下拉长的一道亮痕 */
 interface Flare { x: number; y: number; color: string; len: number; thick: number; t: number; dur: number }
 /** 局部照明：一大团极淡的加法光，让被击中的卡"被照亮"，而不是光浮在卡前面 */
@@ -209,7 +209,17 @@ function stepVeils(dt: number) {
     // 快起慢落：前 18% 冲到峰值，之后指数衰减
     const a = k < 0.18 ? (k / 0.18) : Math.pow(1 - (k - 0.18) / 0.82, 1.7);
     cx!.globalAlpha = v.a * a;
-    cx!.fillStyle = v.color;
+    if (v.vig) {
+      // 暗角罩：屏幕四周染色、中心保持通透 —— 阵地/手牌始终看得见
+      const cxp = W / 2, cyp = H * 0.5;
+      const g = cx!.createRadialGradient(cxp, cyp, Math.min(W, H) * 0.20, cxp, cyp, Math.hypot(W, H) * 0.52);
+      g.addColorStop(0, hexA(v.color, 0));
+      g.addColorStop(0.52, hexA(v.color, 0.28));
+      g.addColorStop(1, hexA(v.color, 0.95));
+      cx!.fillStyle = g;
+    } else {
+      cx!.fillStyle = v.color;
+    }
     cx!.fillRect(0, 0, W, H);
   }
   cx!.globalAlpha = 1;
@@ -802,9 +812,12 @@ export function pfxBolt(from: Pt, to: Pt, color = '#b06bff', segs = 9, dur = 0.3
   kick();
 }
 
-/** 全屏色罩：一闪而过的染色（吸血=暗红，群攻=白闪，陷阱=紫） */
-export function pfxVeil(color: string, alpha = 0.4, dur = 0.5) {
-  veils.push({ color, a: alpha, t: 0, dur });
+/**
+ * 全屏色罩：一闪而过的染色（吸血=暗红，群攻=白闪，陷阱=紫）
+ * vignette=true 走暗角罩：只有四周染色，画面中心保持通透，别把战场糊死。
+ */
+export function pfxVeil(color: string, alpha = 0.4, dur = 0.5, vignette = false) {
+  veils.push({ color, a: alpha, t: 0, dur, vig: vignette });
   kick();
 }
 

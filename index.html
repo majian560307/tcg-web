@@ -406,6 +406,8 @@
   .fx-banner .t { font-size:52px; font-weight:800; letter-spacing:14px; }
   .fx-banner .s { color:var(--dim); font-size:14px; letter-spacing:3px; max-width:70vw; text-align:center; }
   .fx-banner.out { animation:fxBannerOut .45s ease-in forwards; }
+  /* 不定场：只出字不出暗底（陷阱这类“触发瞬间还要看清战场”的场合） */
+  .fx-banner.nodim { background:none; }
   @keyframes fxBannerIn { 0% { opacity:0; scale:1.25; } 100% { opacity:1; scale:1; } }
   @keyframes fxBannerOut { 0% { opacity:1; } 100% { opacity:0; scale:.94; } }
   /* 随从进场/受击 */

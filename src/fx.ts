@@ -333,10 +333,11 @@ export function shake(intensity = 1) {
   setTimeout(() => el.classList.remove('fx-shake'), 400);
 }
 /** 全屏闪入（场地入场/回合切换） */
-export function flashBanner(title: string, sub: string, color: string, ms = 1500) {
+export function flashBanner(title: string, sub: string, color: string, ms = 1500, opts?: { dim?: boolean }) {
   if (!settings.motion) return;
   const d = document.createElement('div');
   d.className = 'fx-banner';
+  if (opts?.dim === false) d.classList.add('nodim');
   d.innerHTML = `<div class="t" style="color:${color};text-shadow:0 0 24px ${color},0 0 60px ${color}">${title}</div>` +
     (sub ? `<div class="s">${sub}</div>` : '');
   layer().appendChild(d);
@@ -683,13 +684,13 @@ function trapSeq(e: Extract<FxEvt, { t: 'trap' }>, foeUids: number[]) {
   if (!at) return;
   SFX.seal();
   blackout(200);
-  pfxVeil('#1a0033', 0.56, 0.8);
+  pfxVeil('#2a0050', 0.85, 0.85, true);   // 暗角罩：四周压紫，屏幕中心留出战场
   // 封印法阵：先在自己场地展开，再轰向对面
   pfxSigil(at, '#a15bff', 1.3, 128);
   pfxRing(at, '#a15bff', { r0: 10, r1: 130, dur: 0.5, w: 3 });
   const vs = posOfHero(foe);
   if (vs) pfxSigil(vs, '#8a3ffc', 1.1, 96);
-  flashBanner(`陷阱 · ${e.name}`, '已触发', '#a15bff', 1200);
+  flashBanner(`陷阱 · ${e.name}`, '已触发', '#a15bff', 1100, { dim: false });
 
   const pts = foeUids.map(u => posOfMinion(u)).filter(Boolean) as { x: number; y: number }[];
   const hp = posOfHero(foe);
@@ -698,7 +699,7 @@ function trapSeq(e: Extract<FxEvt, { t: 'trap' }>, foeUids: number[]) {
   setTimeout(() => {
     SFX.blast();
     shake(2.1);
-    pfxVeil('#c9a4ff', 0.26, 0.26);
+    pfxVeil('#c9a4ff', 0.26, 0.26, true);
     // 主电流劈过去（每目标两道错峰，像连锁）
     for (const pt of pts.slice(0, 4)) {
       pfxBolt(at, pt, '#b06bff', 9, 0.4, 2.8);
