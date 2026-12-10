@@ -273,11 +273,13 @@ function stepBolts(dt: number) {
 interface Orb {
   a: Pt; c: Pt; b: Pt; color: string;
   t: number; dur: number; w: number;
-  trail: Pt[]; onHit?: () => void;
+  star: boolean;
+  trailLife: number;
+  trail: (Pt & { t: number })[]; onHit?: () => void;
 }
 
 /** 能量弹：沿二次曲线飞行，带残影拖尾，到点回调命中 */
-export function pfxOrb(from: Pt, to: Pt, color: string, opts: { dur?: number; w?: number; curve?: number; onHit?: () => void } = {}) {
+export function pfxOrb(from: Pt, to: Pt, color: string, opts: { dur?: number; w?: number; curve?: number; star?: boolean; onHit?: () => void } = {}) {
   if (!ctx2d()) return;
   const dx = to.x - from.x, dy = to.y - from.y;
   const len = Math.hypot(dx, dy) || 1;
@@ -287,7 +289,9 @@ export function pfxOrb(from: Pt, to: Pt, color: string, opts: { dur?: number; w?
   orbs.push({
     a: from, b: to,
     c: { x: (from.x + to.x) / 2 + nx * bend * sgn, y: (from.y + to.y) / 2 + ny * bend * sgn - len * 0.06 },
-    color, t: 0, dur: opts.dur ?? 0.34, w: opts.w ?? 8, trail: [], onHit: opts.onHit,
+    color, t: 0, dur: opts.dur ?? 0.34, w: opts.w ?? 8, star: !!opts.star,
+    trailLife: Math.max(0.16, Math.min(0.9, (opts.dur ?? 0.34) * 1.5)),
+    trail: [], onHit: opts.onHit,
   });
   kick();
 }
@@ -305,32 +309,94 @@ function stepOrbs(dt: number) {
     const o = orbs[i];
     o.t += dt;
     const k = Math.min(1, o.t / o.dur);
-    const p = orbPos(o, k * k * (0.35 + 0.65 * k)); // 前段慢、末段冲刺
-    o.trail.push(p);
-    if (o.trail.length > 22) o.trail.shift();
-    // 沿程撒火星
-    if (Math.random() < 0.75) {
+    const p = orbPos(o, Math.pow(k, 0.72)); // 出膛即快、末段略缓，像被推出去而不是从静止起步
+    // 按距离补点：每 ~6px 一个采样，拖尾才会是连续光带而不是一串点
+    const last = o.trail.length ? o.trail[o.trail.length - 1] : p;
+    const gap = Math.hypot(p.x - last.x, p.y - last.y);
+    const steps = Math.min(30, Math.max(1, Math.round(gap / 6)));
+    for (let q = 1; q <= steps; q++) {
+      o.trail.push({ x: last.x + (p.x - last.x) * (q / steps), y: last.y + (p.y - last.y) * (q / steps), t: o.t });
+    }
+    // 只留最近 0.34 秒的路径（导弹尾焰长度），超长路径也不会糊成一整条
+    while (o.trail.length && o.t - o.trail[0].t > o.trailLife) o.trail.shift();
+    // 尾焰火星：小而暗，只做点缀，不能抢拖尾
+    if (Math.random() < 0.5) {
       parts.push({
-        mode: 'free', x: p.x + (Math.random() - 0.5) * 10, y: p.y + (Math.random() - 0.5) * 10,
-        vx: (Math.random() - 0.5) * 60, vy: (Math.random() - 0.5) * 60 - 20,
-        r: 3 + Math.random() * 5, life: 0, max: 0.3 + Math.random() * 0.3,
-        color: Math.random() < 0.4 ? '#ffffff' : o.color, drag: 0.9, grav: 0, glow: 1,
+        mode: 'free', x: p.x + (Math.random() - 0.5) * 8, y: p.y + (Math.random() - 0.5) * 8,
+        vx: (Math.random() - 0.5) * 40, vy: (Math.random() - 0.5) * 40,
+        r: 1.4 + Math.random() * 2.2, life: 0, max: 0.18 + Math.random() * 0.22,
+        color: o.color, drag: 1.4, grav: 0, glow: 0.7,
       });
     }
-    // 拖尾
-    const sp = sprite(o.color), sw = sprite('#ffffff');
-    for (let j = 0; j < o.trail.length - 1; j++) {
-      const tp = o.trail[j], f = j / o.trail.length;
-      const rad = o.w * (0.15 + 0.75 * f) * (1 - 0.3 * (1 - f));
-      cx!.globalAlpha = 0.5 * f;
-      cx!.drawImage(sp, tp.x - rad, tp.y - rad, rad * 2, rad * 2);
+    // 拖尾：连续的锥形光带（不是一串点），头粗尾细、从头色渐隐到全透
+    const tr = o.trail;
+    if (tr.length >= 3) {
+      const n = tr.length;
+      const L: Pt[] = [], R: Pt[] = [];
+      for (let j = 0; j < n; j++) {
+        const f = j / (n - 1);
+        const w2 = o.w * (0.05 + 1.45 * Math.pow(f, 0.85));
+        const pa = tr[Math.max(0, j - 1)], pb = tr[Math.min(n - 1, j + 1)];
+        let dx = pb.x - pa.x, dy = pb.y - pa.y;
+        const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+        L.push({ x: tr[j].x - dy * w2, y: tr[j].y + dx * w2 });
+        R.push({ x: tr[j].x + dy * w2, y: tr[j].y - dx * w2 });
+      }
+      const head = tr[n - 1], tail = tr[0];
+      const g = cx!.createLinearGradient(head.x, head.y, tail.x, tail.y);
+      g.addColorStop(0, hexA(o.color, 0.9));
+      g.addColorStop(0.22, hexA(o.color, 0.55));
+      g.addColorStop(0.62, hexA(o.color, 0.12));
+      g.addColorStop(1, hexA(o.color, 0));
+      cx!.globalAlpha = 1;
+      cx!.fillStyle = g;
+      cx!.beginPath();
+      cx!.moveTo(L[0].x, L[0].y);
+      for (let j = 1; j < n; j++) cx!.lineTo(L[j].x, L[j].y);
+      for (let j = n - 1; j >= 0; j--) cx!.lineTo(R[j].x, R[j].y);
+      cx!.closePath();
+      cx!.fill();
+      // 白热芯线：整条拖尾的中轴，尖细、透亮
+      const gc = cx!.createLinearGradient(head.x, head.y, tail.x, tail.y);
+      gc.addColorStop(0, 'rgba(255,255,255,0.95)');
+      gc.addColorStop(0.45, 'rgba(255,255,255,0.45)');
+      gc.addColorStop(1, 'rgba(255,255,255,0)');
+      cx!.strokeStyle = gc;
+      cx!.lineWidth = Math.max(1.2, o.w * 0.34);
+      cx!.lineJoin = 'round';
+      cx!.lineCap = 'round';
+      cx!.beginPath();
+      for (let j = 0; j < n; j++) (j ? cx!.lineTo : cx!.moveTo).call(cx!, tr[j].x, tr[j].y);
+      cx!.stroke();
     }
-    // 弹头：外晕 + 白核
-    const hr = o.w * 2.2;
-    cx!.globalAlpha = 0.9;
+    // 弹头：外晕 + 白核 +（导弹）十字星芒与迎风拉丝
+    const sp = sprite(o.color), sw = sprite('#ffffff');
+    const hr = o.w * (o.star ? 2.9 : 2.2);
+    cx!.globalAlpha = 0.85;
     cx!.drawImage(sp, p.x - hr, p.y - hr, hr * 2, hr * 2);
     cx!.globalAlpha = 1;
-    cx!.drawImage(sw, p.x - o.w * 0.8, p.y - o.w * 0.8, o.w * 1.6, o.w * 1.6);
+    cx!.drawImage(sw, p.x - o.w * 0.85, p.y - o.w * 0.85, o.w * 1.7, o.w * 1.7);
+    if (o.star) {
+      const prev = tr.length >= 2 ? tr[tr.length - 2] : { x: p.x - 1, y: p.y };
+      let dx = p.x - prev.x, dy = p.y - prev.y;
+      const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+      const nx = -dy, ny = dx;
+      const len = o.w * 5.2, wid = o.w * 0.5;
+      // 沿飞行方向的迎风尾焰
+      const g2 = cx!.createLinearGradient(p.x, p.y, p.x - dx * len, p.y - dy * len);
+      g2.addColorStop(0, 'rgba(255,255,255,0.9)');
+      g2.addColorStop(0.35, hexA(o.color, 0.7));
+      g2.addColorStop(1, hexA(o.color, 0));
+      cx!.strokeStyle = g2; cx!.lineWidth = o.w * 0.5;
+      cx!.beginPath(); cx!.moveTo(p.x, p.y); cx!.lineTo(p.x - dx * len, p.y - dy * len); cx!.stroke();
+      // 侧向星芒
+      cx!.strokeStyle = 'rgba(255,255,255,0.55)';
+      cx!.lineWidth = Math.max(1, o.w * 0.22);
+      cx!.beginPath();
+      cx!.moveTo(p.x - nx * wid * 3, p.y - ny * wid * 3); cx!.lineTo(p.x + nx * wid * 3, p.y + ny * wid * 3);
+      cx!.moveTo(p.x - nx * wid, p.y - ny * wid); cx!.lineTo(p.x + nx * wid, p.y + ny * wid);
+      cx!.stroke();
+    }
     if (k >= 1) {
       const cb = o.onHit;
       orbs.splice(i, 1);
@@ -440,6 +506,7 @@ export function pfxDebug() {
   return {
     beams: beams.map(b => ({ a: { ...b.a }, b: { ...b.b }, t: b.t, w: b.w })),
     parts: parts.length, rings: rings.length, sigils: sigils.length, veils: veils.length,
+    orbs: orbs.map(o => ({ k: Math.min(1, o.t / o.dur), w: o.w, trail: o.trail.length, a: { ...o.a }, b: { ...o.b }, star: o.star })),
   };
 }
 

@@ -4,7 +4,7 @@
  * 生产构建不引用本文件，不进包。
  */
 import { previewFx, cacheMinionPositions, resetFxCache } from './fx';
-import { pfxDebug } from './pfx';
+import { pfxDebug, pfxOrb, pfxHit, pfxBurst } from './pfx';
 (window as any).__fx = { previewFx, pfxDebug, cacheMinionPositions };
 
 interface Mock { uid: number; name: string; atk: number; hp: number }
@@ -40,6 +40,26 @@ const shots: { label: string; run: () => void }[] = [
   { label: '治疗', run: () => previewFx({ t: 'heal', side: 'player', v: 6 }) },
   { label: '增益', run: () => previewFx({ t: 'buff', side: 'player' }) },
   { label: '召唤', run: () => previewFx({ t: 'summon', side: 'player', uid: 202 }) },
+  // 慢放检具：把单发弹道拉长到 1~2 秒，用来看拖尾光带/分裂形态是否成立（仅调试台）
+  { label: '导弹(慢放)', run: () => {
+      const W = innerWidth, H = innerHeight;
+      const a = { x: W * 0.14, y: H * 0.82 }, b = { x: W * 0.6, y: H * 0.2 };
+      pfxOrb(a, b, '#ffd76a', { dur: 2.2, w: 14, curve: 0.22, star: true,
+        onHit: () => { pfxHit(b, '#ffd76a', 130); pfxBurst(b, '#fff2c8', 20, 0, 320); } });
+  } },
+  { label: '分裂(慢放)', run: () => {
+      const W = innerWidth, H = innerHeight;
+      const a = { x: W * 0.14, y: H * 0.82 }, split = { x: W * 0.58, y: H * 0.44 };
+      const tg = [{ x: W * 0.4, y: H * 0.14 }, { x: W * 0.6, y: H * 0.12 }, { x: W * 0.78, y: H * 0.16 }];
+      pfxOrb(a, split, '#fff2c8', { dur: 1.1, w: 18, curve: 0.04, star: true,
+        onHit: () => {
+          pfxHit(split, '#fff2c8', 150); pfxBurst(split, '#fff2c8', 30, 0, 480);
+          tg.forEach((t, i) => pfxOrb(split, t, i % 2 ? '#ffd76a' : '#fff2c8', {
+            dur: 1.2, w: 10, curve: 0.24, star: true,
+            onHit: () => { pfxHit(t, '#ffd76a', 110); pfxBurst(t, '#fff2c8', 16, 0, 280); },
+          }));
+        } });
+  } },
 ];
 
 const ctrl = document.getElementById('ctrl') as HTMLElement;

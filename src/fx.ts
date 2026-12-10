@@ -96,6 +96,8 @@ export const SFX = {
              tone(72, .18, 'sine', .18, 48, .72); tone(64, .2, 'sine', .12, 44, .92); },
   // 群攻蓄力：锯波上扫 + 高频啸叫
   charge() { tone(120, .45, 'sawtooth', .07, 780); tone(880, .42, 'sine', .05, 1760, .06); noise(.4, .09, 2800); },
+  // 分裂激光：金属裂响 + 高频上扫
+  split()  { tone(1500, .2, 'sawtooth', .045, 2700); tone(880, .12, 'square', .05, 1500, .02); noise(.22, .16, 6200, .05); },
   // 群攻落地：白噪爆 + 次低频冲击
   blast()  { noise(.5, .34, 4200); tone(72, .55, 'sine', .26, 36); tone(180, .3, 'sawtooth', .08, 60);
              noise(.28, .16, 1400, .05); },
@@ -463,6 +465,8 @@ function lifestealSeq(e: Extract<FxEvt, { t: 'lifesteal' }>) {
  * 同时向每个敌方单位连发光束，命中处爆裂 + 冲击环，最后一道横扫环掠过整排。
  */
 function aoeSeq(e: Extract<FxEvt, { t: 'aoe' }>, foeUids: number[]) {
+  // 调试台可整体放慢（实时演出太快，截图/肉眼难逐帧核）
+  const S = Math.max(1, Number((window as any).__fxSlowmo) || 1); // 1=实时，调试台可设 8 逐帧看
   const foe = other(e.side);
   const src = (e.from != null ? posOfMinion(e.from) : null) ?? posOfHero(e.side) ?? posOfSlots(e.side);
   if (!src) return;
@@ -473,10 +477,10 @@ function aoeSeq(e: Extract<FxEvt, { t: 'aoe' }>, foeUids: number[]) {
   SFX.charge();
   pfxSigil(src, color, 1.0, 124);
   pfxVeil('#0a0618', 0.44, 0.5);
-  pfxRing(src, color, { r0: 8, r1: 96, dur: 0.42, w: 3 });
+  pfxRing(src, color, { r0: 8, r1: 96, dur: 0.42 * S, w: 3 });
   for (let i = 0; i < 20; i++) {
     const a = Math.random() * Math.PI * 2, d = 100 + Math.random() * 130;
-    pfxDrain({ x: src.x + Math.cos(a) * d, y: src.y + Math.sin(a) * d }, src, color, 3, 0.4);
+    pfxDrain({ x: src.x + Math.cos(a) * d, y: src.y + Math.sin(a) * d }, src, color, 3, 0.4 * S);
   }
 
   const targets: { x: number; y: number }[] = [];
@@ -487,34 +491,50 @@ function aoeSeq(e: Extract<FxEvt, { t: 'aoe' }>, foeUids: number[]) {
   const hp = posOfHero(foe);
   if (!targets.length && hp) targets.push(hp);
 
-  // ② 齐射：几乎同时出束（错峰 42ms，既整齐又有先后层次），命中处爆裂 + 冲击环
+  // ② 分裂激光：一道粗光矛射向敌阵上方 → 半途炸开 → 分成 N 枚追踪导弹各自扑向目标
   setTimeout(() => {
     SFX.blast();
     shake(1.9);
-    pfxVeil('#fff6de', 0.34, 0.3);
+    pfxVeil('#fff6de', 0.3, 0.28);
     pfxBurst(src, hot, 26, 40, 420);
-    pfxRing(src, hot, { r0: 20, r1: 260, dur: 0.5, w: 6 });
-    targets.forEach((tp, i) => {
-      setTimeout(() => {
-        // 能量弹飞过去：带拖尾，到点才炸 —— 比"连线"有过程感
-        pfxOrb(src, tp, color, {
-          dur: 0.3, w: 13, curve: 0.3,
-          onHit: () => {
-            pfxHit(tp, color, 124);
-            pfxBurst(tp, hot, 20, 0, 320);
-            pfxEmbers(tp, color, 12, 170);
-            shake(0.9);
-          },
+    pfxRing(src, hot, { r0: 20, r1: 240, dur: 0.5 * S, w: 6 });
+
+    // 分裂点：目标群上方，炸开后向下扇形散开，避免压住卡面文字
+    const cxs = targets.reduce((a, t) => a + t.x, 0) / Math.max(1, targets.length);
+    const cys = targets.reduce((a, t) => a + t.y, 0) / Math.max(1, targets.length);
+    const split = { x: cxs, y: cys - Math.max(80, Math.abs(cys - src.y) * 0.42) };
+
+    pfxOrb(src, split, hot, {
+      dur: 0.16 * S, w: 18, curve: 0.04, star: true,
+      onHit: () => {
+        SFX.split();
+        pfxHit(split, hot, 150);
+        pfxBurst(split, hot, 34, 0, 540);
+        pfxRing(split, color, { r0: 8, r1: 170, dur: 0.34 * S, w: 5 });
+        pfxRing(split, hot, { r0: 0, r1: 96, dur: 0.22 * S, w: 3 });
+        targets.forEach((tp, i) => {
+          setTimeout(() => {
+            pfxOrb(split, tp, i % 2 ? color : hot, {
+              dur: 0.23 * S, w: 10, curve: 0.24, star: true,
+              onHit: () => {
+                pfxHit(tp, color, 118);
+                pfxBurst(tp, hot, 18, 0, 300);
+                pfxEmbers(tp, color, 10, 150);
+                shake(0.8);
+              },
+            });
+          }, i * 44 * S);
         });
-      }, i * 95);
+      },
     });
+
     // ③ 收尾：一道横扫环掠过整排，宣告"全体"
     const row = posOfSlots(foe);
     if (row) setTimeout(() => {
-      pfxRing(row, color, { r0: 40, r1: 430, dur: 0.78, w: 5 });
+      pfxRing(row, color, { r0: 40, r1: 430, dur: 0.78 * S, w: 5 });
       pfxEmbers(row, color, 26, 260);
-    }, 200 + targets.length * 95);
-  }, 250);
+    }, (200 + targets.length * 95) * S);
+  }, 250 * S);
 }
 
 /**
