@@ -467,14 +467,15 @@ function stepOrbs(dt: number) {
       cx!.lineCap = 'round';
       cx!.lineJoin = 'round';
       cx!.globalAlpha = 1;
-      cx!.strokeStyle = gradC(deep, 0.5);
-      cx!.lineWidth = Math.max(2.5, o.w * 1.2);
+      // 真实对战里卡面很亮，光带太细会被卡图"吃掉"，所以尾段要够厚够实
+      cx!.strokeStyle = gradC(deep, 0.62);
+      cx!.lineWidth = Math.max(4, o.w * 1.9);
       cx!.stroke(wide);
-      cx!.strokeStyle = gradC(o.color, 0.72);
-      cx!.lineWidth = Math.max(1.6, o.w * 0.52);
+      cx!.strokeStyle = gradC(o.color, 0.88);
+      cx!.lineWidth = Math.max(2.4, o.w * 0.8);
       cx!.stroke(midd);
       cx!.strokeStyle = gradC('#fffaf0', 1);
-      cx!.lineWidth = Math.max(1.1, o.w * 0.17);
+      cx!.lineWidth = Math.max(1.4, o.w * 0.26);
       cx!.stroke(core);
     }
     // 弹头：外晕 + 白核
@@ -522,12 +523,11 @@ function stepOrbs(dt: number) {
       g2.addColorStop(1, hexA(o.color, 0));
       cx!.strokeStyle = g2; cx!.lineWidth = o.w * 0.42;
       cx!.beginPath(); cx!.moveTo(p.x, p.y); cx!.lineTo(p.x - hdx * len, p.y - hdy * len); cx!.stroke();
-      // 侧向星芒：一长一短两根，别做满十字
-      cx!.strokeStyle = 'rgba(255,255,255,0.6)';
-      cx!.lineWidth = Math.max(1, o.w * 0.18);
+      // 侧向短芒：只留一小截"风切"，太长会变成十字星，在亮卡面上被误读成命中闪光
+      cx!.strokeStyle = 'rgba(255,255,255,0.5)';
+      cx!.lineWidth = Math.max(1, o.w * 0.16);
       cx!.beginPath();
-      cx!.moveTo(p.x - nx * wid * 5.5, p.y - ny * wid * 5.5); cx!.lineTo(p.x + nx * wid * 5.5, p.y + ny * wid * 5.5);
-      cx!.moveTo(p.x - nx * wid * 2.2, p.y - ny * wid * 2.2); cx!.lineTo(p.x + nx * wid * 2.2, p.y + ny * wid * 2.2);
+      cx!.moveTo(p.x - nx * wid * 2.0, p.y - ny * wid * 2.0); cx!.lineTo(p.x + nx * wid * 2.0, p.y + ny * wid * 2.0);
       cx!.stroke();
     }
     if (k >= 1) {
@@ -707,7 +707,7 @@ export function pfxDebug() {
   return {
     beams: beams.map(b => ({ a: { ...b.a }, b: { ...b.b }, t: b.t, w: b.w })),
     parts: parts.length, rings: rings.length, sigils: sigils.length, veils: veils.length,
-    orbs: orbs.map(o => ({ k: Math.min(1, o.t / o.dur), w: o.w, trail: o.trail.length, a: { ...o.a }, b: { ...o.b }, star: o.star })),
+    orbs: orbs.map(o => ({ k: Math.min(1, o.t / o.dur), w: o.w, trail: o.trail.length, a: { ...o.a }, b: { ...o.b }, star: o.star, t0: o.trail[0] ? [Math.round(o.trail[0].x), Math.round(o.trail[0].y)] : null, t1: o.trail.length ? [Math.round(o.trail[o.trail.length-1].x), Math.round(o.trail[o.trail.length-1].y)] : null })),
   };
 }
 

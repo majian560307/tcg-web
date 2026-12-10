@@ -478,7 +478,7 @@ function aoeSeq(e: Extract<FxEvt, { t: 'aoe' }>, foeUids: number[]) {
   SFX.charge();
   pfxSigil(src, color, 1.0, 124);
   pfxVeil('#0a0618', 0.44, 0.5);
-  pfxRing(src, color, { r0: 8, r1: 96, dur: 0.42 * S, w: 3 });
+  pfxRing(src, color, { r0: 8, r1: 72, dur: 0.3 * S, w: 2.5 });
   for (let i = 0; i < 20; i++) {
     const a = Math.random() * Math.PI * 2, d = 100 + Math.random() * 130;
     pfxDrain({ x: src.x + Math.cos(a) * d, y: src.y + Math.sin(a) * d }, src, color, 3, 0.4 * S);
@@ -498,20 +498,23 @@ function aoeSeq(e: Extract<FxEvt, { t: 'aoe' }>, foeUids: number[]) {
     shake(1.9);
     pfxVeil('#fff6de', 0.3, 0.28);
     pfxBurst(src, hot, 26, 40, 420);
-    pfxRing(src, color, { r0: 20, r1: 240, dur: 0.5 * S, w: 12 });
+    pfxRing(src, color, { r0: 20, r1: 168, dur: 0.34 * S, w: 8 });
 
     // 分裂点：目标群上方，炸开后向下扇形散开，避免压住卡面文字
     const cxs = targets.reduce((a, t) => a + t.x, 0) / Math.max(1, targets.length);
     const cys = targets.reduce((a, t) => a + t.y, 0) / Math.max(1, targets.length);
-    const split = { x: cxs, y: cys - Math.max(80, Math.abs(cys - src.y) * 0.42) };
+    // 分裂点放在"施法点→敌阵中心"这段路的一半：游戏里敌阵常贴屏幕顶端，
+    // 若按"目标上方 N 像素"算，分裂点会飞出视口（或贴着卡顶），闪光被切掉、三枚弹道挤成一团。
+    // 0.32：分裂点靠近施法侧，给飞弹留出足够长的飞行段（敌阵贴屏幕顶端时，0.5 只剩 200px，读起来只是一闪）
+    const split = { x: cxs, y: Math.max(120, src.y + (cys - src.y) * 0.32) };
 
     pfxOrb(src, split, color, {
-      dur: 0.13 * S, w: 11, curve: 0.03, trailLife: 0.6, tailLen: 240, star: true,
+      dur: 0.2 * S, w: 10, curve: 0.03, trailLife: 0.6, tailLen: 240, star: true,
       onHit: () => {
         SFX.split();
-        pfxHit(split, hot, 64);
-        pfxStreak(split, hot, 200, 20, 0.4 * S);
-        pfxFlash(split, hot, 92, 0.2 * S);
+        pfxHit(split, hot, 34);
+        pfxStreak(split, hot, 150, 15, 0.4 * S);
+        pfxFlash(split, hot, 46, 0.18 * S);
         pfxBurst(split, hot, 14, 90, 430);
         pfxRing(split, color, { r0: 8, r1: 128, dur: 0.3 * S, w: 9 });
         pfxRing(split, hot, { r0: 0, r1: 72, dur: 0.18 * S, w: 5 });
@@ -524,17 +527,17 @@ function aoeSeq(e: Extract<FxEvt, { t: 'aoe' }>, foeUids: number[]) {
             const from = { x: split.x - (vy / vl) * off, y: split.y + (vx / vl) * off };
             pfxOrb(from, tp, color, {
               // bend 有符号：中间直、两侧向外鼓 → 三条弹道明显分叉，肉眼可数
-              dur: 0.19 * S, w: 11, bend: -spread * 0.18, trailLife: 0.6, tailLen: 130, star: true,
+              dur: 0.3 * S, w: 10, bend: -spread * 0.18, trailLife: 0.6, tailLen: 130, star: true,
               onHit: () => {
-                pfxHit(tp, color, 92);
+                pfxHit(tp, color, 68);
                 pfxStreak(tp, hot, 120, 15, 0.3 * S);
-                pfxFlash(tp, color, 104, 0.24 * S);
+                pfxFlash(tp, color, 78, 0.2 * S);
                 pfxBurst(tp, hot, 18, 0, 300);
                 pfxEmbers(tp, color, 10, 150);
                 shake(0.8);
               },
             });
-          }, i * 45 * S);
+          }, i * 70 * S);
         });
       },
     });
@@ -545,7 +548,7 @@ function aoeSeq(e: Extract<FxEvt, { t: 'aoe' }>, foeUids: number[]) {
       // 不再画整排大环：三个同半径环叠在一起就是"奥运五环"，爆发力被摊平
       pfxEmbers(row, color, 26, 260);
     }, (200 + targets.length * 95) * S);
-  }, 250 * S);
+  }, 300 * S);
 }
 
 /**

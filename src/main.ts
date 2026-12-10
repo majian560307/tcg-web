@@ -14,8 +14,10 @@ import { aiStep } from './ai';
 import { envById } from './engine';
 import {
   snapshot, diffAndPlayFx, cacheMinionPositions, resetFxCache, venueIntro,
+  previewFx,
   unlockAudio, getFxSettings, setFxSettings, SFX,
 } from './fx';
+import { pfxDebug } from './pfx';
 import { cardArtSVG, minionArtSVG, cardArtHTML } from './art';
 import { playTrack, unlockMusic, battleTrackFor, getMusicOn, setMusicOn } from './music';
 import {
@@ -1483,6 +1485,8 @@ if (import.meta.env.DEV) {
     render, playCard, attack, endTurn, useHeroPower, fusionSummon,
     availableFusions, CARD_BY_ID, makeMinion, startMatch,
     get save() { return save; }, setSave: (s: any) => { save = s; },
+    // 特效联调：真实对局里也能直接触发/读取 pfx 状态（仅 DEV）
+    fx: { previewFx, pfxDebug, resetFxCache },
   };
 }
 
