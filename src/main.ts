@@ -67,6 +67,8 @@ const PAGE_VIEW: Record<Page, string> = { home: 'view-home', builder: 'view-buil
 function show(view: 'home' | 'battle') {
   const inBattle = view === 'battle';
   document.body.classList.toggle('in-battle', inBattle);
+  // 战场底图跟着宇宙属性换：四个场地各一张（CSS 用 body[data-env] 选图）
+  document.body.dataset.env = inBattle ? (st?.environment ?? '') : '';
   $('topNav').style.display = inBattle ? 'none' : '';
   $('view-battle').style.display = inBattle ? '' : 'none';
   if (inBattle) {
