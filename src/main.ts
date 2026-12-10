@@ -418,11 +418,20 @@ function renderZones() {
   const eHero = $('enemyHero');
   eHero.querySelector('.name')!.textContent = currentOpp.name + (online && !online.oppSeen ? "（等待中）" : "");
   eHero.querySelector('.hp')!.textContent = String(st.enemy.health);
-  const eDeck = eHero.querySelector<HTMLElement>('.deck')!;
+  const eDeck = $('enemyPile');
   eDeck.textContent = `牌库 ${st.enemy.deck.length}`;
-  eDeck.classList.add('clickable');
-  eDeck.onclick = (ev) => { ev.stopPropagation(); showPile('enemy'); };
-  eHero.classList.toggle('targetable', pendingAttack >= 0 && isPlayerTurn());
+  // 选中随从准备打脸时，牌库牌不再抢点击——整块区域都算「打英雄」，否则手机上必点成开牌堆
+  const aiming = pendingAttack >= 0 && isPlayerTurn();
+  eDeck.classList.toggle('targeting', aiming);
+  eDeck.onclick = (ev) => {
+    ev.stopPropagation();
+    if (aiming) { doAttack('hero'); return; }
+    showPile('enemy');
+  };
+  eHero.classList.toggle('targetable', aiming);
+  // 整块（英雄 + 牌库那条）都算打击区：牌库牌选中随从时虽然藏了，仍占位，别让那 28px 变成空点
+  const eWrap = $('enemyHeroWrap');
+  eWrap.onclick = () => { if (pendingAttack >= 0) doAttack('hero'); };
   eHero.onclick = () => { if (pendingAttack >= 0) doAttack('hero'); };
 
   // 敌方倒扣手牌：数量必须可见（Gemini 交互借鉴）——「她不抽卡任我打」的根因就是看不见
@@ -447,9 +456,8 @@ function renderZones() {
   // 真人玩家 = 电影院账号 ID（未登录时显示「你」；联机对局里对手看到的就是这个）
   pHero.querySelector('.name')!.textContent = myName() || "你";
   pHero.querySelector('.hp')!.textContent = String(st.player.health);
-  const pDeck = pHero.querySelector<HTMLElement>('.deck')!;
+  const pDeck = $('playerPile');
   pDeck.textContent = `牌库 ${st.player.deck.length}`;
-  pDeck.classList.add('clickable');
   pDeck.onclick = (ev) => { ev.stopPropagation(); showPile('player'); };
   $('playerSlots').innerHTML = '';
   const fusRecipe = pendingFusion ? FUSIONS.find(f => f.id === pendingFusion) : null;

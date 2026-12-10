@@ -627,9 +627,20 @@
   /* 上下两区等高、内容居中，中轴线被精确夹在正中间（Gemini 构图核心） */
   .zone { flex:1 1 0; min-height:122px; display:flex; gap:10px; align-items:center; padding:8px 14px; position:relative; }
   /* 英雄改悬浮贴边：随从排满幅真居中（否则两排各偏 60px，且会被左日志盖到） */
-  .zone .hero { position:absolute; top:50%; transform:translateY(-50%); z-index:5; }
-  #enemyHero { left:14px; }
-  #playerHero { right:14px; }
+  /* 英雄+牌库两件套：牌库单独一块，与英雄框隔开（原来压在血条下面，手机上点脸必点成开牌堆） */
+  .hero-wrap { position:absolute; top:50%; transform:translateY(-50%); z-index:5;
+    display:flex; flex-direction:column; align-items:center; gap:10px; }
+  #enemyHeroWrap { left:14px; }
+  #playerHeroWrap { right:14px; flex-direction:column-reverse; }
+  .hero-wrap .hero { position:static; transform:none; }
+  .pile { width:100%; box-sizing:border-box; text-align:center;
+    font:11px/1 "Consolas","Cascadia Code","Courier New",monospace; letter-spacing:1px; color:var(--dim);
+    background:rgba(4,7,15,.9); border:1px solid rgba(212,168,67,.26); padding:7px 4px; cursor:pointer;
+    white-space:nowrap; clip-path:var(--clip-sm); }
+  /* 选中随从打脸时牌库牌整块让位：占位保留（不跳动），但不可见也不可点 */
+  .pile.targeting { visibility:hidden; }
+  .pile:hover { color:var(--amber); border-color:rgba(212,168,67,.7); }
+  .pile.targeting { opacity:.16; }
   .zone .slots { display:flex; gap:8px; flex:1; justify-content:center; } /* 随从必须居中：否则战场整体偏一边 */
   /* 固定 5 轨战线（Gemini demo/炉石式）：上下两排同一组格线，数量不等也列列对齐（main.ts 渲染空轨占位） */
   .lane { width:86px; height:104px; flex:0 0 auto; border:1px dashed rgba(212,168,67,.26); clip-path:var(--clip-sm);
@@ -678,7 +689,6 @@
     font-size:24px; color:var(--hp); font-weight:800; font-family:"Consolas","Cascadia Code","Courier New",monospace;
     text-shadow:0 0 12px var(--hp-glow);
   }
-  .hero .deck{ color:var(--dim); font-family:"Consolas","Cascadia Code","Courier New",monospace; letter-spacing:1px; }
   .hero.targetable { border-color:var(--hp); box-shadow:0 0 16px var(--hp-glow), inset 0 0 14px rgba(255,77,109,.2); cursor:pointer; animation:pulseRed 1s infinite; }
   @keyframes pulseRed { 50% { box-shadow:0 0 26px var(--hp-glow), inset 0 0 18px rgba(255,77,109,.3); } }
 
@@ -821,7 +831,6 @@
   }
   @keyframes endNudge { 50% { box-shadow:0 0 22px rgba(255,210,74,.7), inset 0 0 12px rgba(255,210,74,.28); } }
 
-  .hero .deck.clickable { cursor:pointer; text-decoration:underline dotted; text-underline-offset:3px; }
 
   /* ── Toast 堆叠通知（Gemini 借鉴：右下角堆一摞，三色语义）── */
   #toasts {
@@ -1214,9 +1223,12 @@
   .zone .hero { width:52px; padding:3px; top:4px; transform:none; }
   .hero .hp { font-size:17px; text-shadow:0 0 8px var(--hp-glow); }
   .hero .name { font-size:9px; letter-spacing:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .hero .deck { font-size:9px !important; }
   /* 各自贴自己那半边：敌方在左上角，我方在右下角（贴在手上方），别两个都悬在分隔线旁 */
-  #enemyHero { left:6px; } #playerHero { right:6px; top:auto; bottom:4px; }
+  .hero-wrap { gap:12px; }
+  .zone .hero { min-height:54px; display:flex; flex-direction:column; justify-content:center; }
+  #enemyHeroWrap { left:6px; top:4px; transform:none; }
+  #playerHeroWrap { right:6px; top:auto; bottom:4px; transform:none; }
+  .pile { font-size:9.5px; padding:8px 3px; }
   /* 英雄占住自己那一侧的横向空间，战线让出来：满场 5 个随从也不会被面板盖住 */
   #enemyZone .slots { padding-left:60px; padding-right:2px; }
   #playerZone .slots { padding-right:60px; padding-left:2px; }
@@ -1469,7 +1481,10 @@
     <div class="battle-plane">
       <div class="zone" id="enemyZone">
         <div class="enemy-hand" id="enemyHand"></div>
-        <div class="hero" id="enemyHero"><div class="name">对手</div><div class="hp">20</div><div class="deck" style="font-size:11px;opacity:.7;margin-top:2px"></div></div>
+        <div class="hero-wrap" id="enemyHeroWrap">
+          <div class="hero" id="enemyHero"><div class="name">对手</div><div class="hp">20</div></div>
+          <button class="pile" id="enemyPile" type="button">牌库 20</button>
+        </div>
         <div class="slots" id="enemySlots"></div>
       </div>
       <div class="laser-divider">
@@ -1478,7 +1493,10 @@
       </div>
       <div class="zone" id="playerZone">
         <div class="slots" id="playerSlots"></div>
-        <div class="hero" id="playerHero"><div class="name">你</div><div class="hp">20</div><div class="deck" style="font-size:11px;opacity:.7;margin-top:2px"></div></div>
+        <div class="hero-wrap" id="playerHeroWrap">
+          <div class="hero" id="playerHero"><div class="name">你</div><div class="hp">20</div></div>
+          <button class="pile" id="playerPile" type="button">牌库 20</button>
+        </div>
       </div>
     </div>
   </div>
