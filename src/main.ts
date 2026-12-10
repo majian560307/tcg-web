@@ -24,6 +24,8 @@ import {
   reportResult, fetchLeaderboard, startMatchmaking,
   roomGet, roomPutState, roomSendAction, roomResult, roomLeave,
   serializeState, hydrateState, swapMirror, wireEnd, wirePlay, wireAttack, wireHeroPower, wireFusion, applyWire,
+  pullSave, pushSave, adminUsers, adminUserDetail, adminSaveUser, adminResetUser, adminBanUser, adminSetPass,
+  type AdminRow,
 } from './net';
 import {
   type SaveData, loadSave, saveSave, grantNewbieGift,
@@ -31,6 +33,7 @@ import {
   redeemCinemaCode, recordMatch, CINEMA_GRANTS, CINEMA_FILMS, CINEMA_FOLDER, isCinemaCard,
   OPPONENTS, deckFromIds, pickVenue, venueCards,
   COLLECTIBLE, PACK_COST, DECK_SIZE, FIELD_SIZE, MAX_COPIES, CRAFT_COST, DISCARD_GAIN,
+  emptySave, autoFillDeck,
 } from './meta';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -60,10 +63,97 @@ let netSeed = 0;
 let netPlayerDeck: import('./types').CardDef[] = [];
 let hostActed = false; // 房主已本地行动 → 不再接受 guest 卡组重建
 
+// ────────────────────────── 存档上云（云端权威 · 本地缓存）──────────────────────────
+// 登录后对齐一次：云端有档 → 拉下来覆盖本地；云端没档 → 把本地推上去。
+// 之后每次改动 800ms 防抖推一次；服务器按 client_ts 判新旧，被管理员/多端改过回 409 并带回云端那份。
+const CLOUD_TS_KEY = 'tcg_cloud_ts';
+const DIRTY_KEY = 'tcg_dirty';
+let cloudTs = localStorage.getItem(CLOUD_TS_KEY) || '';
+let pushTimer = 0, pushBusy = false, pushQueued = false;
+let accountSwitched = false; // 本机换了账号：云端没档时给这份新号开新档，别把上一个人的档推过去
+
+const setCloudTs = (ts: string | null | undefined) => {
+  cloudTs = ts || '';
+  if (cloudTs) localStorage.setItem(CLOUD_TS_KEY, cloudTs); else localStorage.removeItem(CLOUD_TS_KEY);
+};
+const markDirty = (on: boolean) => on ? localStorage.setItem(DIRTY_KEY, '1') : localStorage.removeItem(DIRTY_KEY);
+const isDirty = () => localStorage.getItem(DIRTY_KEY) === '1';
+
+/** 所有存盘都走这里：写本地 + 排队上云 */
+function persist(next: SaveData): SaveData {
+  save = saveSave(next);
+  if (netUser) { markDirty(true); schedulePush(); }
+  return save;
+}
+
+function schedulePush() {
+  clearTimeout(pushTimer);
+  pushTimer = window.setTimeout(() => { void flushPush(); }, 800);
+}
+
+async function flushPush(): Promise<void> {
+  if (!netUser) return;
+  if (pushBusy) { pushQueued = true; return; }
+  pushBusy = true;
+  try {
+    const r = await pushSave(save, cloudTs);
+    setCloudTs(r.updated_at);
+    markDirty(false);
+  } catch (e: any) {
+    if (e?.status === 409 && e?.payload?.data) {
+      adoptCloud(e.payload.data, e.payload.updated_at);
+      toast('云端存档有更新（多端或管理员改动），已改用云端那份', 'warn');
+    }
+    // 其它错误（断网等）：留着 dirty 标记，回大厅或下次改动时再推
+  } finally {
+    pushBusy = false;
+    if (pushQueued) { pushQueued = false; schedulePush(); }
+  }
+}
+
+function adoptCloud(data: any, ts?: string | null) {
+  const merged: SaveData = { ...emptySave(), ...(data || {}) };
+  if (merged.deck.length < DECK_SIZE) merged.deck = autoFillDeck(merged.deck, merged.collection);
+  save = saveSave(merged);
+  markDirty(false);
+  if (ts) setCloudTs(ts);
+  if ($('view-battle') && $('view-battle').style.display === 'none') refreshAll();
+  else renderNavWallet();
+}
+
+/** 登录 / 换端时对齐一次：本机没改过 → 云端说了算；云端没档 → 把本机推上去 */
+async function syncSaveWithCloud() {
+  if (!netUser) return;
+  try {
+    const r = await pullSave();
+    if (r.data) {
+      if (isDirty()) { void flushPush(); return; }   // 本机有没推上去的改动：本地优先
+      if (r.updated_at && r.updated_at !== cloudTs) { adoptCloud(r.data, r.updated_at); toast('存档已与云端同步'); }
+      else setCloudTs(r.updated_at);
+    } else {
+      // 云端还没这份档：换号就开新档（带新手礼盒），同一账号则把本机进度传上去
+      if (accountSwitched) save = saveSave(grantNewbieGift(emptySave()));
+      accountSwitched = false;
+      const pr = await pushSave(save, '');
+      setCloudTs(pr.updated_at);
+      markDirty(false);
+    }
+  } catch { /* 断网照玩，下次再同步 */ }
+}
+
+/** 回大厅时轻量校验：管理员刚改过档 / 别的设备玩过 → 拉回来 */
+async function refreshSaveFromCloud() {
+  if (!netUser || isDirty()) return;
+  try {
+    const r = await pullSave();
+    if (r.updated_at && r.updated_at !== cloudTs) { adoptCloud(r.data, r.updated_at); toast('检测到账号数据更新，已刷新'); }
+  } catch { /* ignore */ }
+}
+
 // ────────────────────────── 视图路由（Gemini 借鉴：四独立整页 + 战斗页）──────────────────────────
-type Page = 'home' | 'builder' | 'collection' | 'profile';
+type Page = 'home' | 'builder' | 'collection' | 'profile' | 'admin';
 let curPage: Page = 'home';
-const PAGE_VIEW: Record<Page, string> = { home: 'view-home', builder: 'view-builder', collection: 'view-collection', profile: 'view-profile' };
+const PAGE_VIEW: Record<Page, string> = { home: 'view-home', builder: 'view-builder', collection: 'view-collection', profile: 'view-profile', admin: 'view-admin' };
 
 function show(view: 'home' | 'battle') {
   const inBattle = view === 'battle';
@@ -81,7 +171,8 @@ function show(view: 'home' | 'battle') {
   }
 }
 
-function showPage(p: Page) {
+function showPage(p0: Page) {
+  const p: Page = (p0 === 'admin' && !(netUser && netUser.isAdmin)) ? 'home' : p0;
   curPage = p;
   document.body.classList.remove('in-battle');
   $('topNav').style.display = '';
@@ -91,9 +182,10 @@ function showPage(p: Page) {
   // 入场动画重播
   const v = $(PAGE_VIEW[p]); v.style.animation = 'none'; void v.offsetHeight; v.style.animation = '';
   renderNavWallet();
-  if (p === 'home') renderLobby();
+  if (p === 'home') { renderLobby(); void refreshSaveFromCloud(); }
   else if (p === 'builder') renderBuilderPage();
   else if (p === 'collection') renderCollectionPage();
+  else if (p === 'admin') renderAdminPage();
   else renderProfile();
 }
 /** 存档变了：刷新钱包 + 重绘当前页（面板/弹窗开着时也同步其 meta） */
@@ -108,6 +200,12 @@ document.querySelectorAll('#topNav .tabs button').forEach(b => {
 });
 
 function renderNavWallet() {
+  const ab = $('navAdmin');
+  if (ab) {
+    const on = !!(netUser && netUser.isAdmin);
+    ab.style.display = on ? '' : 'none';
+    ab.classList.toggle('on', on && curPage === 'admin');
+  }
   const el = $('navWallet'); if (!el) return;
   const owned = Object.keys(save.collection).length;
   el.innerHTML = `🪙 <b>${save.gold}</b> · 💎 ${save.dust} · 图鉴 ${owned}/${COLLECTIBLE.length}`;
@@ -235,7 +333,7 @@ function startMatch() {
   pendingAttack = -1;
   resetFxCache();
   prevSnap = null;
-  save = saveSave(save);
+  save = persist(save);
   show('battle');
   render();
   prevSnap = snapshot(st); // 首帧不 diff（避免开局手牌被当成"出牌"）
@@ -251,7 +349,7 @@ function endMatch(won: boolean | null, serverSettled = false) {
       ? `获得 🪙${save.gold - before} 金币`
       : '输了不扣钱，攒金币靠赢';
   } else $('overR').textContent = '逃跑不计胜负、不发奖励';
-  save = saveSave(save);
+  save = persist(save);
   if (!serverSettled && isLoggedIn() && won !== null) reportResult(won, myName()); // 全服战绩（模拟/单机局）
 }
 
@@ -571,6 +669,8 @@ async function gateGo(reg: boolean) {
     updateGate();
     show('home'); // 登录页的终点就是大厅：中途退出重登也从大厅进
     refreshAll();
+    bindCloudUser();
+    void syncSaveWithCloud();
     toast(`${reg ? '注册成功，欢迎' : '欢迎回来'}，${myName()}`);
   } catch (e: any) {
     // 账号中心返回的是英文报文，翻成人话再落登录页
@@ -587,13 +687,36 @@ $('gateForm').onsubmit = (e) => { e.preventDefault(); gateGo(false); };
 ($('gateEmail') as HTMLInputElement).onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); ($('gatePass') as HTMLInputElement).focus(); } };
 
 // ── 账号条 ──
+function doLogout() {
+  netLogout();
+  netUser = null;
+  markDirty(false);          // 已退出：不再替上个账号往云端推
+  if (curPage === 'admin') curPage = 'home';
+  updateGate();
+  refreshAll();
+  toast('已退出登录，回到登录闸门');
+}
+
+/** 换账号登录时清掉上一个人的云端同步标（否则会拿旧时间戳覆盖新账号的档）*/
+function bindCloudUser() {
+  const uid = netUser ? String(netUser.id) : '';
+  if ((localStorage.getItem('tcg_cloud_uid') || '') !== uid) {
+    localStorage.setItem('tcg_cloud_uid', uid);
+    setCloudTs(null);
+    markDirty(false);
+    accountSwitched = true;
+  }
+}
+
 function renderAcctBar() {
   const bar = $("acctBar");
   if (!bar) return;
   if (netUser) {
-    bar.innerHTML = `<span class="who">☰ ${myName()}</span><span>· 平行宇宙电影院账号已登录</span>
-      <button id="acctLogout">退出</button>`;
-    $("acctLogout").onclick = () => { netLogout(); netUser = null; updateGate(); refreshAll(); toast("已退出，回到登录闸门"); };
+    bar.innerHTML = `<span class="who">☰ ${myName()}${netUser.isAdmin ? ' <b class="ad-tag">管理员</b>' : ''}</span><span>· 平行宇宙电影院账号已登录</span>
+      ${netUser.isAdmin ? '<button id="acctAdmin" class="ghost">管理后台</button>' : ''}
+      <button id="acctLogout" class="ghost">退出登录</button>`;
+    const ab = $("acctAdmin"); if (ab) ab.onclick = () => showPage('admin');
+    $("acctLogout").onclick = doLogout;
   } else {
     bar.innerHTML = `<span>未登录 · 电影院账号是进场门票</span><button id="acctLogin">登录 / 注册</button>`;
     $("acctLogin").onclick = updateGate;
@@ -606,6 +729,7 @@ async function refreshWhoami() {
   if (u) netUser = u;
   else if (netUser) netUser = null; // token 失效（如服务器库重置）
   updateGate();
+  if (netUser) { bindCloudUser(); void syncSaveWithCloud(); }
   refreshAll();
 }
 
@@ -846,17 +970,17 @@ function showCardModal(c: CardDef) {
   const again = () => { if (modalCard) showCardModal(modalCard); };
   const act = (fn: () => void) => () => { fn(); again(); refreshAll(); };
   $('cmClose').onclick = $('cmDone').onclick = closeCardModal;
-  $('cmCraft').onclick = act(() => { const r = craft(save, c.id); toast(r.ok ? `合成「${c.name}」+1` : r.msg, r.ok ? 'ok' : 'warn'); if (r.ok) save = saveSave(r.save); });
-  $('cmDispel').onclick = act(() => { const r = disenchant(save, c.id); toast(r.ok ? `分解「${c.name}」+💎${DISCARD_GAIN[c.rarity]}` : r.msg, r.ok ? 'ok' : 'warn'); if (r.ok) save = saveSave(r.save); });
+  $('cmCraft').onclick = act(() => { const r = craft(save, c.id); toast(r.ok ? `合成「${c.name}」+1` : r.msg, r.ok ? 'ok' : 'warn'); if (r.ok) save = persist(r.save); });
+  $('cmDispel').onclick = act(() => { const r = disenchant(save, c.id); toast(r.ok ? `分解「${c.name}」+💎${DISCARD_GAIN[c.rarity]}` : r.msg, r.ok ? 'ok' : 'warn'); if (r.ok) save = persist(r.save); });
   $('cmAdd').onclick = act(() => {
     if (inDeck >= Math.min(own, MAX_COPIES)) { toast('牌组里这个名额到顶了（同名上限/收藏份数）', 'warn'); return; }
     if (save.deck.length >= DECK_SIZE) { toast(`牌库已满 ${DECK_SIZE} 张`, 'warn'); return; }
-    save = saveSave({ ...save, deck: [...save.deck, c.id] });
+    save = persist({ ...save, deck: [...save.deck, c.id] });
     toast(`「${c.name}」进牌组`, 'ok');
   });
   $('cmDel').onclick = act(() => {
     const i = save.deck.indexOf(c.id);
-    if (i >= 0) { const d = [...save.deck]; d.splice(i, 1); save = saveSave({ ...save, deck: d }); toast(`「${c.name}」移出牌组`, 'info'); }
+    if (i >= 0) { const d = [...save.deck]; d.splice(i, 1); save = persist({ ...save, deck: d }); toast(`「${c.name}」移出牌组`, 'info'); }
   });
 }
 function closeCardModal() { modalCard = null; $('cardModal').classList.remove('open'); }
@@ -941,12 +1065,12 @@ function renderCollectionPage() {
 function doCraft(id: string) {
   const r = craft(save, id);
   toast(r.ok ? `合成「${CARD_BY_ID.get(id)!.name}」+1` : r.msg);
-  if (r.ok) { save = saveSave(r.save); refreshAll(); }
+  if (r.ok) { save = persist(r.save); refreshAll(); }
 }
 function doDispel(id: string) {
   const r = disenchant(save, id);
   toast(r.ok ? `分解「${CARD_BY_ID.get(id)!.name}」+💎${DISCARD_GAIN[CARD_BY_ID.get(id)!.rarity]}` : r.msg);
-  if (r.ok) { save = saveSave(r.save); refreshAll(); }
+  if (r.ok) { save = persist(r.save); refreshAll(); }
 }
 
 // ── 构筑（页 2 · 左卡库右牌组双栏，Gemini builder 构图）──
@@ -986,12 +1110,12 @@ function renderBuilderPage() {
     const i = save.deck.indexOf(id);
     if (i >= 0) {
       const d = [...save.deck]; d.splice(i, 1);
-      save = saveSave({ ...save, deck: d });
+      save = persist({ ...save, deck: d });
       toast(`「${CARD_BY_ID.get(id)?.name}」移出牌组`, 'info');
       renderBuilderPage();
     }
   };
-  $('deckClear').onclick = () => { save = saveSave({ ...save, deck: [] }); toast('牌组已清空', 'info'); renderBuilderPage(); renderNavWallet(); };
+  $('deckClear').onclick = () => { save = persist({ ...save, deck: [] }); toast('牌组已清空', 'info'); renderBuilderPage(); renderNavWallet(); };
   $('deckAuto').onclick = () => {
     const d = [...save.deck];
     const count = (id: string) => d.filter(x => x === id).length;
@@ -999,7 +1123,7 @@ function renderBuilderPage() {
       const own = save.collection[c.id] ?? 0;
       while (d.length < DECK_SIZE && count(c.id) < Math.min(own, MAX_COPIES)) d.push(c.id);
     }
-    save = saveSave({ ...save, deck: d });
+    save = persist({ ...save, deck: d });
     toast(d.length === DECK_SIZE ? `已按收藏补满 ${DECK_SIZE} 张` : `收藏不够，只凑到 ${d.length} 张`);
     renderBuilderPage(); renderNavWallet();
   };
@@ -1043,7 +1167,7 @@ function renderBuilderPage() {
         if (inDeck >= MAX_COPIES) { toast('同名最多 2 份', 'warn'); return; }
         if (inDeck >= own) { toast(`收藏里只有 ${own} 份`, 'warn'); return; }
         if (save.deck.length >= DECK_SIZE) { toast(`牌库已满 ${DECK_SIZE} 张，先在右侧点掉一张`, 'warn'); return; }
-        save = saveSave({ ...save, deck: [...save.deck, c.id] });
+        save = persist({ ...save, deck: [...save.deck, c.id] });
         toast(`「${c.name}」进牌组`, 'ok');
         renderBuilderPage();
       };
@@ -1069,7 +1193,7 @@ function renderPacksInto(host: HTMLElement) {
   $('buyPack').onclick = () => {
     if (!canOpenPack(save)) return;
     const r = openPack(save);
-    save = saveSave(r.save);
+    save = persist(r.save);
     $('packOut').innerHTML = r.cards.map((c, i) => `
       <div class="pack-card tilt-src" data-i="${i}" style="border-color:var(--r-${c.rarity});animation-delay:${i * 0.12}s">
         <div class="art">${cardArtHTML(CARD_BY_ID.get(c.id)!, 60)}</div>
@@ -1134,7 +1258,7 @@ function renderCinemaInto(host: HTMLElement) {
   const doRedeem = () => {
     const r = redeemCinemaCode(save, ($('codeInput') as HTMLInputElement).value);
     if (!r.ok) { toast(r.msg, 'warn'); return; }
-    save = saveSave(r.save);
+    save = persist(r.save);
     $('redeemOut').innerHTML = r.cards.map(c => `
       <div class="pack-card" style="border-color:var(--r-${c.rarity})">
         ${c.poster ? `<div class="art"><img class="art-poster" src="${c.poster}" style="width:60px;border-radius:4px" /></div>` : ''}
@@ -1172,10 +1296,13 @@ function renderProfile() {
   const name = myName() || '无名衍月';
   $('pfName').textContent = name;
   $('pfSub').innerHTML = netUser
-    ? `平行宇宙电影院账号 · ${netUser.email} <button id="pfLogout" class="ghost" style="padding:2px 10px;font-size:11px">退出</button>`
+    ? `平行宇宙电影院账号 · ${netUser.email}${netUser.isAdmin ? ' <b class="ad-tag">管理员</b>' : ''}
+       ${netUser.isAdmin ? '<button id="pfAdmin" class="ghost mini">管理后台</button>' : ''}
+       <button id="pfLogout" class="ghost mini">退出登录</button>`
     : `未登录 · 电影院账号是进场门票`;
   $('pfAvatar').textContent = name.slice(0, 1);
-  const logoutBtn = $('pfLogout'); if (logoutBtn) logoutBtn.onclick = () => { netLogout(); netUser = null; updateGate(); renderProfile(); toast('已退出，回到登录闸门'); };
+  const logoutBtn = $('pfLogout'); if (logoutBtn) logoutBtn.onclick = doLogout;
+  const pfAdminBtn = $('pfAdmin'); if (pfAdminBtn) pfAdminBtn.onclick = () => showPage('admin');
   // 数据格
   const owned = Object.keys(save.collection).length;
   const hist = save.history ?? [];
@@ -1368,3 +1495,206 @@ if (!save.welcomeShown && save.welcomeCards.length) {
   showWelcome();
 }
 show('home');
+
+// ────────────────────────── 页 5 · 管理后台（仅 is_admin 账号可见）──────────────────────────
+const esc = (v: any) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+
+let adminRows: AdminRow[] = [];
+let adminQuery = '';
+let adminSel: number | null = null;
+let adminDetail: any = null;
+
+function adminRowsHTML(): string {
+  if (!adminRows.length) return '<div class="ad-empty">没有匹配的玩家</div>';
+  return adminRows.map((r) => {
+    const nm = r.name || r.player_name || r.email.split('@')[0];
+    const st = (!r.has_save && !r.wins && !r.losses) ? '<span class="ad-dim">未开局</span>'
+      : `${r.wins}<i>胜</i> ${r.losses}<i>负</i>`;
+    return `<div class="ad-row${adminSel === r.id ? ' sel' : ''}" data-id="${r.id}">
+      <div class="ad-who"><b>${esc(nm)}</b>${r.is_admin ? '<span class="ad-badge adm">管理员</span>' : ''}${r.banned ? '<span class="ad-badge ban">已封禁</span>' : ''}
+        <div class="ad-em">${esc(r.email)} · ID ${r.id}</div></div>
+      <div class="ad-n ad-gold${r.gold ? '' : ' ad-zero'}"><i class="ad-lb">金币</i><b>${r.gold}</b></div>
+      <div class="ad-n ad-dust${r.dust ? '' : ' ad-zero'}"><i class="ad-lb">粉尘</i>${r.dust}</div>
+      <div class="ad-n"><i class="ad-lb">卡牌</i>${r.cards}<span class="ad-dim">/${COLLECTIBLE.length}</span></div>
+      <div class="ad-n"><i class="ad-lb">战绩</i>${st}</div>
+      <div class="ad-n ad-dim">${esc((r.save_at || r.last_login || r.created_at || '').slice(0, 16).replace('T', ' ')) || '—'}</div>
+      <button class="ghost mini ad-open" data-open="${r.id}">管理</button>
+    </div>`;
+  }).join('');
+}
+
+async function renderAdminPage() {
+  const list = $('adList'); const box = $('adEditor');
+  if (!list || !box) return;
+  if (!(netUser && netUser.isAdmin)) {
+    list.innerHTML = '<div class="ad-empty">仅管理员账号可进入</div>';
+    box.innerHTML = '';
+    return;
+  }
+  list.innerHTML = '<div class="ad-empty">正在读取玩家数据…</div>';
+  try {
+    const r = await adminUsers(adminQuery);
+    adminRows = r.users;
+  } catch (e: any) {
+    list.innerHTML = `<div class="ad-empty">读取失败：${esc(e.message || e)}</div>`;
+    return;
+  }
+  $('adCount').textContent = `${adminRows.length} 位玩家`;
+  list.innerHTML = adminRowsHTML();
+  list.querySelectorAll<HTMLElement>('[data-open]').forEach((el) => {
+    el.onclick = (ev) => { ev.stopPropagation(); void openAdminEditor(Number(el.dataset.open)); };
+  });
+  list.querySelectorAll<HTMLElement>('.ad-row').forEach((el) => {
+    el.onclick = () => void openAdminEditor(Number(el.dataset.id));
+  });
+  if (adminSel !== null) {
+    if (adminRows.some((r) => r.id === adminSel)) void openAdminEditor(adminSel, true);
+    else { adminSel = null; box.innerHTML = ''; }
+  } else if (!box.innerHTML.trim()) {
+    box.innerHTML = '<div class="home-card ad-hint">点玩家的「管理」调出存档编辑：金币/粉尘/胜负/收藏/卡组都能直接改写。</div>';
+  }
+}
+
+function adminFillEditor(d: any) {
+  const r = d.user as AdminRow;
+  const j = (d.save && typeof d.save === 'object') ? d.save : null;
+  const cards = j ? Object.keys(j.collection || {}).length : 0;
+  const deck = j && Array.isArray(j.deck) ? j.deck.length : 0;
+  const nm = r.name || r.player_name || r.email.split('@')[0];
+  $('adEditor').innerHTML = `<div class="home-card ad-editor">
+    <div class="sec-head ad-ed-head"><h3 title="${esc(nm)}">管理 · ${esc(nm)}</h3>
+      <span class="sec-meta">${esc(r.email)}${r.is_admin ? ' · 管理员' : ''} · ${j ? `存档 ${esc(String(d.updated_at || r.save_at || '').slice(0, 16).replace('T', ' '))}` : '云端无存档'}</span></div>
+    <div class="ad-ed-grid">
+      <div class="ad-f ad-f-wide"><label>玩家名</label><input id="adName" maxlength="24" value="${esc(nm)}" /></div>
+      <div class="ad-f"><label>金币</label><input id="adGold" type="number" min="0" value="${j ? Number(j.gold) || 0 : 0}" /></div>
+      <div class="ad-f"><label>粉尘</label><input id="adDust" type="number" min="0" value="${j ? Number(j.dust) || 0 : 0}" /></div>
+      <div class="ad-f"><label>胜场</label><input id="adWins" type="number" min="0" value="${Number(r.wins) || 0}" /></div>
+      <div class="ad-f"><label>负场</label><input id="adLosses" type="number" min="0" value="${Number(r.losses) || 0}" /></div>
+    </div>
+    <div class="ad-actions">
+      <button id="adSave">保存改动</button>
+      <button id="adAllCards" class="ghost">解锁全部卡牌 ×${MAX_COPIES}</button>
+      <button id="adFillDeck" class="ghost">补满卡组</button>
+      <button id="adReset" class="ghost">重置存档</button>
+      <button id="adBan" class="ghost">${r.banned ? '解除封禁' : '封禁账号'}</button>
+      <button id="adPass" class="ghost">设新密码</button>
+    </div>
+    <div id="adPassRow" class="ad-actions" style="display:none">
+      <div class="ad-f" style="flex:1 1 200px"><label>新密码（≥6 位，会踢掉该账号现有登录）</label>
+        <input id="adNewPass" type="text" autocomplete="off" placeholder="新密码" /></div>
+      <button id="adPassGo" class="ghost">确认改密</button>
+    </div>
+    <div class="desc" id="adNote">卡牌 ${cards}/${COLLECTIBLE.length} · 卡组 ${deck}/${DECK_SIZE} · 历史 ${j && Array.isArray(j.history) ? j.history.length : 0} 局${r.banned ? ' · <b style="color:#ff8f8f">该账号已封禁，无法登录</b>' : ''}</div>
+  </div>`;
+
+  const curData = () => {
+    const base: any = (adminDetail && adminDetail.save && typeof adminDetail.save === 'object')
+      ? JSON.parse(JSON.stringify(adminDetail.save)) : { ...emptySave() };
+    if (!base.collection) base.collection = {};
+    if (!Array.isArray(base.deck)) base.deck = [];
+    base.name = ($('adName') as HTMLInputElement).value.trim();
+    base.gold = Math.max(0, Math.round(Number(($('adGold') as HTMLInputElement).value) || 0));
+    base.dust = Math.max(0, Math.round(Number(($('adDust') as HTMLInputElement).value) || 0));
+    base.wins = Math.max(0, Math.round(Number(($('adWins') as HTMLInputElement).value) || 0));
+    base.losses = Math.max(0, Math.round(Number(($('adLosses') as HTMLInputElement).value) || 0));
+    return base;
+  };
+
+  const commit = async (data: any, msg: string) => {
+    try {
+      await adminSaveUser(adminSel!, data);
+      toast(msg);
+      await renderAdminPage();
+    } catch (e: any) { toast(`保存失败：${e.message || e}`, 'warn'); }
+  };
+
+  $('adSave').onclick = () => { if (adminSel != null) void commit(curData(), '已保存，玩家回大厅即生效'); };
+
+  $('adAllCards').onclick = () => {
+    if (adminSel == null) return;
+    const data = curData();
+    for (const c of COLLECTIBLE) data.collection[c.id] = Math.max(Number(data.collection[c.id]) || 0, MAX_COPIES);
+    data.deck = autoFillDeck(Array.isArray(data.deck) ? data.deck : [], data.collection);
+    void commit(data, `已解锁全部 ${COLLECTIBLE.length} 种卡牌（每种 ×${MAX_COPIES}）并补满卡组`);
+  };
+
+  $('adFillDeck').onclick = () => {
+    if (adminSel == null) return;
+    const data = curData();
+    data.deck = autoFillDeck(Array.isArray(data.deck) ? data.deck : [], data.collection);
+    void commit(data, `卡组已按收藏补满（${data.deck.length} 张）`);
+  };
+
+  // 危险动作：两段式确认（不弹系统原生 confirm）
+  const armDanger = (btnId: string, label: string, run: () => void) => {
+    const b = $(btnId) as HTMLButtonElement;
+    let armed = 0;
+    b.onclick = () => {
+      const now = Date.now();
+      if (now - armed < 4000) { armed = 0; b.classList.remove('arm'); b.textContent = label; run(); return; }
+      armed = now;
+      b.classList.add('arm');
+      b.textContent = `再点一次确认「${label}」`;
+      setTimeout(() => { if (armed && Date.now() - armed >= 3900) { armed = 0; b.classList.remove('arm'); b.textContent = label; } }, 4000);
+    };
+  };
+
+  const row = () => adminRows.find((x) => x.id === adminSel)!;
+
+  armDanger('adReset', '重置存档', async () => {
+    if (adminSel == null) return;
+    try { await adminResetUser(adminSel); toast('该玩家存档已清空（下局从新手礼盒重开）', 'warn'); await renderAdminPage(); }
+    catch (e: any) { toast(`重置失败：${e.message || e}`, 'warn'); }
+  });
+
+  const r0 = row();
+  armDanger('adBan', r0.banned ? '解除封禁' : '封禁账号', async () => {
+    if (adminSel == null) return;
+    const banned = !Number(row().banned);
+    try { await adminBanUser(adminSel, banned); toast(banned ? '已封禁：该账号立即掉线且无法登录' : '已解封', banned ? 'warn' : 'ok'); await renderAdminPage(); }
+    catch (e: any) { toast(`操作失败：${e.message || e}`, 'warn'); }
+  });
+
+  $('adPass').onclick = () => {
+    const r = $('adPassRow') as HTMLElement;
+    r.style.display = r.style.display === 'none' ? 'flex' : 'none';
+    if (r.style.display === 'flex') ($('adNewPass') as HTMLInputElement).focus();
+  };
+  $('adPassGo').onclick = async () => {
+    if (adminSel == null) return;
+    const pw = ($('adNewPass') as HTMLInputElement).value;
+    if (pw.length < 6) { toast('新密码至少 6 位', 'warn'); return; }
+    try { await adminSetPass(adminSel, pw); toast('新密码已生效（该账号现有登录已失效）'); ($('adNewPass') as HTMLInputElement).value = ''; $('adPassRow').style.display = 'none'; }
+    catch (e: any) { toast(`改密失败：${e.message || e}`, 'warn'); }
+  };
+}
+
+async function openAdminEditor(id: number, keepList = false) {
+  if (!(netUser && netUser.isAdmin)) return;
+  adminSel = id;
+  if (!keepList) {
+    document.querySelectorAll('#adList .ad-row').forEach((el) => el.classList.toggle('sel', Number((el as HTMLElement).dataset.id) === id));
+  }
+  try {
+    adminDetail = await adminUserDetail(id);
+    adminFillEditor(adminDetail);
+    // 等一帧让新面板排版完再滚（后台标签页里 rAF 会被节流，用定时器兜住）
+    setTimeout(() => {
+      const ed = $('adEditor');
+      const y = ed.getBoundingClientRect().top + window.scrollY - 76;   // 留出顶栏
+      window.scrollTo({ top: Math.max(0, y), behavior: 'auto' });
+    }, 60);
+  } catch (e: any) {
+    $('adEditor').innerHTML = `<div class="home-card ad-empty">读取该玩家失败：${esc(e.message || e)}</div>`;
+  }
+}
+
+// 搜索框（防抖）
+{
+  const box = $('adSearch') as HTMLInputElement | null;
+  if (box) {
+    let t = 0;
+    box.oninput = () => { clearTimeout(t); t = window.setTimeout(() => { adminQuery = box.value.trim(); void renderAdminPage(); }, 260); };
+  }
+  const rb = $('adReload'); if (rb) rb.onclick = () => void renderAdminPage();
+}

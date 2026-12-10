@@ -23,7 +23,7 @@ export function setServerBase(u: string) {
 }
 
 // ────────── 账号 ──────────
-export interface NetUser { id: number; email: string; name: string; emailVerified?: boolean }
+export interface NetUser { id: number; email: string; name: string; emailVerified?: boolean; isAdmin?: boolean }
 
 export const loadToken = () => localStorage.getItem('tcg_token') || '';
 export const saveToken = (t: string) => t ? localStorage.setItem('tcg_token', t) : localStorage.removeItem('tcg_token');
@@ -46,7 +46,7 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   }
   if (!r.ok) {
     const err = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
-    throw Object.assign(new Error(err.error || err.msg || `HTTP ${r.status}`), { status: r.status });
+    throw Object.assign(new Error(err.error || err.msg || `HTTP ${r.status}`), { status: r.status, payload: err });
   }
   return await r.json() as T;
 }
@@ -66,6 +66,35 @@ export async function whoami(): Promise<NetUser | null> {
   try { return await api<NetUser>('/api/user'); } catch { return null; }
 }
 export const logout = () => saveToken('');
+
+// ────────── 存档上云（与电影院 App 共用 /api/save；云端是权威，本地是缓存）──────────
+export interface CloudSave { data: any; updated_at: string | null }
+
+export const pullSave = () => api<CloudSave>('/api/save');
+/** clientTs = 本机最后同步到的云端时间戳；云端比它新时服务器回 409 + 云端那份（多端/管理员改档） */
+export const pushSave = (data: any, clientTs = '') =>
+  api<{ ok: boolean; updated_at: string }>('/api/save', { method: 'PUT', body: { data, client_ts: clientTs } });
+
+// ────────── 管理后台（管理员查看/改写其他玩家数据）──────────
+export interface AdminRow {
+  id: number; email: string; name: string; is_admin: number; banned: number; verified: number;
+  created_at: string; last_login: string;
+  wins: number; losses: number; streak: number; best_streak: number; player_name: string;
+  save_at: string | null; gold: number; dust: number; cards: number; deck: number; has_save: boolean;
+}
+export interface AdminDetail { ok: boolean; user: AdminRow; stats: any; save: any; updated_at: string | null }
+
+export const adminUsers = (q = '') =>
+  api<{ ok: boolean; users: AdminRow[] }>(`/api/tcg/admin/users?q=${encodeURIComponent(q)}`);
+export const adminUserDetail = (id: number) => api<AdminDetail>(`/api/tcg/admin/users/${id}`);
+export const adminSaveUser = (id: number, data: any) =>
+  api<{ ok: boolean; updated_at: string }>(`/api/tcg/admin/users/${id}/save`, { method: 'PUT', body: { data } });
+export const adminResetUser = (id: number) =>
+  api(`/api/tcg/admin/users/${id}/reset`, { method: 'POST', body: {} });
+export const adminBanUser = (id: number, banned: boolean) =>
+  api(`/api/tcg/admin/users/${id}/ban`, { method: 'POST', body: { banned } });
+export const adminSetPass = (id: number, password: string) =>
+  api(`/api/tcg/admin/users/${id}/pass`, { method: 'POST', body: { password } });
 
 // ────────── 战绩 / 排行榜 ──────────
 export interface LBRow { name: string; wins: number; losses: number; streak: number; best_streak: number; rank: number }
