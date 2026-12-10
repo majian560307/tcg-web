@@ -8,6 +8,7 @@
  */
 import type { BattleState, Side } from './types';
 import { playCard, attack, endTurn, useHeroPower, fusionSummon } from './battle';
+import { $t, $tf } from './i18n';
 
 export const DEFAULT_BASE = 'https://app.osmaigc.com/pc-submit';
 /** 本机开发默认直连云端账号库（与线上/电影院同一套账号）；指本机 3310 测试库会在登录页吃「账号或密码错」—— yanara 12-10 踩坑，改指用「设置」 */
@@ -42,7 +43,7 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
     });
   } catch {
-    throw new Error('连不上账号中心（检查网络或服务地址）');
+    throw new Error($t('连不上账号中心（检查网络或服务地址）'));
   }
   if (!r.ok) {
     const err = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
@@ -186,7 +187,7 @@ export const hydrateState = (blob: any): BattleState => ({ ...blob, rng: Math.ra
 /** 挑战者视角翻转：镜像以房主为 'player'，翻成以我为 player；胜负、日志称谓同步翻 */
 export function swapMirror(s: BattleState): BattleState {
   const flip = (x: string) => (x === 'player' ? 'enemy' : 'player');
-  const rw = (t: string) => String(t).replace(/你/g, '\u0000').replace(/对手/g, '你').replace(/\u0000/g, '对手');
+  const rw = (t: string) => String(t).replace(/你/g, '\u0000').replace(/对手/g, $t('你')).replace(/\u0000/g, $t('对手'));
   return {
     ...s,
     player: s.enemy,

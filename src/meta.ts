@@ -229,7 +229,7 @@ export function openPack(s: SaveData, rng: () => number = Math.random): OpenResu
     const dup = (next.collection[card.id] ?? 0) >= MAX_COPIES; // 满份数视为重复→转粉尘
     if (dup) { const gain = DISCARD_GAIN[card.rarity]; next.dust += gain; dustGained += gain; }
     else next.collection[card.id] = (next.collection[card.id] ?? 0) + 1;
-    cards.push({ id: card.id, name: card.name, rarity: card.rarity, duplicate: dup, dustRefund: dup ? DISCARD_GAIN[card.rarity] : 0, pity });
+    cards.push({ id: card.id, name: $t(card.name), rarity: card.rarity, duplicate: dup, dustRefund: dup ? DISCARD_GAIN[card.rarity] : 0, pity });
   }
   return { cards, goldSpent: PACK_COST, dustGained, save: next };
 }
@@ -240,25 +240,25 @@ export const canOpenPack = (s: SaveData) => s.gold >= PACK_COST;
 /** 合成指定一张卡（扣粉尘，收藏 +1）。返回是否成功。 */
 export function craft(s: SaveData, cardId: string): { ok: boolean; save: SaveData; msg: string } {
   const card = CARD_BY_ID.get(cardId);
-  if (!card) return { ok: false, save: s, msg: '未知卡牌' };
-  if (isCinemaCard(card)) return { ok: false, save: s, msg: '隐藏卡只能凭院线成就码兑换，不可合成' };
+  if (!card) return { ok: false, save: s, msg: $t('未知卡牌') };
+  if (isCinemaCard(card)) return { ok: false, save: s, msg: $t('隐藏卡只能凭院线成就码兑换，不可合成') };
   if ((s.collection[cardId] ?? 0) >= MAX_COPIES)
-    return { ok: false, save: s, msg: `已持有 ${MAX_COPIES} 份，先分解一张` };
+    return { ok: false, save: s, msg: $tf('已持有 {0} 份，先分解一张', [MAX_COPIES]) };
   const cost = CRAFT_COST[card.rarity];
-  if (s.dust < cost) return { ok: false, save: s, msg: `粉尘不足（需 ${cost}，有 ${s.dust}）` };
+  if (s.dust < cost) return { ok: false, save: s, msg: $tf('粉尘不足（需 {0}，有 {1}）', [cost, s.dust]) };
   const next: SaveData = { ...s, collection: { ...s.collection, [cardId]: (s.collection[cardId] ?? 0) + 1 }, dust: s.dust - cost };
-  return { ok: true, save: next, msg: `合成「${card.name}」` };
+  return { ok: true, save: next, msg: $tf('合成「{0}」', [$t(card.name)]) };
 }
 
 /** 分解一张卡（回收粉尘，收藏 -1）。至少留 0 份；牌库里正用着的份数不强制，交由构筑校验兜底。 */
 export function disenchant(s: SaveData, cardId: string): { ok: boolean; save: SaveData; msg: string } {
   const have = s.collection[cardId] ?? 0;
-  if (have <= 0) return { ok: false, save: s, msg: '没有可分解的该卡' };
+  if (have <= 0) return { ok: false, save: s, msg: $t('没有可分解的该卡') };
   const card = CARD_BY_ID.get(cardId)!;
-  if (isCinemaCard(card)) return { ok: false, save: s, msg: '隐藏卡不可分解（院线限定）' };
+  if (isCinemaCard(card)) return { ok: false, save: s, msg: $t('隐藏卡不可分解（院线限定）') };
   const gain = DISCARD_GAIN[card.rarity];
   const next: SaveData = { ...s, collection: { ...s.collection, [cardId]: have - 1 }, dust: s.dust + gain };
-  return { ok: true, save: next, msg: `分解「${card.name}」 +${gain} 粉尘` };
+  return { ok: true, save: next, msg: $tf('分解「{0}」 +{1} 粉尘', [$t(card.name), gain]) };
 }
 
 // ── 构筑（玩家如何「拥有」一副牌库）──────────────────────────────
@@ -267,15 +267,15 @@ export interface DeckCheck { ok: boolean; errors: string[] }
 /** 校验一副构筑是否合法：张数=DECK_SIZE、不超收藏、同名≤上限、全为可收集卡。 */
 export function checkDeck(deck: string[], collection: Collection): DeckCheck {
   const errors: string[] = [];
-  if (deck.length !== DECK_SIZE) errors.push(`牌库 ${deck.length} 张，需正好 ${DECK_SIZE} 张`);
+  if (deck.length !== DECK_SIZE) errors.push($tf('牌库 {0} 张，需正好 {1} 张', [deck.length, DECK_SIZE]));
   const counts: Collection = {};
   for (const id of deck) {
     counts[id] = (counts[id] ?? 0) + 1;
-    if (!CARD_BY_ID.has(id)) errors.push(`未知卡牌 ${id}`);
+    if (!CARD_BY_ID.has(id)) errors.push($tf('未知卡牌 {0}', [id]));
   }
   for (const [id, n] of Object.entries(counts)) {
-    if (n > MAX_COPIES) errors.push(`「${CARD_BY_ID.get(id)?.name ?? id}」超 ${MAX_COPIES} 份`);
-    if (n > (collection[id] ?? 0)) errors.push(`「${CARD_BY_ID.get(id)?.name ?? id}」收藏只有 ${collection[id] ?? 0} 份，构筑用了 ${n} 份`);
+    if (n > MAX_COPIES) errors.push($tf('「{0}」超 {1} 份', [CARD_BY_ID.get(id)?.name ?? id, MAX_COPIES]));
+    if (n > (collection[id] ?? 0)) errors.push($tf('「{0}」收藏只有 {1} 份，构筑用了 {2} 份', [CARD_BY_ID.get(id)?.name ?? id, collection[id] ?? 0, n]));
   }
   return { ok: errors.length === 0, errors };
 }
@@ -302,16 +302,16 @@ export interface CinemaResult { ok: boolean; save: SaveData; msg: string; cards:
 export function redeemCinemaCode(s: SaveData, code: string): CinemaResult {
   const key = code.trim().toUpperCase();
   const ids = CINEMA_GRANTS[key];
-  if (!ids) return { ok: false, save: s, msg: '兑换码无效', cards: [] };
-  if (s.cinemaRedeemed.includes(key)) return { ok: false, save: s, msg: '该兑换码已领取过', cards: [] };
+  if (!ids) return { ok: false, save: s, msg: $t('兑换码无效'), cards: [] };
+  if (s.cinemaRedeemed.includes(key)) return { ok: false, save: s, msg: $t('该兑换码已领取过'), cards: [] };
   const next: SaveData = { ...s, collection: { ...s.collection }, cinemaRedeemed: [...s.cinemaRedeemed, key], cinemaRedeemedAt: { ...s.cinemaRedeemedAt, [key]: Date.now() } };
   const cards: CinemaResult['cards'] = [];
   for (const id of ids) {
     const c = CARD_BY_ID.get(id); if (!c) continue;
     next.collection[id] = (next.collection[id] ?? 0) + 1;
-    cards.push({ id, name: c.name, rarity: c.rarity, poster: c.poster });
+    cards.push({ id, name: $t(c.name), rarity: c.rarity, poster: c.poster });
   }
-  return { ok: true, save: next, msg: `院线成就达成，领取隐藏卡 ${cards.length} 张`, cards };
+  return { ok: true, save: next, msg: $tf('院线成就达成，领取隐藏卡 {0} 张', [cards.length]), cards };
 }
 
 // ── 对战结算：胜/负发碎片（120/60）+ 落一条复盘档案（最多留 20 场）──
@@ -394,6 +394,7 @@ export function pickOpponent(save: SaveData): OpponentDef {
 // ── 场地（比赛场地 = 环境效果 + 一套「场地专属卡」借给双方各一份）──────
 // 规模铁律：每场固定 100 张/方 = 自带卡组 80 + 场地卡 20。场地卡双方相同、不占卡组名额。
 import venuesJson from './data_venues.json';
+import { $t, $tf } from './i18n';
 
 export interface VenueDef { id: string; name: string; desc: string; cards: string[] }
 export const VENUES: VenueDef[] = venuesJson as unknown as VenueDef[];

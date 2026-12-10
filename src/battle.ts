@@ -15,6 +15,7 @@ import type { BattleState, CardDef, Minion, Side, TrapOnField } from './types';
 import { activePlayer, idlePlayer, otherSide, beginTurn, drawCard, sideName, logLine, CARD_BY_ID, envById } from './engine';
 import { applyEffect, damageMinion, cleanupDeaths, makeMinion, spawnTokens, checkGameOver } from './effects';
 import { fireSkills, fireSpellSkill } from './skills';
+import { $t, $tf } from './i18n';
 
 /* ---------- 出牌 ---------- */
 
@@ -43,7 +44,7 @@ export function playCard(st: BattleState, side: Side, handIndex: number, target?
   if (!canPlayCard(st, side, handIndex, target)) return false;
   p.hand.splice(handIndex, 1);
   p.mana -= card.cost;
-  logLine(st, side, `${sideName(side)}打出「${card.name}」（${card.cost}费）。`);
+  logLine(st, side, $tf('{0}打出「{1}」（{2}费）。', [sideName(side), $t(card.name), card.cost]));
   // C# 1336: 出牌后立即检查对方的 EnemyPlaysCard 陷阱（按法力阈值判定）
   triggerTraps(st, otherSide(side), 'EnemyPlaysCard', card);
   cleanupDeaths(st); checkGameOver(st);
@@ -102,7 +103,7 @@ export function attack(st: BattleState, side: Side, attackerIndex: number, targe
   if (atk.stunned) {
     // C# 1607: 点击解除眩晕但本回合不再能攻击
     atk.stunned = false;
-    logLine(st, side, `「${atk.name}」解除了眩晕（本回合仍不可攻击）。`);
+    logLine(st, side, $tf('「{0}」解除了眩晕（本回合仍不可攻击）。', [$t(atk.name)]));
     return false;
   }
   if (!atk.canAttack) return false;
@@ -121,7 +122,7 @@ export function attack(st: BattleState, side: Side, attackerIndex: number, targe
 
   if (target === 'hero') {
     if (taunts.length > 0) {
-      logLine(st, 'system', '不能直打分身！必须先摧毁拥有嘲讽的敌方角色。');
+      logLine(st, 'system', $t('不能直打分身！必须先摧毁拥有嘲讽的敌方角色。'));
       return false;
     }
     fireSkills(st, side, 'onAttack', atk, { target: 'hero' }); // 技能先于伤害（可加攻）
@@ -130,7 +131,7 @@ export function attack(st: BattleState, side: Side, attackerIndex: number, targe
     // 直打英雄
     foe.health -= atk.attack;
     healLifesteal(st, side, atk.attack, atk, 'hero');
-    logLine(st, side, `「${atk.name}」攻击${sideName(foeSide)}分身，造成 ${atk.attack} 点伤害！`);
+    logLine(st, side, $tf('「{0}」攻击{1}分身，造成 {2} 点伤害！', [$t(atk.name), sideName(foeSide), atk.attack]));
     if (foe.health <= 0) { checkGameOver(st); afterAttack(atk); return true; }
     fireSkills(st, foeSide, 'onHeroDamaged', null, { attacker: atk }); // 受击方技能
     cleanupDeaths(st);
@@ -142,11 +143,11 @@ export function attack(st: BattleState, side: Side, attackerIndex: number, targe
   const def = foe.board[target];
   if (!def) return false;
   if (def.keywords.includes('Stealth')) {
-    logLine(st, 'system', '潜行角色不能成为目标。');
+    logLine(st, 'system', $t('潜行角色不能成为目标。'));
     return false;
   }
   if (taunts.length > 0 && !def.keywords.includes('Taunt')) {
-    logLine(st, 'system', '必须先摧毁嘲讽角色。');
+    logLine(st, 'system', $t('必须先摧毁嘲讽角色。'));
     return false;
   }
 
@@ -174,7 +175,7 @@ export function attack(st: BattleState, side: Side, attackerIndex: number, targe
     if (counterLanded) healLifesteal(st, foeSide, counterDmg, def, atk.uid); // BM1744
     if (counterLanded && atk.health > 0) fireSkills(st, side, 'onDamaged', atk, { attacker: def }); // 攻方受反击存活
   }
-  logLine(st, side, `「${atk.name}」攻击「${def.name}」（${attackerDmg}/${counterDmg}）。`);
+  logLine(st, side, $tf('「{0}」攻击「{1}」（{2}/{3}）。', [$t(atk.name), $t(def.name), attackerDmg, counterDmg]));
 
   atk.keywords = atk.keywords.filter(k => k !== 'Stealth'); // BM1790 攻击后潜行解除
   afterAttack(atk);
@@ -199,7 +200,7 @@ function healLifesteal(st: BattleState, side: Side, dmg: number, source?: Minion
   const p = st[side];
   const before = p.health;
   p.health = Math.min(p.maxHealth, p.health + dmg);
-  logLine(st, side, `吸血：${sideName(side)}分身回复 ${dmg} 点。`);
+  logLine(st, side, $tf('吸血：{0}分身回复 {1} 点。', [sideName(side), dmg]));
   // 演出：红色粒子从被打的目标一路吸进自己血条（实回值，满血时不虚标）
   (st.fxq ??= []).push({ t: 'lifesteal', side, v: p.health - before, from: victim });
 }
@@ -222,11 +223,11 @@ export function triggerTraps(st: BattleState, ownerSide: Side, cond: 'EnemyAttac
     if (t.trigger === 'EnemyPlaysCard' && playedCard) fire = playedCard.cost >= t.threshold;
     if (!fire) { i++; continue; }
     p.traps.splice(i, 1);
-    logLine(st, ownerSide, `陷阱「${t.name}」触发！`);
+    logLine(st, ownerSide, $tf('陷阱「{0}」触发！', [$t(t.name)]));
     (st.fxq ??= []).push({ t: 'trap', side: ownerSide, name: t.name });
     // C#: 陷阱 payoff 与法术一致（含环境 Spell 治疗倍率）
     applyEffect(st, ownerSide, t.spellEffect, t.effectValue,
-      { name: t.name, targetEnvironment: t.targetEnvironment }, { healChannel: 'Spell' });
+      { id: t.cardId, name: t.name, targetEnvironment: t.targetEnvironment }, { healChannel: 'Spell' });
     void foePlayer;
     if (st.phase !== 'playing') break;
   }
@@ -249,7 +250,7 @@ export function endTurn(st: BattleState) {
   if (env && env.affectsAll && env.fireDamagePerTurn > 0) {
     for (const s of ['player', 'enemy'] as Side[])
       for (const m of st[s].board) damageMinion(st, m, env.fireDamagePerTurn);
-    logLine(st, 'system', `熔核宇宙灼热：全场角色受到 ${env.fireDamagePerTurn} 点伤害。`);
+    logLine(st, 'system', $tf('熔核宇宙灼热：全场角色受到 {0} 点伤害。', [env.fireDamagePerTurn]));
     cleanupDeaths(st);
     if (st.phase !== 'playing') return;
   }
@@ -292,7 +293,7 @@ export function useHeroPower(st: BattleState, side: Side): boolean {
   p.mana -= cost;
   p.health = Math.min(p.maxHealth, p.health + heal);
   p.heroPowerUsedThisTurn = true;
-  logLine(st, side, `${sideName(side)}使用回溯，治疗 ${heal}。`);
+  logLine(st, side, $tf('{0}使用回溯，治疗 {1}。', [sideName(side), heal]));
   return true;
 }
 

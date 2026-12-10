@@ -5,6 +5,7 @@
  */
 import type { BattleState, CardDef, Side, Minion } from './types';
 import { activePlayer, idlePlayer, otherSide, drawCard, logLine, sideName, envById, CARD_BY_ID, nextUid } from './engine';
+import { $t, $tf } from './i18n';
 
 export interface EffectCtx {
   /** 战吼治疗按 Monster 环境规则，法术按 Spell 规则，亡语按 Monster */
@@ -50,12 +51,12 @@ export function cleanupDeaths(st: BattleState) {
         m.keywords = m.keywords.filter(k => k !== 'Reborn');
         m.canAttack = false;
         p.board.push(m);
-        logLine(st, side, `「${m.name}」复生（1 血）。`);
+        logLine(st, side, $tf('「{0}」复生（1 血）。', [$t(m.name)]));
         continue;
       }
       const def = CARD_BY_ID.get(m.cardId);
       if (def && def.deathrattleEffect !== 'None') {
-        logLine(st, side, `「${def.name}」触发亡语。`);
+        logLine(st, side, $tf('「{0}」触发亡语。', [$t(def.name)]));
         applyEffect(st, side, def.deathrattleEffect, def.deathrattleValue, def, { healChannel: 'Monster' });
       }
     }
@@ -65,7 +66,7 @@ export function cleanupDeaths(st: BattleState) {
 /** 应用一次效果（法术本体 / 战吼 / 亡语 / 陷阱 payoff 共用同一 switch 语义） */
 export function applyEffect(
   st: BattleState, side: Side, effect: CardDef['spellEffect'], rawValue: number,
-  card: { name: string; targetEnvironment?: string | null }, ctx: EffectCtx,
+  card: { id?: string; name: string; targetEnvironment?: string | null }, ctx: EffectCtx,
 ) {
   const me = st[side];
   const foe = st[otherSide(side)];
@@ -76,7 +77,7 @@ export function applyEffect(
     case 'Heal5': {
       const heal = Math.round(baseVal * envHealMult(st, ctx.healChannel));
       me.health = Math.min(me.maxHealth, me.health + heal);
-      logLine(st, side, `${sideName(side)}分身获得 ${heal} 点治疗。`);
+      logLine(st, side, $tf('{0}分身获得 {1} 点治疗。', [sideName(side), heal]));
       (st.fxq ??= []).push({ t: 'heal', side, v: heal });
       break;
     }
@@ -84,9 +85,9 @@ export function applyEffect(
       let dmg = baseVal; // + 英雄被动 spellDamageBonus 由调用方在 attack 层加
       const env = envById(st.environment);
       // 火山环境：名字含 fire 的牌 +2（C# 1416 行原文如此）
-      if (env?.id === 'Vulcano' && card.name.toLowerCase().includes('fire')) dmg += 2;
+      if (env?.id === 'Vulcano' && /fire|flame|blaze|cinder|inferno|spark/i.test(card.id ?? '')) dmg += 2; // 原 C# 按名字含 fire 判定；改按 id，免得翻译后失效
       foe.health -= dmg;
-      logLine(st, side, `${sideName(side)}对敌方分身造成 ${dmg} 点伤害。`);
+      logLine(st, side, $tf('{0}对敌方分身造成 {1} 点伤害。', [sideName(side), dmg]));
       (st.fxq ??= []).push({ t: 'strike', side, v: dmg, from: null, to: 'hero' });
       break;
     }
@@ -96,26 +97,26 @@ export function applyEffect(
     }
     case 'GainManaCrystal': {
       me.mana = Math.min(10, me.mana + baseVal);
-      logLine(st, side, `⚡ ${sideName(side)}本回合+${baseVal}点法力。`);
+      logLine(st, side, $tf('⚡ {0}本回合+{1}点法力。', [sideName(side), baseVal]));
       break;
     }
     case 'ChangeEnvironment': {
       if (card.targetEnvironment) {
         st.environment = card.targetEnvironment;
-        logLine(st, 'system', `宇宙变为「${envById(card.targetEnvironment)?.name ?? card.targetEnvironment}」。`);
+        logLine(st, 'system', $tf('宇宙变为「{0}」。', [envById(card.targetEnvironment)?.name ?? card.targetEnvironment]));
       }
       break;
     }
     case 'DamageAllEnemyMinions': {
       for (const m of foe.board) damageMinion(st, m, baseVal);
-      logLine(st, side, `${sideName(side)}对敌方全体角色造成 ${baseVal} 点伤害。`);
+      logLine(st, side, $tf('{0}对敌方全体角色造成 {1} 点伤害。', [sideName(side), baseVal]));
       (st.fxq ??= []).push({ t: 'aoe', side, v: baseVal, from: null });
       cleanupDeaths(st);
       break;
     }
     case 'DamageAllMinions': {
       for (const s of [me, foe]) for (const m of s.board) damageMinion(st, m, baseVal);
-      logLine(st, side, `全场角色受到 ${baseVal} 点伤害。`);
+      logLine(st, side, $tf('全场角色受到 {0} 点伤害。', [baseVal]));
       (st.fxq ??= []).push({ t: 'aoe', side, v: baseVal, from: null });
       (st.fxq ??= []).push({ t: 'aoe', side: otherSide(side), v: baseVal, from: null });
       cleanupDeaths(st);
@@ -123,7 +124,7 @@ export function applyEffect(
     }
     case 'BuffAllFriendlyMinions': {
       for (const m of me.board) { m.attack += baseVal; m.health += baseVal; m.maxHealth += baseVal; }
-      logLine(st, side, `${sideName(side)}己方全体角色+${baseVal}/+${baseVal}。`);
+      logLine(st, side, $tf('{0}己方全体角色+{1}/+{2}。', [sideName(side), baseVal, baseVal]));
       (st.fxq ??= []).push({ t: 'buff', side });
       break;
     }
@@ -141,7 +142,7 @@ export function spawnTokens(st: BattleState, side: Side, source: CardDef) {
     for (let i = 0; i < source.tokenCount; i++) {
       if (p.board.length >= 5) return;
       p.board.push(makeMinion(def));
-      logLine(st, side, `召唤了「${def.name}」。`);
+      logLine(st, side, $tf('召唤了「{0}」。', [$t(def.name)]));
     }
   }
 }

@@ -4,6 +4,7 @@ import cardsJson from './data_cards.json';
 import cinemaCardsJson from './data_cards_cinema.json';
 import envsJson from './data_environments.json';
 import { resetSkillTurn } from './skills';
+import { $t, $tf } from './i18n';
 
 // 平行宇宙电影院隐藏卡由 scripts/make-cinema-cards.py 从院线 manifest 生成，与常规卡池合并成同一权威表
 // 院线隐藏卡统一提升到 Mythic（隐藏）档：抽卡能出的天花板是 Legendary（金），隐藏卡高一级。
@@ -145,19 +146,19 @@ export function drawCard(st: BattleState, side: Side): CardDef | null {
   if (p.deck.length === 0) {
     p.fatigue += CONST.FATIGUE_START;
     p.health -= p.fatigue;
-    logLine(st, side, `${sideName(side)}牌库已空，疲劳造成 ${p.fatigue} 点伤害。`);
+    logLine(st, side, $tf('{0}牌库已空，疲劳造成 {1} 点伤害。', [sideName(side), p.fatigue]));
     return null;
   }
   const card = p.deck.shift()!;
   if (p.hand.length >= CONST.MAX_HAND) {
-    logLine(st, side, `${sideName(side)}手牌已满（${CONST.MAX_HAND}），烧掉了「${card.name}」。`);
+    logLine(st, side, $tf('{0}手牌已满（{1}），烧掉了「{2}」。', [sideName(side), CONST.MAX_HAND, $t(card.name)]));
     return null;
   }
   p.hand.push(card);
   return card;
 }
 
-export function sideName(s: Side): string { return s === 'player' ? '你' : '对手'; }
+export function sideName(s: Side): string { return s === 'player' ? $t('你') : $t('对手'); }
 
 /** 回合开始（对应 C# StartPlayerTurn/StartEnemyTurn）：升水晶→重置攻击→减眩晕/技能冷却→抽牌（减冰原） */
 export function beginTurn(st: BattleState, side: Side) {

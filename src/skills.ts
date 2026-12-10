@@ -9,6 +9,7 @@ import type { BattleState, Side, Minion, CardDef, Keyword } from './types';
 import { CONST } from './types';
 import { CARD_BY_ID, otherSide, logLine, sideName, nextUid } from './engine';
 import { cleanupDeaths } from './effects';
+import { $t, $tf } from './i18n';
 
 /** 触发时机（事件挂点在 battle.ts / effects.ts 收口处） */
 export type SkillTrigger =
@@ -64,11 +65,11 @@ export interface FusionRecipe {
 
 export const FUSIONS: FusionRecipe[] = [
   { id: 'Fusion_Twin_Moon', materials: ['Avatar_Stand_In', 'Avatar_Long_Take'],
-    text: '镜影少女 + 溯流少女 → 衍月·双月同天' },
+    text: $t('镜影少女 + 溯流少女 → 衍月·双月同天') },
   { id: 'Fusion_Starforge', materials: ['Avatar_Writer', 'Avatar_Stunt'],
-    text: '造星者 + 逐星信使 → 衍月·燃星投递员' },
+    text: $t('造星者 + 逐星信使 → 衍月·燃星投递员') },
   { id: 'Fusion_Event_Horizon', materials: ['Avatar_Stuntman', 'Avatar_Director'],
-    text: '黑洞邮差 + 终幕观测者 → 衍月·视界尽头' },
+    text: $t('黑洞邮差 + 终幕观测者 → 衍月·视界尽头') },
 ];
 
 /** 运行时：每回合技能发动计数（uid → 次数），beginTurn 时清空 */
@@ -118,7 +119,7 @@ export function fireSkills(st: BattleState, side: Side, trigger: SkillTrigger, s
     if (!condOk(st, side, m, sk, ctx)) continue;
     firedThisTurn.set(m.uid, used + 1);
     applySkillEffect(st, side, m, sk, ctx);
-    logLine(st, side, `✦「${m.name}」技能发动：${sk.text}`);
+    logLine(st, side, $tf('✦「{0}」技能发动：{1}', [$t(m.name), $t(sk.text)]));
     fired++;
     if (st.phase !== 'playing') break;
   }
@@ -136,7 +137,7 @@ export function fireSpellSkill(st: BattleState, side: Side, card: CardDef) {
     shieldUsed: true, rebornUsed: false, poisonStacks: 0, stunned: false,
   };
   applySkillEffect(st, side, ghost, sk);
-  logLine(st, side, `✦「${card.name}」技能发动：${sk.text}`);
+  logLine(st, side, $tf('✦「{0}」技能发动：{1}', [$t(card.name), $t(sk.text)]));
   cleanupDeaths(st);
 }
 
@@ -197,7 +198,7 @@ function applySkillEffect(st: BattleState, side: Side, m: Minion, sk: Skill, ctx
       };
       me.board.push(tok);
       (st.fxq ??= []).push({ t: 'summon', side, uid: tok.uid });
-      logLine(st, side, `✦ 召唤了「${def.name}」。`);
+      logLine(st, side, $tf('✦ 召唤了「{0}」。', [$t(def.name)]));
       break;
     }
     case 'debuffAttacker':
@@ -249,7 +250,7 @@ export function doFusion(st: BattleState, side: Side, recipeId: string): boolean
     poisonStacks: 0, stunned: false,
   };
   p.board.push(fusion);
-  logLine(st, side, `⚡ 合体召唤！「${matNames.join('」+「')}」融合为「${def.name}」！`);
+  logLine(st, side, $tf('⚡ 合体召唤！「{0}」融合为「{1}」！', [matNames.join('」+「'), $t(def.name)]));
   fireSkills(st, side, 'onPlay', fusion);
   return true;
 }

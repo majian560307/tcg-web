@@ -8,6 +8,7 @@ import type { BattleState, Side, FxEvt } from './types';
 import { CARD_BY_ID } from './engine';
 import { cardArtHTML } from './art';
 import { pfxBeam, pfxBolt, pfxBurst, pfxClear, pfxDrain, pfxEmbers, pfxFlash, pfxHit, pfxOrb, pfxRing, pfxShock, pfxSigil, pfxStreak, pfxVeil } from './pfx';
+import { $t, $tf } from './i18n';
 
 export interface FxSettings { sound: boolean; motion: boolean }
 const FX_KEY = 'tcg-fx-settings';
@@ -390,23 +391,23 @@ export function cardCloseUp(cardId: string, side: Side, stats?: { atk?: number; 
   if (card.cost != null) {
     const c = document.createElement('div'); c.className = 'fz-cost'; c.textContent = String(card.cost); plate.append(c);
   }
-  const name = document.createElement('div'); name.className = 'fz-name'; name.textContent = card.name;
+  const name = document.createElement('div'); name.className = 'fz-name'; name.textContent = $t(card.name);
   plate.append(name);
   if (stats?.atk != null) {
-    const a = document.createElement('div'); a.className = 'fz-atk'; a.textContent = '攻 ' + stats.atk; plate.append(a);
+    const a = document.createElement('div'); a.className = 'fz-atk'; a.textContent = $t('攻 ') + stats.atk; plate.append(a);
   }
   if (stats?.hp != null) {
-    const h = document.createElement('div'); h.className = 'fz-hp'; h.textContent = '血 ' + stats.hp; plate.append(h);
+    const h = document.createElement('div'); h.className = 'fz-hp'; h.textContent = $t('血 ') + stats.hp; plate.append(h);
   }
   if (spell) {
     // 道具卡：没有攻/血，改成「道具」标签 + 效果一行，特写里也要读得出这张卡干了什么
-    const tagEl = document.createElement('div'); tagEl.className = 'fz-tag'; tagEl.textContent = '道具';
+    const tagEl = document.createElement('div'); tagEl.className = 'fz-tag'; tagEl.textContent = $t('道具');
     plate.append(tagEl);
   }
   stack.append(box, plate);
-  if (spell && card.desc) {
+  if (spell && $t(card.desc)) {
     const cap = document.createElement('div'); cap.className = 'fz-cap';
-    cap.textContent = card.desc.split('\n')[0].replace(/\s+/g, ' ').slice(0, 46);
+    cap.textContent = $t(card.desc).split('\n')[0].replace(/\s+/g, ' ').slice(0, 46);
     stack.append(cap);
   }
 
@@ -489,9 +490,9 @@ function snapSide(st: BattleState, s: Side): SideSnap {
   const p = st[s];
   return {
     hp: p.health, mana: p.mana,
-    board: new Map(p.board.map(m => [m.uid, { uid: m.uid, hp: m.health, atk: m.attack, name: m.name, cardId: m.cardId, shieldUsed: m.shieldUsed, poison: m.poisonStacks }])),
+    board: new Map(p.board.map(m => [m.uid, { uid: m.uid, hp: m.health, atk: m.attack, name: $t(m.name), cardId: m.cardId, shieldUsed: m.shieldUsed, poison: m.poisonStacks }])),
     handIds: p.hand.map(c => c.id),
-    traps: p.traps.map(t => t.name),
+    traps: p.traps.map(t => $t(t.name)),
     deckLen: p.deck.length,
   };
 }
@@ -690,7 +691,7 @@ function trapSeq(e: Extract<FxEvt, { t: 'trap' }>, foeUids: number[]) {
   pfxRing(at, '#a15bff', { r0: 10, r1: 130, dur: 0.5, w: 3 });
   const vs = posOfHero(foe);
   if (vs) pfxSigil(vs, '#8a3ffc', 1.1, 96);
-  flashBanner(`陷阱 · ${e.name}`, '已触发', '#a15bff', 1100, { dim: false });
+  flashBanner($tf('陷阱 · {0}', [$t(e.name)]), $t('已触发'), '#a15bff', 1100, { dim: false });
 
   const pts = foeUids.map(u => posOfMinion(u)).filter(Boolean) as { x: number; y: number }[];
   const hp = posOfHero(foe);
@@ -791,7 +792,7 @@ export function diffAndPlayFx(prev: Snap | null, st: BattleState): boolean {
   if (now.activeSide !== prev.activeSide && now.phase === 'playing') {
     notable = true;
     SFX.turn();
-    if (now.activeSide === 'player') flashBanner('你的回合', `第 ${now.turn} 回合`, '#f0c858', 900);
+    if (now.activeSide === 'player') flashBanner($t('你的回合'), $tf('第 {0} 回合', [now.turn]), '#f0c858', 900);
   }
 
   for (const side of ['player', 'enemy'] as Side[]) {
@@ -862,9 +863,9 @@ export function diffAndPlayFx(prev: Snap | null, st: BattleState): boolean {
       }
       if (!old.shieldUsed && m.shieldUsed && pos) {
         sfxOr('shatter', SFX.trap, 0.5);
-        ring(pos.x, pos.y, '#ffd76a'); floatText(pos.x, pos.y - 24, '圣盾破碎', '#ffd76a');
+        ring(pos.x, pos.y, '#ffd76a'); floatText(pos.x, pos.y - 24, $t('圣盾破碎'), '#ffd76a');
       }
-      if (m.poison > old.poison && pos) floatText(pos.x, pos.y - 24, '中毒', '#41e08d');
+      if (m.poison > old.poison && pos) floatText(pos.x, pos.y - 24, $t('中毒'), '#41e08d');
     }
 
     // 手牌减少 = 出牌（飞行轨迹）；增加 = 抽牌
@@ -891,7 +892,7 @@ export function diffAndPlayFx(prev: Snap | null, st: BattleState): boolean {
     if (b.traps.length > a.traps.length) {
       notable = true; SFX.trap();
       const pos = centerOf(document.getElementById(side === 'player' ? 'playerSlots' : 'enemySlots')!);
-      if (pos) { ring(pos.x, pos.y, '#a15bff'); floatText(pos.x, pos.y, '陷阱布置', '#a15bff'); }
+      if (pos) { ring(pos.x, pos.y, '#a15bff'); floatText(pos.x, pos.y, $t('陷阱布置'), '#a15bff'); }
     } else if (b.traps.length < a.traps.length) {
       notable = true;
       if (!sup.trap) {
@@ -899,7 +900,7 @@ export function diffAndPlayFx(prev: Snap | null, st: BattleState): boolean {
         if (pos) nuke(pos.x, pos.y, 'zap', ['ORFX-03-007-05'], 2.0, 220);
         else SFX.trap();
       }
-      flashBanner('陷阱触发！', a.traps.find(t => !b.traps.includes(t)) ?? '', '#ff2d95', 900);
+      flashBanner($t('陷阱触发！'), a.traps.find(t => !b.traps.includes(t)) ?? '', '#ff2d95', 900);
       shake(1.2);
     }
     void foeSide;
@@ -913,10 +914,10 @@ export function diffAndPlayFx(prev: Snap | null, st: BattleState): boolean {
       const cx = innerWidth / 2, cy = innerHeight / 2;
       ['#ffb02e', '#00e8ff', '#ff2d95', '#a15bff'].forEach((c, i) =>
         setTimeout(() => burst(cx + (Math.random() - .5) * 300, cy + (Math.random() - .5) * 200, c, 26, 160), i * 160));
-      flashBanner('胜利！', '', '#ffb02e', 1800);
+      flashBanner($t('胜利！'), '', '#ffb02e', 1800);
     } else if (now.phase === 'lost') {
       SFX.lose(); shake(2);
-      flashBanner('战败', '', '#ff4d6d', 1600);
+      flashBanner($t('战败'), '', '#ff4d6d', 1600);
     }
   }
   return notable;
@@ -950,7 +951,7 @@ export function resetFxCache() { lastMinionPos.clear(); pfxClear(); }
 /** 场地入场仪式 */
 export function venueIntro(name: string, desc: string) {
   SFX.venue();
-  flashBanner(`场地 · ${name}`, desc, '#a15bff', 2000);
+  flashBanner($tf('场地 · {0}', [name]), desc, '#a15bff', 2000);
   const cx = innerWidth / 2, cy = innerHeight / 2;
   setTimeout(() => { ring(cx, cy, '#a15bff'); burst(cx, cy, '#a15bff', 24, 200); }, 250);
 }

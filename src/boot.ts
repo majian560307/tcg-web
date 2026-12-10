@@ -9,6 +9,7 @@
  * - 缓存命中后第二次进游戏几乎瞬时
  */
 
+import { $t, $tf } from './i18n';
 const CSS = `
 #boot{position:fixed;inset:0;z-index:9600;display:none;flex-direction:column;align-items:center;justify-content:center;
   gap:16px;background:radial-gradient(120% 90% at 50% 0%,#0b1024 0%,#05060f 62%);opacity:0;transition:opacity .32s ease}
@@ -45,12 +46,12 @@ function mount(): void {
 
   host = document.createElement('div');
   host.id = 'boot';
-  host.innerHTML = `
+  host.innerHTML = $t(`
     <div class="bmark">衍月之痕</div>
     <div class="bsub">平行宇宙大乱斗 · 整备中</div>
     <div class="btrack"><div class="bfill"></div></div>
     <div class="bnum">0/0</div>
-    <button class="bskip" type="button">跳过整备</button>`;
+    <button class="bskip" type="button">跳过整备</button>`);
   document.body.appendChild(host);
   fill = host.querySelector('.bfill');
   numEl = host.querySelector('.bnum');
@@ -61,7 +62,7 @@ function mount(): void {
 function paint(): void {
   const pct = total ? Math.round((done / total) * 100) : 100;
   if (fill) fill.style.width = `${total <= 2 && done < total ? 88 : pct}%`;   // 资源少时不做 x/y 报数，走满即可
-  if (numEl) numEl.textContent = total > 2 ? `${done}/${total}` : '整备中';
+  if (numEl) numEl.textContent = total > 2 ? `${done}/${total}` : $t('整备中');
 }
 
 function loadOne(url: string): Promise<void> {

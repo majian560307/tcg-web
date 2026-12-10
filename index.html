@@ -30,7 +30,7 @@
     min-height:100vh;
   }
   body {
-    color:var(--ink); font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif; letter-spacing:.2px;
+    color:var(--ink); font-family:var(--body-font, "Segoe UI","Microsoft YaHei",system-ui,sans-serif); letter-spacing:.2px;
     background:transparent; min-height:100vh; position:relative;
   }
   /* 全局网格 + 扫描线氛围 */
@@ -75,7 +75,7 @@
     padding:10px 22px; background:rgba(7,10,18,.92); backdrop-filter:blur(10px);
     border-bottom:1px solid var(--line); box-shadow:0 6px 30px rgba(0,0,0,.5);
   }
-  #topNav .brand { font-family:"ZCOOL QingKe HuangYou","Microsoft YaHei",sans-serif; font-weight:400; letter-spacing:.12em; font-size:17px;
+  #topNav .brand { font-family:var(--display-font, "ZCOOL QingKe HuangYou"),"Microsoft YaHei",sans-serif; font-weight:400; letter-spacing:.12em; font-size:17px;
     background:linear-gradient(180deg,#fffbe8 0%,#f0c858 45%,#8a6d2a 110%);
     -webkit-background-clip:text; background-clip:text; color:transparent; white-space:nowrap; }
   #topNav .brand span { font-family:"Cascadia Code",Consolas,monospace; display:block; font-size:9px; letter-spacing:4px; color:#5a5850; -webkit-text-fill-color:#5a5850; }
@@ -97,7 +97,7 @@
   @keyframes pageIn { from { opacity:0; transform:translateY(10px);} to { opacity:1; transform:none;} }
   .page-head { margin-bottom:18px; }
   .page-head h1 {
-    font-family:"ZCOOL QingKe HuangYou","Microsoft YaHei",sans-serif;
+    font-family:var(--display-font, "ZCOOL QingKe HuangYou"),"Microsoft YaHei",sans-serif;
     font-size:34px; font-weight:400; letter-spacing:.12em; margin-bottom:6px;
     background:linear-gradient(180deg,#fffbe8 0%,#f0c858 40%,#8a6d2a 110%);
     -webkit-background-clip:text; background-clip:text; color:transparent;
@@ -183,7 +183,7 @@
     border-bottom:1px solid var(--line);
   }
   #rulesModal .rm-title {
-    font-family:"ZCOOL QingKe HuangYou","Microsoft YaHei",sans-serif; font-size:23px; letter-spacing:.14em;
+    font-family:var(--display-font, "ZCOOL QingKe HuangYou"),"Microsoft YaHei",sans-serif; font-size:23px; letter-spacing:.14em;
     background:linear-gradient(180deg,#fffbe8 0%,#f0c858 45%,#8a6d2a 110%);
     -webkit-background-clip:text; background-clip:text; color:transparent;
   }
@@ -419,7 +419,7 @@
     font-size:9.5px; letter-spacing:.32em; color:#8a6d2a; margin-bottom:18px; text-transform:uppercase; }
   .gate-eyebrow::before { content:""; width:26px; height:1px; flex:0 0 auto;
     background:linear-gradient(90deg, rgba(212,168,67,0), #8a6d2a); }
-  .gate-brand { font-family:"ZCOOL QingKe HuangYou","Microsoft YaHei",sans-serif;
+  .gate-brand { font-family:var(--display-font, "ZCOOL QingKe HuangYou"),"Microsoft YaHei",sans-serif;
     font-size:clamp(29px,4.2vw,44px); font-weight:400; line-height:1.12; letter-spacing:.05em;
     margin-bottom:10px;
     background:linear-gradient(180deg,#fffef8 0%,#f7d67c 42%,#d3a747 76%,#9d7a33 100%);
@@ -1337,7 +1337,26 @@
   .ad-actions button{flex:1 1 46%}
 }
 
+
+  /* ── 四语言切换：顶栏一个入口 + 登录页/个人中心一排药丸 ── */
+  .lang-row { display:flex; gap:8px; flex-wrap:wrap; }
+  .lang-pill { flex:1 1 0; min-width:60px; min-height:40px; padding:6px 8px; border-radius:2px; cursor:pointer;
+    border:1px solid rgba(212,168,67,.26); background:rgba(255,255,255,.02); color:#8f8878;
+    font:500 12.5px/1 inherit; letter-spacing:.1em; transition:border-color .18s,color .18s,background .18s; }
+  .lang-pill:hover { border-color:rgba(212,168,67,.62); color:#e8e2d4; }
+  .lang-pill.on { border-color:var(--gold,#d4a843); color:#f0c858; background:rgba(212,168,67,.10); }
+  .lang-row.compact { gap:6px; justify-content:center; margin-top:14px; }
+  .lang-row.compact .lang-pill { flex:0 0 auto; min-width:52px; min-height:32px; font-size:11px; letter-spacing:.06em; }
+  .lang-card { padding:18px 20px; }
+  .lang-card .lc-head { display:flex; align-items:baseline; gap:10px; margin-bottom:14px; }
+  .lang-card .lc-head b { font-size:14px; letter-spacing:.14em; color:#e8e2d4; font-weight:600; }
+  .lang-card .lc-head span { font-size:10.5px; letter-spacing:.16em; color:#6f6a5c; }
 </style>
+  /* ── 字体：ZCOOL 只有中文+拉丁字形，日文假名/韩文谚文必须走系统字体 ── */
+  html[lang="ja"] { --display-font: "Yu Gothic UI","Hiragino Kaku Gothic ProN","Meiryo","Noto Sans JP",sans-serif;
+                    --body-font: "Yu Gothic UI","Hiragino Kaku Gothic ProN","Meiryo","Noto Sans JP",sans-serif; }
+  html[lang="ko"] { --display-font: "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+                    --body-font: "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif; }
 </head>
 <body>
 
@@ -1355,6 +1374,7 @@
     <button data-page="admin" id="navAdmin" style="display:none">管理后台</button>
   </div>
   <button id="navRules" class="nav-rule">玩法规则</button>
+  <button id="navLang" class="nav-rule" aria-label="Language">中文</button>
   <div class="wallet" id="navWallet"></div>
 </nav>
 
@@ -1472,6 +1492,10 @@
     <div class="home-card packs-card"><div id="pfPacks"></div></div>
     <div class="home-card cinema-card"><div id="pfCinema"></div></div>
   </div>
+  <div class="home-card lang-card">
+    <div class="lc-head"><b>语言</b><span>LANGUAGE</span></div>
+    <div class="lang-row" id="pfLang"></div>
+  </div>
   <div class="home-card">
     <div class="sec-head"><h2>对局档案</h2><span class="sec-meta">最近 20 场 · 点开看关键回合时间线</span></div>
     <div id="pfHistory"></div>
@@ -1573,7 +1597,7 @@
     <div class="gate-box">
       <div class="gate-eyebrow">PARALLEL UNIVERSE · CARD BATTLE</div>
       <h2 class="gate-brand">平行宇宙大乱斗</h2>
-      <div class="gate-sub">用<b>平行宇宙电影院</b>的账号进场 · 同一个用户名，两边通用 · 进场即领取你的分身</div>
+      <div class="gate-sub" data-i18n-html>用<b>平行宇宙电影院</b>的账号进场 · 同一个用户名，两边通用 · 进场即领取你的分身</div>
       <form id="gateForm" onsubmit="return false">
         <div class="gate-field">
           <label class="gate-label" for="gateEmail">电影院账号 · 邮箱</label>
@@ -1586,7 +1610,8 @@
         <div id="gateMsg"></div>
         <button type="submit" class="gate-btn" id="gateLogin">登 录 进 场</button>
       </form>
-      <button id="gateReg" class="gate-switch">没有账号？<b>注册一个电影院账号</b><span class="gk-hint">（当场办，两边通用）</span></button>
+      <button id="gateReg" class="gate-switch" data-i18n-html>没有账号？<b>注册一个电影院账号</b><span class="gk-hint">（当场办，两边通用）</span></button>
+      <div class="lang-row compact" id="gateLang"></div>
     </div>
     <div class="gate-foot">PARALLEL UNIVERSE CINEMA · 内部测试</div>
   </div>

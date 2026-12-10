@@ -48,13 +48,14 @@ import {
   COLLECTIBLE, PACK_COST, DECK_SIZE, FIELD_SIZE, MAX_COPIES, CRAFT_COST, DISCARD_GAIN,
   emptySave, autoFillDeck,
 } from './meta';
+import { $t, $tf, initLocale, setLocale, watchDom, curLocale, localizeDom, LOCALES, type Locale } from './i18n';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const KW_ZH: Record<string, string> = {
-  Taunt: '嘲讽', Shield: '圣盾', Lifesteal: '吸血', Venomous: '毒', Stun: '眩晕',
-  Charge: '冲锋', Battlecry: '战吼', Deathrattle: '亡语', Stealth: '潜行', Reborn: '复生',
+  Taunt: $t('嘲讽'), Shield: $t('圣盾'), Lifesteal: $t('吸血'), Venomous: $t('毒'), Stun: $t('眩晕'),
+  Charge: $t('冲锋'), Battlecry: $t('战吼'), Deathrattle: $t('亡语'), Stealth: $t('潜行'), Reborn: $t('复生'),
 };
-const RARITY_ZH: Record<Rarity, string> = { Common: '普通', Uncommon: '精良', Rare: '稀有', Epic: '史诗', Legendary: '传说', Mythic: '隐藏' };
+const RARITY_ZH: Record<Rarity, string> = { Common: $t('普通'), Uncommon: $t('精良'), Rare: $t('稀有'), Epic: $t('史诗'), Legendary: $t('传说'), Mythic: $t('隐藏') };
 const RARITY_ORDER: Rarity[] = ['Mythic', 'Legendary', 'Epic', 'Rare', 'Uncommon', 'Common'];
 
 let save: SaveData = loadSave();
@@ -116,7 +117,7 @@ async function flushPush(): Promise<void> {
   } catch (e: any) {
     if (e?.status === 409 && e?.payload?.data) {
       adoptCloud(e.payload.data, e.payload.updated_at);
-      toast('云端存档有更新（多端或管理员改动），已改用云端那份', 'warn');
+      toast($t('云端存档有更新（多端或管理员改动），已改用云端那份'), 'warn');
     }
     // 其它错误（断网等）：留着 dirty 标记，回大厅或下次改动时再推
   } finally {
@@ -142,7 +143,7 @@ async function syncSaveWithCloud() {
     const r = await pullSave();
     if (r.data) {
       if (isDirty()) { void flushPush(); return; }   // 本机有没推上去的改动：本地优先
-      if (r.updated_at && r.updated_at !== cloudTs) { adoptCloud(r.data, r.updated_at); toast('存档已与云端同步'); }
+      if (r.updated_at && r.updated_at !== cloudTs) { adoptCloud(r.data, r.updated_at); toast($t('存档已与云端同步')); }
       else setCloudTs(r.updated_at);
     } else {
       // 云端还没这份档：换号就开新档（带新手礼盒），同一账号则把本机进度传上去
@@ -160,7 +161,7 @@ async function refreshSaveFromCloud() {
   if (!netUser || isDirty()) return;
   try {
     const r = await pullSave();
-    if (r.updated_at && r.updated_at !== cloudTs) { adoptCloud(r.data, r.updated_at); toast('检测到账号数据更新，已刷新'); }
+    if (r.updated_at && r.updated_at !== cloudTs) { adoptCloud(r.data, r.updated_at); toast($t('检测到账号数据更新，已刷新')); }
   } catch { /* ignore */ }
 }
 
@@ -238,29 +239,29 @@ function renderNavWallet() {
   }
   const el = $('navWallet'); if (!el) return;
   const owned = Object.keys(save.collection).length;
-  el.innerHTML = `◈ <b>${save.gold}</b> · 💎 ${save.dust}<span class="w-colls"> · 图鉴 ${owned}/${COLLECTIBLE.length}</span>`;
+  el.innerHTML = $tf('◈ <b>{0}</b> · 💎 {1}<span class="w-colls"> · 图鉴 {2}/{3}</span>', [save.gold, save.dust, owned, COLLECTIBLE.length]);
 }
 
 /** 大厅数据格（独立函数：开包后要原地重画，不能重建整页，否则揭示结果被清掉） */
 function homeStatsHTML() {
   const owned = Object.keys(save.collection).length;
-  return `
-    <div class="stat"><div class="v">${save.wins}胜 ${save.losses}负</div><div class="k">战绩</div></div>
-    <div class="stat"><div class="v" style="color:var(--gold)">◈ ${save.gold}</div><div class="k">碎片（100 = 1 包）</div></div>
-    <div class="stat"><div class="v" style="color:var(--r-Epic)">💎 ${save.dust}</div><div class="k">粉尘（合成用）</div></div>
-    <div class="stat"><div class="v">${owned}/${COLLECTIBLE.length}</div><div class="k">已收藏卡种</div></div>`;
+  return $tf(`
+    <div class="stat"><div class="v">{0}胜 {1}负</div><div class="k">战绩</div></div>
+    <div class="stat"><div class="v" style="color:var(--gold)">◈ {2}</div><div class="k">碎片（100 = 1 包）</div></div>
+    <div class="stat"><div class="v" style="color:var(--r-Epic)">💎 {3}</div><div class="k">粉尘（合成用）</div></div>
+    <div class="stat"><div class="v">{4}/{5}</div><div class="k">已收藏卡种</div></div>`, [save.wins, save.losses, save.gold, save.dust, owned, COLLECTIBLE.length]);
 }
 /** 个人中心数据格 */
 function profileStatsHTML() {
   const owned = Object.keys(save.collection).length;
   const winRate = save.wins + save.losses > 0 ? Math.round(save.wins / (save.wins + save.losses) * 100) : 0;
-  return `
-    <div class="stat"><div class="v">${save.wins}胜 ${save.losses}负</div><div class="k">总战绩 · 胜率 ${winRate}%</div></div>
-    <div class="stat"><div class="v" style="color:var(--gold)">◈ ${save.gold}</div><div class="k">碎片</div></div>
-    <div class="stat"><div class="v" style="color:var(--r-Epic)">💎 ${save.dust}</div><div class="k">粉尘</div></div>
-    <div class="stat"><div class="v">${owned}/${COLLECTIBLE.length}</div><div class="k">图鉴收集</div></div>
-    <div class="stat"><div class="v" style="color:var(--amber)">${save.cinemaRedeemed.length}/${CINEMA_FILMS.length}</div><div class="k">成就墙点亮</div></div>
-    <div class="stat"><div class="v">${save.deck.length}/${DECK_SIZE}</div><div class="k">出战牌组</div></div>`;
+  return $tf(`
+    <div class="stat"><div class="v">{0}胜 {1}负</div><div class="k">总战绩 · 胜率 {2}%</div></div>
+    <div class="stat"><div class="v" style="color:var(--gold)">◈ {3}</div><div class="k">碎片</div></div>
+    <div class="stat"><div class="v" style="color:var(--r-Epic)">💎 {4}</div><div class="k">粉尘</div></div>
+    <div class="stat"><div class="v">{5}/{6}</div><div class="k">图鉴收集</div></div>
+    <div class="stat"><div class="v" style="color:var(--amber)">{7}/{8}</div><div class="k">成就墙点亮</div></div>
+    <div class="stat"><div class="v">{9}/{10}</div><div class="k">出战牌组</div></div>`, [save.wins, save.losses, winRate, save.gold, save.dust, owned, COLLECTIBLE.length, save.cinemaRedeemed.length, CINEMA_FILMS.length, save.deck.length, DECK_SIZE]);
 }
 /** 只重画数据格：凡是原地更新存档（开包、兑换成就码）的动作，都要叫一次，否则数字看着像没扣 */
 function refreshStats() {
@@ -285,7 +286,7 @@ function renderLobby() {
   // 出战卡组确认条
   const deckCards = save.deck.map(id => CARD_BY_ID.get(id)!).filter(Boolean);
   const check = checkDeck(save.deck, save.collection);
-  $('lobbyDeckDesc').innerHTML = `<b style="color:var(--cyan);font-size:16px">${save.deck.length}</b>/${DECK_SIZE} 张 · ${check.ok ? '<span style="color:var(--r-Uncommon)">✅ 可出战</span>' : '<span style="color:var(--magenta)">❌ ' + check.errors.join('；') + '</span>'}`;
+  $('lobbyDeckDesc').innerHTML = $tf('<b style="color:var(--cyan);font-size:16px">{0}</b>/{1} 张 · {2}', [save.deck.length, DECK_SIZE, check.ok ? $t('<span style="color:var(--r-Uncommon)">✅ 可出战</span>') : '<span style="color:var(--magenta)">❌ ' + check.errors.join('；') + '</span>']);
   $('lobbyCurve').innerHTML = curveHTML(deckCards);
 }
 
@@ -293,28 +294,28 @@ function renderLobby() {
 function onStartBattle() {
   const check = checkDeck(save.deck, save.collection);
   if (!check.ok) {
-    toast(`牌组还没编好：${check.errors[0]}`, 'warn');
+    toast($tf('牌组还没编好：{0}', [check.errors[0]]), 'warn');
     showPage('builder');
     return;
   }
-  if (!isLoggedIn()) { updateGate(); toast('先登录电影院账号再进场'); return; }
-  if (mm) { mm.cancel(); mm = null; toast('已取消匹配'); return; }
+  if (!isLoggedIn()) { updateGate(); toast($t('先登录电影院账号再进场')); return; }
+  if (mm) { mm.cancel(); mm = null; toast($t('已取消匹配')); return; }
   unlockAudio();
   currentVenue = pickVenue();
-  $('battleBtn').textContent = '匹配中…';
+  $('battleBtn').textContent = $t('匹配中…');
   const deck = save.deck.slice(0, DECK_SIZE);
-  toast('正在寻找真人对手…');
+  toast($t('正在寻找真人对手…'));
   mm = startMatchmaking(
     myName(), deck,
-    (m) => { mm = null; $('battleBtn').textContent = '开始对战'; startOnlineMatch(m); },
+    (m) => { mm = null; $('battleBtn').textContent = $t('开始对战'); startOnlineMatch(m); },
     () => {
-      mm = null; $('battleBtn').textContent = '开始对战';
+      mm = null; $('battleBtn').textContent = $t('开始对战');
       // 真人等不到：分身自动入位（轮换推荐，不由玩家挑）
       currentOpp = OPPONENTS[(save.wins + save.losses) % OPPONENTS.length];
-      toast(`没等到真人——「${currentOpp.name}」自动入位代打`, 'warn');
+      toast($tf('没等到真人——「{0}」自动入位代打', [$t(currentOpp.name)]), 'warn');
       startMatch();
     },
-    () => { $('battleBtn').textContent = '匹配中…'; },
+    () => { $('battleBtn').textContent = $t('匹配中…'); },
   );
 }
 
@@ -336,12 +337,12 @@ function renderFxToggles() {
     };
     host.appendChild(b);
   };
-  mk('🔊 音效', 'sound');
-  mk('✨ 特效', 'motion');
+  mk($t('🔊 音效'), 'sound');
+  mk($t('✨ 特效'), 'motion');
   const mb = document.createElement('button');
   const mon = getMusicOn();
   mb.className = 'fx-toggle' + (mon ? ' on' : '');
-  mb.textContent = `🎵 音乐 ${mon ? '开' : '关'}`;
+  mb.textContent = $tf('🎵 音乐 {0}', [mon ? $t('开') : $t('关')]);
   mb.onclick = () => { setMusicOn(!getMusicOn()); renderFxToggles(); };
   host.appendChild(mb);
 }
@@ -396,11 +397,11 @@ function endMatch(won: boolean | null, serverSettled = false) {
   // 逃跑(won=null)不计场；serverSettled=联机已由房间结算给双方记账，不再客户端重复上报
   if (won !== null) {
     const before = save.gold;
-    save = recordMatch(save, won, { opp: currentOpp.name, turns: st.turn, log: st.log });
+    save = recordMatch(save, won, { opp: $t(currentOpp.name), turns: st.turn, log: st.log });
     $('overR').textContent = won
-      ? `获得 ◈${save.gold - before} 碎片`
-      : '输了不扣钱，攒碎片靠赢';
-  } else $('overR').textContent = '逃跑不计胜负、不发奖励';
+      ? $tf('获得 ◈{0} 碎片', [save.gold - before])
+      : $t('输了不扣钱，攒碎片靠赢');
+  } else $('overR').textContent = $t('逃跑不计胜负、不发奖励');
   save = persist(save);
   if (!serverSettled && isLoggedIn() && won !== null) reportResult(won, myName()); // 全服战绩（模拟/单机局）
 }
@@ -443,10 +444,10 @@ document.addEventListener('mousemove', (e) => {
 
 function renderZones() {
   const eHero = $('enemyHero');
-  eHero.querySelector('.name')!.textContent = currentOpp.name + (online && !online.oppSeen ? "（等待中）" : "");
+  eHero.querySelector('.name')!.textContent = $t(currentOpp.name) + (online && !online.oppSeen ? $t('（等待中）') : "");
   eHero.querySelector('.hp')!.textContent = String(st.enemy.health);
   const eDeck = $('enemyPile');
-  eDeck.textContent = `牌库 ${st.enemy.deck.length}`;
+  eDeck.textContent = $tf('牌库 {0}', [st.enemy.deck.length]);
   // 选中随从准备打脸时，牌库牌不再抢点击——整块区域都算「打英雄」，否则手机上必点成开牌堆
   const aiming = pendingAttack >= 0 && isPlayerTurn();
   eDeck.classList.toggle('targeting', aiming);
@@ -481,10 +482,10 @@ function renderZones() {
 
   const pHero = $('playerHero');
   // 真人玩家 = 电影院账号 ID（未登录时显示「你」；联机对局里对手看到的就是这个）
-  pHero.querySelector('.name')!.textContent = myName() || "你";
+  pHero.querySelector('.name')!.textContent = myName() || $t('你');
   pHero.querySelector('.hp')!.textContent = String(st.player.health);
   const pDeck = $('playerPile');
-  pDeck.textContent = `牌库 ${st.player.deck.length}`;
+  pDeck.textContent = $tf('牌库 {0}', [st.player.deck.length]);
   pDeck.onclick = (ev) => { ev.stopPropagation(); showPile('player'); };
   $('playerSlots').innerHTML = '';
   const fusRecipe = pendingFusion ? FUSIONS.find(f => f.id === pendingFusion) : null;
@@ -530,23 +531,23 @@ function renderEnemyHand() {
 function showPile(side: Side) {
   const mine = side === 'player';
   const p = mine ? st.player : st.enemy;
-  openPanel(mine ? '你的牌库（剩余顺序）' : `${currentOpp.name}的牌库`, `${p.deck.length} 张`, () => {
+  openPanel(mine ? $t('你的牌库（剩余顺序）') : $tf('{0}的牌库', [$t(currentOpp.name)]), $tf('{0} 张', [p.deck.length]), () => {
     const body = $('panelBody');
     if (!mine) {
-      body.innerHTML = `<div style="color:var(--dim);text-align:center;padding:30px 0;line-height:2">
+      body.innerHTML = $tf(`<div style="color:var(--dim);text-align:center;padding:30px 0;line-height:2">
         对手的手牌与牌库是暗牌——按设定两条时间线互不可见。<br>
-        <b style="color:var(--ink);font-size:16px">剩余 ${p.deck.length} 张</b> · 手牌 ${p.hand.length} 张 · 疲劳已叠 ${p.fatigue}</div>`;
+        <b style="color:var(--ink);font-size:16px">剩余 {0} 张</b> · 手牌 {1} 张 · 疲劳已叠 {2}</div>`, [p.deck.length, p.hand.length, p.fatigue]);
       return;
     }
-    if (!p.deck.length) { body.innerHTML = '<div style="color:var(--dim);text-align:center;padding:30px 0">牌库已空——下次抽牌吃疲劳 💥' + (p.fatigue + 1) + '</div>'; return; }
+    if (!p.deck.length) { body.innerHTML = $t('<div style="color:var(--dim);text-align:center;padding:30px 0">牌库已空——下次抽牌吃疲劳 💥') + (p.fatigue + 1) + '</div>'; return; }
     const fieldIds = new Set(currentVenue ? venueCards(currentVenue).map(c => c.id) : []);
-    body.innerHTML = `<div style="color:var(--dim);font-size:12px;margin-bottom:8px">顶部＝下一张要抽的。宇宙卡（★）双方共用，不占卡组名额。</div>
-      <div class="grid-cards">${p.deck.map(c => `
+    body.innerHTML = $tf(`<div style="color:var(--dim);font-size:12px;margin-bottom:8px">顶部＝下一张要抽的。宇宙卡（★）双方共用，不占卡组名额。</div>
+      <div class="grid-cards">{0}</div>`, [p.deck.map(c => `
         <div class="gcard" style="border-color:var(--r-${c.rarity})">
           <div class="cost">${c.cost}</div>
-          <div class="n">${fieldIds.has(c.id) ? '★ ' : ''}${c.name}</div>
+          <div class="n">${fieldIds.has(c.id) ? '★ ' : ''}${$t(c.name)}</div>
           ${c.type === 'Monster' ? `<div class="atk-hp">⚔${c.attack} ♥${c.health}</div>` : ''}
-        </div>`).join('')}</div>`;
+        </div>`).join('')]);
   });
 }
 
@@ -555,10 +556,10 @@ function minionEl(m: Minion, enemy: boolean) {
   el.className = 'minion';
   el.dataset.uid = String(m.uid);
   const card = CARD_BY_ID.get(m.cardId);
-  const skillTip = card?.skill ? ` title="技能：${card.skill.text}"` : '';
+  const skillTip = card?.skill ? $tf(' title="技能：{0}"', [card.skill.text]) : '';
   el.innerHTML = `
     <div class="mart">${card?.poster ? `<img src="${thumbOf(card.poster)}" alt="" loading="lazy" decoding="async" />` : (card ? minionArtSVG(m.cardId, card.rarity, m.keywords) : '')}</div>
-    <div class="n"${skillTip}>${m.name}${card?.skill ? ' <span class="sk">技</span>' : ''}</div>
+    <div class="n"${skillTip}>${$t(m.name)}${card?.skill ? ' <span class="sk">技</span>' : ''}</div>
     ${m.poisonStacks ? `<div class="poison">毒×${m.poisonStacks}</div>` : ''}
     <div class="kw">${m.keywords.map(k => KW_ZH[k] ?? k).join(' ')}</div>
     <div class="st"><span class="atk">⚔${m.attack}</span><span class="hp">♥${m.health}</span></div>`;
@@ -577,7 +578,7 @@ function renderHand() {
     el.classList.add(playable ? 'playable' : 'unplayable');
     const atkHp = c.type === 'Monster' ? `<span class="s"><span class="atk" style="color:var(--gold)">⚔${c.attack}</span><span class="hp" style="color:var(--hp)">♥${c.health}</span></span>` : '';
     const skillLine = c.skill ? `<div class="sk">✦ ${c.skill.text}</div>` : '';
-    el.innerHTML = `<div class="cost">${c.cost}</div><div class="art">${cardArtHTML(c)}</div><div class="n">${c.name}</div><div class="d">${c.desc ?? ''}</div>${skillLine}${atkHp}`;
+    el.innerHTML = `<div class="cost">${c.cost}</div><div class="art">${cardArtHTML(c)}</div><div class="n">${$t(c.name)}</div><div class="d">${$t(c.desc) ?? ''}</div>${skillLine}${atkHp}`;
     el.style.borderColor = `var(--r-${c.rarity})`;
     // 持牌扇形（Gemini 构图同款）：绕手行下方的支点微旋 + 抛物线下坠 —— 光转角度弧味不够，中段必须比两翼实打实高出一截
     // 手机竖屏收窄弧角：±12° 在 390 宽上会把两端牌转到屏幕外，且没有 hover 抬平可救
@@ -626,10 +627,10 @@ function renderHand() {
 }
 
 function renderBar() {
-  $('mana').textContent = `法力 ${st.player.mana}/${st.player.manaCrystals}`;
+  $('mana').textContent = $tf('法力 {0}/{1}', [st.player.mana, st.player.manaCrystals]);
   const env = envById(st.environment);
-  $('env').textContent = env ? `宇宙：${env.name}` : '';
-  $('turn').textContent = `第 ${st.turn} 回合 · ${isPlayerTurn() ? '你的回合' : `${currentOpp.name}行动中`}`;
+  $('env').textContent = env ? $tf('宇宙：{0}', [$t(env.name)]) : '';
+  $('turn').textContent = $tf('第 {0} 回合 · {1}', [st.turn, isPlayerTurn() ? $t('你的回合') : $tf('{0}行动中', [$t(currentOpp.name)])]);
   const endB = $('endBtn') as HTMLButtonElement;
   endB.disabled = !isPlayerTurn();
   // 无事可做 → 琥珀色呼吸催按（Gemini 交互借鉴：结束回合不该靠玩家自己发呆找）
@@ -643,10 +644,10 @@ function renderBar() {
   const avail = isPlayerTurn() ? availableFusions(st, 'player') : [];
   fbtn.style.display = avail.length || pendingFusion ? '' : 'none';
   fbtn.disabled = !isPlayerTurn();
-  fbtn.textContent = pendingFusion ? '取消合体' : `合体召唤 (${avail.length})`;
+  fbtn.textContent = pendingFusion ? $t('取消合体') : $tf('合体召唤 ({0})', [avail.length]);
   $('hint').textContent = pendingFusion
-    ? `合体：点击场上任一发光素材，两条时间线合一（不耗法力）`
-    : pendingAttack >= 0 ? '选择攻击目标（点击敌方角色或分身）' : '';
+    ? $t('合体：点击场上任一发光素材，两条时间线合一（不耗法力）')
+    : pendingAttack >= 0 ? $t('选择攻击目标（点击敌方角色或分身）') : '';
 }
 
 function renderLog() {
@@ -660,9 +661,9 @@ function checkOver() {
   const over = $('over');
   if (st.phase === 'playing') { over.style.display = 'none'; matchSettled = false; return; }
   over.style.display = 'grid';
-  const map = { won: ['胜利！', '对手的牌打光了。'], lost: ['战败', '你的分身退回了元宇宙。'], draw: ['平局', '两条时间线同时崩塌。'] } as const;
+  const map = { won: [$t('胜利！'), $t('对手的牌打光了。')], lost: [$t('战败'), $t('你的分身退回了元宇宙。')], draw: [$t('平局'), $t('两条时间线同时崩塌。')] } as const;
   const key = st.phase as 'won';
-  const [t, d] = map[key] ?? ['结束', ''];
+  const [t, d] = map[key] ?? [$t('结束'), ''];
   $('overT').textContent = t; $('overD').textContent = d;
   if (!matchSettled) {
     matchSettled = true;
@@ -672,7 +673,7 @@ function checkOver() {
       const meWin = st.phase === "won";
       const winner: "host" | "guest" = online!.role === "host" ? (meWin ? "host" : "guest") : (meWin ? "guest" : "host");
       endOnline(winner);
-      $('againBtn').textContent = '再来一局·单机';
+      $('againBtn').textContent = $t('再来一局·单机');
     }
     endMatch(st.phase === 'won', wasOnline);
   }
@@ -684,10 +685,10 @@ function playFailReason(idx: number): string {
   const p = st.player;
   const c = p.hand[idx];
   if (!c) return '';
-  if (!isPlayerTurn()) return '现在不是你的回合';
-  if (c.cost > p.mana) return `「${c.name}」需要 ${c.cost} 费，你只有 ${p.mana} 费`;
-  if ((c.type === 'Monster' || c.type === 'Trap') && p.board.length + p.traps.length >= 5) return '场面已满（5 格）';
-  return '无法打出';
+  if (!isPlayerTurn()) return $t('现在不是你的回合');
+  if (c.cost > p.mana) return $tf('「{0}」需要 {1} 费，你只有 {2} 费', [$t(c.name), c.cost, p.mana]);
+  if ((c.type === 'Monster' || c.type === 'Trap') && p.board.length + p.traps.length >= 5) return $t('场面已满（5 格）');
+  return $t('无法打出');
 }
 
 // Toast 堆叠通知（Gemini 借鉴：单条会互相顶掉，右下角堆一摞、语义三色、自动消退）
@@ -755,10 +756,10 @@ function renderGateFan() {
   fan.innerHTML = pick.map((c, i) => {
     const d = i - mid;
     const rot = (d * 4).toFixed(1), dy = Math.round(Math.abs(d) * 6);
-    return `<div class="wcard r-${c.rarity}" style="--i:${i};--r:${rot}deg;--y:${dy}px" title="${c.name}"><img src="${thumbOf(c.poster!)}" alt="${c.name}" loading="eager" decoding="async" /><b>${c.name}</b></div>`;
+    return `<div class="wcard r-${c.rarity}" style="--i:${i};--r:${rot}deg;--y:${dy}px" title="${$t(c.name)}"><img src="${thumbOf(c.poster!)}" alt="${$t(c.name)}" loading="eager" decoding="async" /><b>${$t(c.name)}</b></div>`;
   }).join('');
   const cap = $('gateFanCap');
-  if (cap) cap.innerHTML = `<b>${ALL_CARDS.length}</b> 张卡牌 · <b>${ENVS.length}</b> 个平行宇宙 · 每日换一批`;
+  if (cap) cap.innerHTML = $tf('<b>{0}</b> 张卡牌 · <b>{1}</b> 个平行宇宙 · 每日换一批', [ALL_CARDS.length, ENVS.length]);
 }
 renderGateFan();
 
@@ -780,9 +781,9 @@ function updateGate() {
 async function gateGo(reg: boolean) {
   const email = ($('gateEmail') as HTMLInputElement).value.trim();
   const password = ($('gatePass') as HTMLInputElement).value;
-  if (!email.includes('@')) { $('gateMsg').textContent = '玩家名=电影院账号，得填完整邮箱，如 yanaranft@gmail.com'; return; }
-  if (!email || password.length < 6) { $('gateMsg').textContent = '邮箱和密码都要填对（密码 ≥6 位）'; return; }
-  $('gateMsg').textContent = '连接电影院账号中心…';
+  if (!email.includes('@')) { $('gateMsg').textContent = $t('玩家名=电影院账号，得填完整邮箱，如 yanaranft@gmail.com'); return; }
+  if (!email || password.length < 6) { $('gateMsg').textContent = $t('邮箱和密码都要填对（密码 ≥6 位）'); return; }
+  $('gateMsg').textContent = $t('连接电影院账号中心…');
   ($('gateLogin') as HTMLButtonElement).disabled = ($('gateReg') as HTMLButtonElement).disabled = true;
   try {
     netUser = reg ? await netRegister(email, password) : await netLogin(email, password);
@@ -797,8 +798,8 @@ async function gateGo(reg: boolean) {
   } catch (e: any) {
     // 账号中心返回的是英文报文，翻成人话再落登录页
     const m = String(e.message || e);
-    $('gateMsg').textContent = m === 'invalid email or password' ? '账号或密码不对——账号=电影院邮箱全名+影院密码'
-      : m === 'email already registered' ? '这个邮箱已注册过，直接点「登录」'
+    $('gateMsg').textContent = m === 'invalid email or password' ? $t('账号或密码不对——账号=电影院邮箱全名+影院密码')
+      : m === 'email already registered' ? $t('这个邮箱已注册过，直接点「登录」')
       : m;
   } finally {
     ($('gateLogin') as HTMLButtonElement).disabled = ($('gateReg') as HTMLButtonElement).disabled = false;
@@ -816,7 +817,7 @@ function doLogout() {
   if (curPage === 'admin') curPage = 'home';
   updateGate();
   refreshAll();
-  toast('已退出登录，回到登录闸门');
+  toast($t('已退出登录，回到登录闸门'));
 }
 
 /** 换账号登录时清掉上一个人的云端同步标（否则会拿旧时间戳覆盖新账号的档）*/
@@ -834,13 +835,13 @@ function renderAcctBar() {
   const bar = $("acctBar");
   if (!bar) return;
   if (netUser) {
-    bar.innerHTML = `<span class="who">☰ ${myName()}${netUser.isAdmin ? ' <b class="ad-tag">管理员</b>' : ''}</span><span>· 平行宇宙电影院账号已登录</span>
-      ${netUser.isAdmin ? '<button id="acctAdmin" class="ghost">管理后台</button>' : ''}
-      <button id="acctLogout" class="ghost">退出登录</button>`;
+    bar.innerHTML = $tf(`<span class="who">☰ {0}{1}</span><span>· 平行宇宙电影院账号已登录</span>
+      {2}
+      <button id="acctLogout" class="ghost">退出登录</button>`, [myName(), netUser.isAdmin ? $t(' <b class="ad-tag">管理员</b>') : '', netUser.isAdmin ? $t('<button id="acctAdmin" class="ghost">管理后台</button>') : '']);
     const ab = $("acctAdmin"); if (ab) ab.onclick = () => showPage('admin');
     $("acctLogout").onclick = doLogout;
   } else {
-    bar.innerHTML = `<span>未登录 · 电影院账号是进场门票</span><button id="acctLogin">登录 / 注册</button>`;
+    bar.innerHTML = $t('<span>未登录 · 电影院账号是进场门票</span><button id="acctLogin">登录 / 注册</button>');
     $("acctLogin").onclick = updateGate;
   }
 }
@@ -860,11 +861,11 @@ function startOnlineMatch(m: MatchResult) {
   netPlayerDeck = resolveDeckCards(save.deck);
   netSeed = m.seed >>> 0;
   hostActed = false;
-  const oppName = m.you_are === "host" ? (m.guest_name || "挑战者") : (m.host_name || "房主");
+  const oppName = m.you_are === "host" ? (m.guest_name || $t('挑战者')) : (m.host_name || $t('房主'));
   currentVenue = pickVenue();
   online = { rid: m.room_id, role: m.you_are, lastSeq: 0, oppSeen: false, deckApplied: false };
   localVersion = 0; remoteVersion = -1;
-  currentOpp = { name: oppName, desc: "真人玩家", deck: [] };
+  currentOpp = { name: oppName, desc: $t('真人玩家'), deck: [] };
   pendingAttack = -1;
   resetFxCache();
   prevSnap = null;
@@ -875,10 +876,10 @@ function startOnlineMatch(m: MatchResult) {
   setTimeout(() => venueIntro(currentVenue!.name, currentVenue!.desc), 350);
   if (m.you_are === "host") {
     beginHostLoop();
-    toast(m.guest_name ? `匹配成功：${m.guest_name} 已就位，等他的卡组进场` : "已建房，等待挑战者…");
+    toast(m.guest_name ? $tf('匹配成功：{0} 已就位，等他的卡组进场', [m.guest_name]) : $t('已建房，等待挑战者…'));
   } else {
     beginGuestLoop();
-    toast(`匹配成功：${m.host_name || "房主"} 开局`);
+    toast($tf('匹配成功：{0} 开局', [m.host_name || $t('房主')]));
   }
 }
 /** 房主收到挑战者卡组后正式开局（挑战者的 80 张 = 敌方卡组） */
@@ -930,7 +931,7 @@ async function guestTick() {
   try {
     const t = await roomGet(online.rid, online.lastSeq);
     for (const a of t.actions) online.lastSeq = Math.max(online.lastSeq, a.seq);
-    if (!online.oppSeen && t.online.host) { online.oppSeen = true; toast(`${t.host_name} 已就位`); }
+    if (!online.oppSeen && t.online.host) { online.oppSeen = true; toast($tf('{0} 已就位', [t.host_name])); }
     if (t.state) {
       const mirror = swapMirror(hydrateState(t.state));
       if ((t.state._v ?? 0) !== remoteVersion) {
@@ -964,13 +965,13 @@ function doFusion(recipeId: string) {
   pendingAttack = -1;
   if (online) { onlineSend(wireFusion(recipeId), () => fusionSummon(st, "player", recipeId)); return; }
   if (fusionSummon(st, "player", recipeId)) { SFX.draw(); render(); }
-  else { toast("合体失败：素材或场面不满足"); render(); }
+  else { toast($t('合体失败：素材或场面不满足')); render(); }
 }
 
 // ── 联机玩家操作：发送 → 立即本地执行（乐观渲染）；房主执行后立即推镜像 ──
 function onlineSend(a: Parameters<typeof applyWire>[2], apply: () => void): boolean {
   if (!online) return false;
-  roomSendAction(online.rid, a).catch(() => toast("动作发送失败，请检查网络"));
+  roomSendAction(online.rid, a).catch(() => toast($t('动作发送失败，请检查网络')));
   apply();
   if (online.role === "host") pushHostState();
   render();
@@ -990,19 +991,19 @@ function endOnline(surrenderWinner: "host" | "guest" | null) {
 
 // ── 排行榜 ──
 function openLeaderboard() {
-  openPanel("全服排行榜", "与平行宇宙电影院同账号体系 · 真人/模拟战绩均计入", async () => {
+  openPanel($t('全服排行榜'), $t('与平行宇宙电影院同账号体系 · 真人/模拟战绩均计入'), async () => {
     const body = $("panelBody");
-    body.innerHTML = `<div style="color:var(--dim);font-size:13px;padding:8px 2px">读取排行榜…</div>`;
+    body.innerHTML = $t('<div style="color:var(--dim);font-size:13px;padding:8px 2px">读取排行榜…</div>');
     let lb = null;
-    try { lb = await fetchLeaderboard(); } catch (e: any) { body.innerHTML = `<div style="color:var(--dim);font-size:13px">账号中心不可达：${e.message}</div>`; return; }
-    if (!lb) { body.innerHTML = `<div style="color:var(--dim);font-size:13px">排行榜为空</div>`; return; }
-    const row = (r: LBRow, i: number, me = false) => `
-      <div class="lb-row${me ? " me" : ""}"><span class="rk">#${r.rank}</span><span class="nm">${r.name}</span>
-      <span class="wl">${r.wins}胜 ${r.losses}负</span><span class="stk">${r.streak >= 2 ? `🔥${r.streak}连胜` : r.best_streak ? `最佳${r.best_streak}连胜` : ""}</span></div>`;
-    body.innerHTML = `
-      <div style="color:var(--dim);font-size:13px;margin-bottom:10px">按胜场排名 · 共 ${lb.top.length} 人上榜（登录打一场就能上榜）</div>
-      ${lb.top.map((r, i) => row(r, i, !!lb.me && r.name === lb.me.name)).join("") || '<div style="color:var(--dim)">虚位以待</div>'}
-      ${lb.me && !lb.top.some((r) => r.name === lb.me!.name) ? `<div style="margin-top:8px">${row(lb.me, 0, true)}</div>` : ""}`;
+    try { lb = await fetchLeaderboard(); } catch (e: any) { body.innerHTML = $tf('<div style="color:var(--dim);font-size:13px">账号中心不可达：{0}</div>', [e.message]); return; }
+    if (!lb) { body.innerHTML = $t('<div style="color:var(--dim);font-size:13px">排行榜为空</div>'); return; }
+    const row = (r: LBRow, i: number, me = false) => $tf(`
+      <div class="lb-row{0}"><span class="rk">#{1}</span><span class="nm">{2}</span>
+      <span class="wl">{3}胜 {4}负</span><span class="stk">{5}</span></div>`, [me ? " me" : "", r.rank, r.name, r.wins, r.losses, r.streak >= 2 ? $tf('🔥{0}连胜', [r.streak]) : r.best_streak ? $tf('最佳{0}连胜', [r.best_streak]) : ""]);
+    body.innerHTML = $tf(`
+      <div style="color:var(--dim);font-size:13px;margin-bottom:10px">按胜场排名 · 共 {0} 人上榜（登录打一场就能上榜）</div>
+      {1}
+      {2}`, [lb.top.length, lb.top.map((r, i) => row(r, i, !!lb.me && r.name === lb.me.name)).join("") || $t('<div style="color:var(--dim)">虚位以待</div>'), lb.me && !lb.top.some((r) => r.name === lb.me!.name) ? `<div style="margin-top:8px">${row(lb.me, 0, true)}</div>` : ""]);
   });
 }
 
@@ -1058,43 +1059,43 @@ function showCardModal(c: CardDef, opts: { preview?: boolean } = {}) {
   const film = filmOf(c);
   const kw = (c.keywords ?? []).map(k => KW_ZH[k]).filter(Boolean);
   const art = c.poster
-    ? `<img src="${c.poster}" alt="${c.name} 海报卡面" />`
+    ? $tf('<img src="{0}" alt="{1} 海报卡面" />', [c.poster, $t(c.name)])
     : cardArtHTML(c, 210);
   const craftable = CRAFT_COST[c.rarity] <= save.dust;
   const hidden = isCinemaCard(c);
   // 对局中长按手牌 = 只读预览：保留卡面与效果全文，砍掉收藏/牌组动作（战斗中改牌组没意义还容易误触）
-  const colSec = preview ? '' : `
+  const colSec = preview ? '' : $tf(`
     <div class="sec"><b>收藏与牌组</b>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <span>拥有 <b style="color:var(--cyan)">${own}</b>/${MAX_COPIES} 份 · 牌组 ${inDeck} 张${film ? ' · <span style="color:var(--gold)">不在抽卡池，凭成就码兑换</span>' : ''}</span>
+        <span>拥有 <b style="color:var(--cyan)">{0}</b>/{1} 份 · 牌组 {2} 张{3}</span>
         <span>
-          ${hidden
-            ? `<span style="color:var(--gold);font-size:12.5px;letter-spacing:.04em">院线隐藏卡 · 不可合成 / 不可分解</span>`
-            : `<button id="cmCraft" ${craftable ? '' : 'disabled'} title="${craftable ? '' : `粉尘不足 💎${CRAFT_COST[c.rarity]}`}">合成 💎${CRAFT_COST[c.rarity]}</button>
-          <button id="cmDispel" ${own ? '' : 'disabled'}>分解 +💎${DISCARD_GAIN[c.rarity]}</button>`}
+          {4}
         </span>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px">
-        <span style="color:var(--dim);font-size:12px">牌组 ${save.deck.length}/${DECK_SIZE}</span>
-        <span><button id="cmAdd" ${inDeck >= Math.min(own, MAX_COPIES) || save.deck.length >= DECK_SIZE ? 'disabled' : ''}>进牌组 +1</button>
-        <button id="cmDel" ${inDeck ? '' : 'disabled'}>移出 −1</button></span>
+        <span style="color:var(--dim);font-size:12px">牌组 {5}/{6}</span>
+        <span><button id="cmAdd" {7}>进牌组 +1</button>
+        <button id="cmDel" {8}>移出 −1</button></span>
       </div>
-    </div>`;
-  $('cardModalBody').innerHTML = `
+    </div>`, [own, MAX_COPIES, inDeck, film ? $t(' · <span style="color:var(--gold)">不在抽卡池，凭成就码兑换</span>') : '', hidden
+            ? $t('<span style="color:var(--gold);font-size:12.5px;letter-spacing:.04em">院线隐藏卡 · 不可合成 / 不可分解</span>')
+            : $tf(`<button id="cmCraft" {0} title="{1}">合成 💎{2}</button>
+          <button id="cmDispel" {3}>分解 +💎{4}</button>`, [craftable ? '' : 'disabled', craftable ? '' : $tf('粉尘不足 💎{0}', [CRAFT_COST[c.rarity]]), CRAFT_COST[c.rarity], own ? '' : 'disabled', DISCARD_GAIN[c.rarity]]), save.deck.length, DECK_SIZE, inDeck >= Math.min(own, MAX_COPIES) || save.deck.length >= DECK_SIZE ? 'disabled' : '', inDeck ? '' : 'disabled']);
+  $('cardModalBody').innerHTML = $tf(`
     <div class="hdr">
-      <div><div class="nm">${c.name}</div>
-        <span class="badge" style="color:var(--r-${c.rarity})">${rarityDot(c.rarity)} ${RARITY_ZH[c.rarity]} · ${c.folder}</span></div>
+      <div><div class="nm">{0}</div>
+        <span class="badge" style="color:var(--r-{1})">{2} {3} · {4}</span></div>
       <button class="close-x" id="cmClose" style="width:34px;height:34px">✕</button>
     </div>
-    <div class="bigart" style="padding:${c.poster ? '0' : '10px'}">${art}</div>
-    <div class="sec"><b>效果</b>${(c.desc || '—').replace(/\n/g, '<br/>')}
-      ${c.type === 'Monster' ? `<span style="color:var(--dim)"> ⚔${c.attack} ♥${c.health}</span>` : ''}
-      ${kw.length ? `<div style="color:var(--dim);margin-top:4px">${kw.join(' / ')}</div>` : ''}
-      ${c.skill ? `<div style="color:#8fe8ff;margin-top:6px">✦ ${c.skill.text}</div>` : ''}
+    <div class="bigart" style="padding:{5}">{6}</div>
+    <div class="sec"><b>效果</b>{7}
+      {8}
+      {9}
+      {10}
     </div>
-    ${film ? `<div class="flavor">隐藏卡 · 出自《${film.title}》${film.planeName ? `（${film.planeName} 位面）` : ''}。能力取自原片剧情，卡面即海报。</div>` : ''}
-    ${colSec}
-    <div class="acts"><button id="cmDone">${preview ? '关闭' : '完成'}</button></div>`;
+    {11}
+    {12}
+    <div class="acts"><button id="cmDone">{13}</button></div>`, [$t(c.name), c.rarity, rarityDot(c.rarity), RARITY_ZH[c.rarity], c.folder, c.poster ? '0' : '10px', art, ($t(c.desc) || '—').replace(/\n/g, '<br/>'), c.type === 'Monster' ? `<span style="color:var(--dim)"> ⚔${c.attack} ♥${c.health}</span>` : '', kw.length ? `<div style="color:var(--dim);margin-top:4px">${kw.join(' / ')}</div>` : '', c.skill ? `<div style="color:#8fe8ff;margin-top:6px">✦ ${c.skill.text}</div>` : '', film ? $tf('<div class="flavor">隐藏卡 · 出自《{0}》{1}。能力取自原片剧情，卡面即海报。</div>', [$t(film.title), $t(film.planeName) ? $tf('（{0} 位面）', [$t(film.planeName)]) : '']) : '', colSec, preview ? $t('关闭') : $t('完成')]);
   $('cardModal').classList.add('open');
   document.body.classList.add('modal-open');
   const again = () => { if (modalCard) showCardModal(modalCard, opts); };
@@ -1103,17 +1104,17 @@ function showCardModal(c: CardDef, opts: { preview?: boolean } = {}) {
   if (preview) return;   // 预览模式没有收藏/牌组按钮
   const cmCraft = document.getElementById('cmCraft') as HTMLButtonElement | null;
   const cmDispel = document.getElementById('cmDispel') as HTMLButtonElement | null;
-  if (cmCraft) cmCraft.onclick = act(() => { const r = craft(save, c.id); toast(r.ok ? `合成「${c.name}」+1` : r.msg, r.ok ? 'ok' : 'warn'); if (r.ok) save = persist(r.save); });
-  if (cmDispel) cmDispel.onclick = act(() => { const r = disenchant(save, c.id); toast(r.ok ? `分解「${c.name}」+💎${DISCARD_GAIN[c.rarity]}` : r.msg, r.ok ? 'ok' : 'warn'); if (r.ok) save = persist(r.save); });
+  if (cmCraft) cmCraft.onclick = act(() => { const r = craft(save, c.id); toast(r.ok ? $tf('合成「{0}」+1', [$t(c.name)]) : r.msg, r.ok ? 'ok' : 'warn'); if (r.ok) save = persist(r.save); });
+  if (cmDispel) cmDispel.onclick = act(() => { const r = disenchant(save, c.id); toast(r.ok ? $tf('分解「{0}」+💎{1}', [$t(c.name), DISCARD_GAIN[c.rarity]]) : r.msg, r.ok ? 'ok' : 'warn'); if (r.ok) save = persist(r.save); });
   $('cmAdd').onclick = act(() => {
-    if (inDeck >= Math.min(own, MAX_COPIES)) { toast('牌组里这个名额到顶了（同名上限/收藏份数）', 'warn'); return; }
-    if (save.deck.length >= DECK_SIZE) { toast(`牌库已满 ${DECK_SIZE} 张`, 'warn'); return; }
+    if (inDeck >= Math.min(own, MAX_COPIES)) { toast($t('牌组里这个名额到顶了（同名上限/收藏份数）'), 'warn'); return; }
+    if (save.deck.length >= DECK_SIZE) { toast($tf('牌库已满 {0} 张', [DECK_SIZE]), 'warn'); return; }
     save = persist({ ...save, deck: [...save.deck, c.id] });
-    toast(`「${c.name}」进牌组`, 'ok');
+    toast($tf('「{0}」进牌组', [$t(c.name)]), 'ok');
   });
   $('cmDel').onclick = act(() => {
     const i = save.deck.indexOf(c.id);
-    if (i >= 0) { const d = [...save.deck]; d.splice(i, 1); save = persist({ ...save, deck: d }); toast(`「${c.name}」移出牌组`, 'info'); }
+    if (i >= 0) { const d = [...save.deck]; d.splice(i, 1); save = persist({ ...save, deck: d }); toast($tf('「{0}」移出牌组', [$t(c.name)]), 'info'); }
   });
 }
 function closeCardModal() { modalCard = null; $('cardModal').classList.remove('open'); document.body.classList.remove('modal-open'); }
@@ -1123,7 +1124,7 @@ $('cardModal').onclick = (e) => { if (e.target === $('cardModal')) closeCardModa
 interface RuleSec { id: string; label: string; html: string }
 const RULE_SECS: RuleSec[] = [
   {
-    id: 'basic', label: '基本玩法', html: `
+    id: 'basic', label: $t('基本玩法'), html: $t(`
       <h3>你是谁</h3>
       <p>你是从元宇宙进场的一位玩家。进场时你拿到一具<b>分身</b>——英雄位那个就是你在本世界的身体，对面那个分身属于另一位玩家。</p>
       <h3>目标</h3>
@@ -1146,10 +1147,10 @@ const RULE_SECS: RuleSec[] = [
       <p>2 费<b>治疗 2</b>，每回合一次。血量吃紧时留着 2 费续命，往往比多下一张 3 费角色更值。</p>
       <h3>疲劳</h3>
       <p>牌库抽空后，每抽一次改为对自己分身扣血，且伤害逐次递增（1、2、3……）。拖到最后拼的是谁先抽空。</p>
-      <div class="note">单机对战里随时可以逃，逃跑不计胜负；联机对局逃了算输，还会计进排行榜战报。</div>`,
+      <div class="note">单机对战里随时可以逃，逃跑不计胜负；联机对局逃了算输，还会计进排行榜战报。</div>`),
   },
   {
-    id: 'cards', label: '卡牌与关键词', html: `
+    id: 'cards', label: $t('卡牌与关键词'), html: $t(`
       <h3>三种卡</h3>
       <ul>
         <li><b>角色卡</b>：打进场上变成战力，能攻击、能被攻击，靠血量站场。</li>
@@ -1170,10 +1171,10 @@ const RULE_SECS: RuleSec[] = [
         <div><b>亡语</b><span>死亡时触发一次效果。</span></div>
       </div>
       <h3>卡面上的金标</h3>
-      <p>卡面下方带 <b>✦</b> 的那一行是该卡的<b>附条件技能</b>：满足条件时自动发动，每个技能每回合最多发动 1 次，少数卡例外。技能大多是小数值——±1、奶 1、抽 1，只有分身系列才给大招，所以别指望一张牌翻盘。</p>`,
+      <p>卡面下方带 <b>✦</b> 的那一行是该卡的<b>附条件技能</b>：满足条件时自动发动，每个技能每回合最多发动 1 次，少数卡例外。技能大多是小数值——±1、奶 1、抽 1，只有分身系列才给大招，所以别指望一张牌翻盘。</p>`),
   },
   {
-    id: 'combo', label: '合体召唤', html: `
+    id: 'combo', label: $t('合体召唤'), html: $t(`
       <h3>场上凑素材，免费出融合体</h3>
       <p>三组固定配方，素材同时在场上就能合体：</p>
       <ul>
@@ -1188,10 +1189,10 @@ const RULE_SECS: RuleSec[] = [
         <li>融合体召唤当回合<b>就能攻击</b>，这是它最大的价值——突然多 6~8 点打脸。</li>
         <li>融合体是特殊召唤物，不进卡池、不进收藏、不能合成。</li>
       </ul>
-      <div class="note">合体按钮只在素材齐了才亮，亮之前先看场上有没有被嘲讽卡着——融合体也要遵守嘲讽。</div>`,
+      <div class="note">合体按钮只在素材齐了才亮，亮之前先看场上有没有被嘲讽卡着——融合体也要遵守嘲讽。</div>`),
   },
   {
-    id: 'env', label: '平行宇宙', html: `
+    id: 'env', label: $t('平行宇宙'), html: $t(`
       <h3>每局随机定一个宇宙，双方同受其害</h3>
       <ul>
         <li><b>日常宇宙</b>：无额外规则，最纯的牌技对局。</li>
@@ -1200,10 +1201,10 @@ const RULE_SECS: RuleSec[] = [
         <li><b>长明宇宙</b>：<b>道具系治疗 ×1.5</b>——奶卡、群奶在这局更值钱。</li>
       </ul>
       <p>宇宙由本局随机决定，双方各自从场地借 20 张宇宙专属卡进牌库，所以同一个卡组在不同宇宙里手感完全不同。</p>
-      <div class="note">牌库是 80 张自带 + 20 张场地借入 = 100 张；同名卡最多 2 份。</div>`,
+      <div class="note">牌库是 80 张自带 + 20 张场地借入 = 100 张；同名卡最多 2 份。</div>`),
   },
   {
-    id: 'economy', label: '碎片与抽卡', html: `
+    id: 'economy', label: $t('碎片与抽卡'), html: $t(`
       <h3>碎片（◈）</h3>
       <ul>
         <li>胜利 <b>+120</b>，失败 <b>+60</b>（输了也有，别白打）。</li>
@@ -1219,10 +1220,10 @@ const RULE_SECS: RuleSec[] = [
       <h3>合成 / 分解</h3>
       <p>重复卡分解成粉尘，粉尘合成缺的卡：稀有度越高，合成越贵、分解越赚。同名卡最多带 2 份。</p>
       <h3>隐藏卡（影院限定）</h3>
-      <p>隐藏卡<b>抽不到、合不了、也分不掉</b>。唯一入口是去平行宇宙电影院看片，同一部片刷满 10 次解锁成就码，用成就码在个人中心兑换——数值比同费金卡高一档（+1/+1）。</p>`,
+      <p>隐藏卡<b>抽不到、合不了、也分不掉</b>。唯一入口是去平行宇宙电影院看片，同一部片刷满 10 次解锁成就码，用成就码在个人中心兑换——数值比同费金卡高一档（+1/+1）。</p>`),
   },
   {
-    id: 'online', label: '联机与分身', html: `
+    id: 'online', label: $t('联机与分身'), html: $t(`
       <h3>匹配</h3>
       <p>点「开始对战」先找真人（约 5 秒）；等不到真人，系统从<b>你自己的分身</b>里挑一位坐到你对面代打——都是你的分身，所以永远不必空等。</p>
       <h3>排行榜</h3>
@@ -1238,7 +1239,7 @@ const RULE_SECS: RuleSec[] = [
         <li><b>空格</b> = 结束回合；<b>Esc</b> = 取消选择 / 关当前面板。</li>
         <li>拖卡牌从手牌到场上 = 打出；点手牌看大图详情。</li>
       </ul>
-      <div class="note">联机是房主权威模型：所有结算由房主一台机器判定，双端只做展示，所以你看到的数字永远一致。</div>`,
+      <div class="note">联机是房主权威模型：所有结算由房主一台机器判定，双端只做展示，所以你看到的数字永远一致。</div>`),
   },
 ];
 let ruleSec = 'basic';
@@ -1272,34 +1273,34 @@ let collQuery = '', collRarity = 'all', collOwned = 'all', collSort = 'default';
 function renderCollectionPage() {
   const host = $('collHost');
   const owned = COLLECTIBLE.filter(c => (save.collection[c.id] ?? 0) > 0);
-  host.innerHTML = `
+  host.innerHTML = $tf(`
     <div class="home-card">
       <div class="sec-head"><h2>全卡图鉴</h2><span class="sec-meta">点卡看详情：合成 💎→收藏 / 分解 收藏→💎 / 进牌组（隐藏卡只能院线成就码兑换）</span></div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
-        <span style="font-size:12px;color:var(--dim);font-family:Consolas,monospace">图鉴 <b style="color:var(--cyan);font-size:16px">${owned.length}</b> / ${COLLECTIBLE.length}</span>
-        <span style="font-size:12px;color:var(--dim)">${Math.round(owned.length / COLLECTIBLE.length * 100)}%</span>
+        <span style="font-size:12px;color:var(--dim);font-family:Consolas,monospace">图鉴 <b style="color:var(--cyan);font-size:16px">{0}</b> / {1}</span>
+        <span style="font-size:12px;color:var(--dim)">{2}%</span>
       </div>
-      <div class="coll-prog"><i style="width:${owned.length / COLLECTIBLE.length * 100}%"></i></div>
+      <div class="coll-prog"><i style="width:{3}%"></i></div>
       <div class="coll-toolbar">
-        <input id="collQ" placeholder="搜名称或效果…" value="${collQuery}" style="flex:1;min-width:130px" />
+        <input id="collQ" placeholder="搜名称或效果…" value="{4}" style="flex:1;min-width:130px" />
         <select id="collR">
           <option value="all">全部稀有度</option>
-          ${RARITY_ORDER.map(r => `<option value="${r}" ${collRarity === r ? 'selected' : ''}>${RARITY_ZH[r]}</option>`).join('')}
+          {5}
         </select>
         <select id="collO">
-          <option value="all" ${collOwned === 'all' ? 'selected' : ''}>已拥+未拥</option>
-          <option value="owned" ${collOwned === 'owned' ? 'selected' : ''}>已拥有</option>
-          <option value="missing" ${collOwned === 'missing' ? 'selected' : ''}>未拥有</option>
-          <option value="cinema" ${collOwned === 'cinema' ? 'selected' : ''}>电影院隐藏卡</option>
+          <option value="all" {6}>已拥+未拥</option>
+          <option value="owned" {7}>已拥有</option>
+          <option value="missing" {8}>未拥有</option>
+          <option value="cinema" {9}>电影院隐藏卡</option>
         </select>
         <select id="collS">
-          <option value="default" ${collSort === 'default' ? 'selected' : ''}>已拥优先</option>
-          <option value="cost" ${collSort === 'cost' ? 'selected' : ''}>费用↑</option>
-          <option value="rarity" ${collSort === 'rarity' ? 'selected' : ''}>稀有度↓</option>
+          <option value="default" {10}>已拥优先</option>
+          <option value="cost" {11}>费用↑</option>
+          <option value="rarity" {12}>稀有度↓</option>
         </select>
       </div>
       <div class="grid-cards" id="collGrid"></div>
-    </div>`;
+    </div>`, [owned.length, COLLECTIBLE.length, Math.round(owned.length / COLLECTIBLE.length * 100), owned.length / COLLECTIBLE.length * 100, collQuery, RARITY_ORDER.map(r => `<option value="${r}" ${collRarity === r ? 'selected' : ''}>${RARITY_ZH[r]}</option>`).join(''), collOwned === 'all' ? 'selected' : '', collOwned === 'owned' ? 'selected' : '', collOwned === 'missing' ? 'selected' : '', collOwned === 'cinema' ? 'selected' : '', collSort === 'default' ? 'selected' : '', collSort === 'cost' ? 'selected' : '', collSort === 'rarity' ? 'selected' : '']);
   const rerun = () => {
     const q = collQuery.trim().toLowerCase();
     const RORD: Record<Rarity, number> = { Common: 0, Uncommon: 1, Rare: 2, Epic: 3, Legendary: 4, Mythic: 5 };
@@ -1309,7 +1310,7 @@ function renderCollectionPage() {
       if (collOwned === 'owned' && !own) return false;
       if (collOwned === 'missing' && own) return false;
       if (collOwned === 'cinema' && !isCinemaCard(c)) return false;
-      if (q && !(c.name.toLowerCase().includes(q) || (c.desc ?? '').toLowerCase().includes(q))) return false;
+      if (q && !(`${c.name} ${c.desc ?? ''} ${$t(c.name)} ${$t(c.desc ?? '')}`.toLowerCase().includes(q))) return false;
       return true;
     });
     list = [...list].sort((a, b) =>
@@ -1318,7 +1319,7 @@ function renderCollectionPage() {
       (save.collection[b.id] ?? 0) - (save.collection[a.id] ?? 0) || RORD[b.rarity] - RORD[a.rarity]);
     const g = $('collGrid');
     g.innerHTML = '';
-    if (!list.length) { g.innerHTML = `<div style="grid-column:1/-1;color:var(--dim);text-align:center;padding:30px 0">没有符合条件的卡</div>`; return; }
+    if (!list.length) { g.innerHTML = $t('<div style="grid-column:1/-1;color:var(--dim);text-align:center;padding:30px 0">没有符合条件的卡</div>'); return; }
     for (const c of list) {
       const own = save.collection[c.id] ?? 0;
       const el = document.createElement('div');
@@ -1327,7 +1328,7 @@ function renderCollectionPage() {
       el.innerHTML = `
         <div class="cost">${c.cost}</div><div class="own">${own ? '×' + own : ''}</div>
         <div class="art">${cardArtHTML(c, 52)}</div>
-        <div class="n">${c.name}</div>
+        <div class="n">${$t(c.name)}</div>
         ${c.skill ? `<div style="color:#8fe8ff;font-size:10px;line-height:1.3;margin-top:2px">✦ ${c.skill.text}</div>` : ''}
         ${c.type === 'Monster' ? `<div class="atk-hp">⚔${c.attack} ♥${c.health}</div>` : ''}
         <div class="r" style="color:var(--r-${c.rarity})">${rarityDot(c.rarity)}${RARITY_ZH[c.rarity]}</div>`;
@@ -1345,12 +1346,12 @@ function renderCollectionPage() {
 }
 function doCraft(id: string) {
   const r = craft(save, id);
-  toast(r.ok ? `合成「${CARD_BY_ID.get(id)!.name}」+1` : r.msg);
+  toast(r.ok ? $tf('合成「{0}」+1', [CARD_BY_ID.get(id)!.name]) : r.msg);
   if (r.ok) { save = persist(r.save); refreshAll(); }
 }
 function doDispel(id: string) {
   const r = disenchant(save, id);
-  toast(r.ok ? `分解「${CARD_BY_ID.get(id)!.name}」+💎${DISCARD_GAIN[CARD_BY_ID.get(id)!.rarity]}` : r.msg);
+  toast(r.ok ? $tf('分解「{0}」+💎{1}', [CARD_BY_ID.get(id)!.name, DISCARD_GAIN[CARD_BY_ID.get(id)!.rarity]]) : r.msg);
   if (r.ok) { save = persist(r.save); refreshAll(); }
 }
 
@@ -1359,9 +1360,9 @@ let libQuery = '', libRarity = 'all', libCost = 'all';
 function renderBuilderPage() {
   const deckCards = save.deck.map(id => CARD_BY_ID.get(id)!).filter(Boolean);
   const check = checkDeck(save.deck, save.collection);
-  $('deckCnt').textContent = `${save.deck.length}/${DECK_SIZE} 张`;
+  $('deckCnt').textContent = $tf('{0}/{1} 张', [save.deck.length, DECK_SIZE]);
   $('deckCurve').innerHTML = curveHTML(deckCards);
-  $('deckCheck').innerHTML = check.ok ? '<span style="color:var(--r-Uncommon)">✅ 构筑合法 · 可出战</span>' : `<span style="color:var(--magenta)">❌ ${check.errors.join('；')}</span>`;
+  $('deckCheck').innerHTML = check.ok ? $t('<span style="color:var(--r-Uncommon)">✅ 构筑合法 · 可出战</span>') : `<span style="color:var(--magenta)">❌ ${check.errors.join('；')}</span>`;
   // 右侧牌组：按费用归组列表
   const groups = new Map<number, { c: CardDef; n: number }[]>();
   const seen = new Map<string, number>();
@@ -1374,16 +1375,16 @@ function renderBuilderPage() {
     groups.get(key)!.push({ c, n: total });
   }
   const dl = $('deckList');
-  dl.innerHTML = deckCards.length ? [...groups.entries()].sort((a, b) => a[0] - b[0]).map(([cost, items]) => `
-    <div class="dg"><div class="dg-h">${cost === 6 ? '6+' : cost} 费 · ${items.reduce((s, x) => s + x.n, 0)} 张</div>
-    ${items.map(({ c, n }) => `
-      <div class="dg-row" data-id="${c.id}" title="点击移出 1 张">
-        <span class="dg-cost">${c.cost}</span>
-        <span class="dg-n">${c.name}</span>
-        <span class="dg-r" style="color:var(--r-${c.rarity})">${RARITY_ZH[c.rarity]}</span>
-        <span class="dg-x">×${n}</span>
-      </div>`).join('')}</div>`).join('')
-    : `<div style="color:var(--dim);text-align:center;padding:30px 0">牌组是空的。<br>点左侧卡库加卡，或「自动补满」。</div>`;
+  dl.innerHTML = deckCards.length ? [...groups.entries()].sort((a, b) => a[0] - b[0]).map(([cost, items]) => $tf(`
+    <div class="dg"><div class="dg-h">{0} 费 · {1} 张</div>
+    {2}</div>`, [cost === 6 ? '6+' : cost, items.reduce((s, x) => s + x.n, 0), items.map(({ c, n }) => $tf(`
+      <div class="dg-row" data-id="{0}" title="点击移出 1 张">
+        <span class="dg-cost">{1}</span>
+        <span class="dg-n">{2}</span>
+        <span class="dg-r" style="color:var(--r-{3})">{4}</span>
+        <span class="dg-x">×{5}</span>
+      </div>`, [c.id, c.cost, $t(c.name), c.rarity, RARITY_ZH[c.rarity], n])).join('')])).join('')
+    : $t('<div style="color:var(--dim);text-align:center;padding:30px 0">牌组是空的。<br>点左侧卡库加卡，或「自动补满」。</div>');
   dl.onclick = (e) => {
     const row = (e.target as HTMLElement).closest('.dg-row') as HTMLElement | null;
     if (!row) return;
@@ -1392,11 +1393,11 @@ function renderBuilderPage() {
     if (i >= 0) {
       const d = [...save.deck]; d.splice(i, 1);
       save = persist({ ...save, deck: d });
-      toast(`「${CARD_BY_ID.get(id)?.name}」移出牌组`, 'info');
+      toast($tf('「{0}」移出牌组', [CARD_BY_ID.get(id)?.name]), 'info');
       renderBuilderPage();
     }
   };
-  $('deckClear').onclick = () => { save = persist({ ...save, deck: [] }); toast('牌组已清空', 'info'); renderBuilderPage(); renderNavWallet(); };
+  $('deckClear').onclick = () => { save = persist({ ...save, deck: [] }); toast($t('牌组已清空'), 'info'); renderBuilderPage(); renderNavWallet(); };
   $('deckAuto').onclick = () => {
     const d = [...save.deck];
     const count = (id: string) => d.filter(x => x === id).length;
@@ -1405,16 +1406,16 @@ function renderBuilderPage() {
       while (d.length < DECK_SIZE && count(c.id) < Math.min(own, MAX_COPIES)) d.push(c.id);
     }
     save = persist({ ...save, deck: d });
-    toast(d.length === DECK_SIZE ? `已按收藏补满 ${DECK_SIZE} 张` : `收藏不够，只凑到 ${d.length} 张`);
+    toast(d.length === DECK_SIZE ? $tf('已按收藏补满 {0} 张', [DECK_SIZE]) : $tf('收藏不够，只凑到 {0} 张', [d.length]));
     renderBuilderPage(); renderNavWallet();
   };
   // 左侧卡库（只显示已拥有；搜索+稀有度+费用）
   const ownedCards = COLLECTIBLE.filter(c => (save.collection[c.id] ?? 0) > 0);
-  $('libCnt').textContent = `${ownedCards.length} 种可入组`;
+  $('libCnt').textContent = $tf('{0} 种可入组', [ownedCards.length]);
   const rarSel = $('libR') as HTMLSelectElement;
-  rarSel.innerHTML = `<option value="all">全部稀有度</option>` + RARITY_ORDER.map(r => `<option value="${r}" ${libRarity === r ? 'selected' : ''}>${RARITY_ZH[r]}</option>`).join('');
+  rarSel.innerHTML = $t('<option value="all">全部稀有度</option>') + RARITY_ORDER.map(r => `<option value="${r}" ${libRarity === r ? 'selected' : ''}>${RARITY_ZH[r]}</option>`).join('');
   const costSel = $('libC') as HTMLSelectElement;
-  costSel.innerHTML = `<option value="all">全部费用</option>` + [0,1,2,3,4,5,6].map(n => `<option value="${n}" ${libCost === String(n) ? 'selected' : ''}>${n === 6 ? '6+' : n} 费</option>`).join('');
+  costSel.innerHTML = $t('<option value="all">全部费用</option>') + [0,1,2,3,4,5,6].map(n => $tf('<option value="{0}" {1}>{2} 费</option>', [n, libCost === String(n) ? 'selected' : '', n === 6 ? '6+' : n])).join('');
   const qEl = $('libQ') as HTMLInputElement;
   qEl.value = libQuery;
   const rerun = () => {
@@ -1423,12 +1424,12 @@ function renderBuilderPage() {
     const list = ownedCards.filter(c => {
       if (libRarity !== 'all' && c.rarity !== libRarity) return false;
       if (libCost !== 'all' && Math.min(6, c.cost) !== Number(libCost)) return false;
-      if (q && !(c.name.toLowerCase().includes(q) || (c.desc ?? '').toLowerCase().includes(q))) return false;
+      if (q && !(`${c.name} ${c.desc ?? ''} ${$t(c.name)} ${$t(c.desc ?? '')}`.toLowerCase().includes(q))) return false;
       return true;
     }).sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'zh'));
     const g = $('libGrid');
     g.innerHTML = '';
-    if (!list.length) { g.innerHTML = `<div style="grid-column:1/-1;color:var(--dim);text-align:center;padding:30px 0">没有符合条件的卡</div>`; return; }
+    if (!list.length) { g.innerHTML = $t('<div style="grid-column:1/-1;color:var(--dim);text-align:center;padding:30px 0">没有符合条件的卡</div>'); return; }
     for (const c of list) {
       const own = save.collection[c.id] ?? 0;
       const inDeck = inDeckOf(c.id);
@@ -1436,20 +1437,20 @@ function renderBuilderPage() {
       el.className = 'gcard' + (inDeck ? ' in-deck' : '');
       el.dataset.id = c.id;
       el.style.borderColor = inDeck ? 'var(--r-Uncommon)' : `var(--r-${c.rarity})`;
-      el.innerHTML = `
-        <div class="cost">${c.cost}</div>
-        <div class="own">进${inDeck}/有${own}</div>
-        <div class="art">${cardArtHTML(c, 52)}</div>
-        <div class="n">${c.name}</div>
-        ${c.type === 'Monster' ? `<div class="atk-hp">⚔${c.attack} ♥${c.health}</div>` : ''}
-        <div class="r" style="color:var(--r-${c.rarity})">${RARITY_ZH[c.rarity]}</div>`;
+      el.innerHTML = $tf(`
+        <div class="cost">{0}</div>
+        <div class="own">进{1}/有{2}</div>
+        <div class="art">{3}</div>
+        <div class="n">{4}</div>
+        {5}
+        <div class="r" style="color:var(--r-{6})">{7}</div>`, [c.cost, inDeck, own, cardArtHTML(c, 52), $t(c.name), c.type === 'Monster' ? `<div class="atk-hp">⚔${c.attack} ♥${c.health}</div>` : '', c.rarity, RARITY_ZH[c.rarity]]);
       tiltCard(el);
       el.onclick = () => {
-        if (inDeck >= MAX_COPIES) { toast('同名最多 2 份', 'warn'); return; }
-        if (inDeck >= own) { toast(`收藏里只有 ${own} 份`, 'warn'); return; }
-        if (save.deck.length >= DECK_SIZE) { toast(`牌库已满 ${DECK_SIZE} 张，先在右侧点掉一张`, 'warn'); return; }
+        if (inDeck >= MAX_COPIES) { toast($t('同名最多 2 份'), 'warn'); return; }
+        if (inDeck >= own) { toast($tf('收藏里只有 {0} 份', [own]), 'warn'); return; }
+        if (save.deck.length >= DECK_SIZE) { toast($tf('牌库已满 {0} 张，先在右侧点掉一张', [DECK_SIZE]), 'warn'); return; }
         save = persist({ ...save, deck: [...save.deck, c.id] });
-        toast(`「${c.name}」进牌组`, 'ok');
+        toast($tf('「{0}」进牌组', [$t(c.name)]), 'ok');
         renderBuilderPage();
       };
       g.appendChild(el);
@@ -1466,23 +1467,23 @@ function pityBarHTML(s: SaveData): string {
   const p = pityProgress(s);
   const ePct = Math.min(100, (p.epic / p.epicMax) * 100);
   const gPct = Math.min(100, (p.gold / p.goldMax) * 100);
-  return `<div class="pity" id="pityBar">
-    <div class="pity-h">累计 <b>${p.pulls}</b> 抽</div>
-    <div class="meter e"><span class="lab">紫保底</span><span class="track"><i style="width:${ePct.toFixed(1)}%"></i></span><span class="num">${p.epic}/${p.epicMax}</span></div>
-    <div class="meter g"><span class="lab">金保底</span><span class="track"><i style="width:${gPct.toFixed(1)}%"></i></span><span class="num">${p.gold}/${p.goldMax}</span></div>
-  </div>`;
+  return $tf(`<div class="pity" id="pityBar">
+    <div class="pity-h">累计 <b>{0}</b> 抽</div>
+    <div class="meter e"><span class="lab">紫保底</span><span class="track"><i style="width:{1}%"></i></span><span class="num">{2}/{3}</span></div>
+    <div class="meter g"><span class="lab">金保底</span><span class="track"><i style="width:{4}%"></i></span><span class="num">{5}/{6}</span></div>
+  </div>`, [p.pulls, ePct.toFixed(1), p.epic, p.epicMax, gPct.toFixed(1), p.gold, p.goldMax]);
 }
 
 // ── 开包（个人中心分区；渲染进任意宿主）──
 function renderPacksInto(host: HTMLElement) {
-  host.innerHTML = `
-    <div class="sec-head"><h2>开包</h2><span class="sec-meta">◈${save.gold} · 一包 ${PACK_COST}</span></div>
+  host.innerHTML = $tf(`
+    <div class="sec-head"><h2>开包</h2><span class="sec-meta">◈{0} · 一包 {1}</span></div>
     <div style="color:var(--dim);font-size:13px;margin-bottom:8px">
       每包 <b style="color:var(--warm)">5 张</b> · <b style="color:var(--warm)">20 碎片/张</b>；重复卡自动分解成粉尘（💎），粉尘可在图鉴详情里合成指定卡。
     </div>
-    ${pityBarHTML(save)}
-    <div><button id="buyPack" ${canOpenPack(save) ? '' : 'disabled'}>购买并开一包（◈${PACK_COST}）</button></div>
-    <div class="pack-cards" id="packOut"></div>`;
+    {2}
+    <div><button id="buyPack" {3}>购买并开一包（◈{4}）</button></div>
+    <div class="pack-cards" id="packOut"></div>`, [save.gold, PACK_COST, pityBarHTML(save), canOpenPack(save) ? '' : 'disabled', PACK_COST]);
   $('buyPack').onclick = () => {
     if (!canOpenPack(save)) return;
     const r = openPack(save);
@@ -1490,7 +1491,7 @@ function renderPacksInto(host: HTMLElement) {
     $('packOut').innerHTML = r.cards.map((c, i) => `
       <div class="pack-card tilt-src" data-i="${i}" style="border-color:var(--r-${c.rarity});animation-delay:${i * 0.12}s">
         <div class="art">${cardArtHTML(CARD_BY_ID.get(c.id)!, 60)}</div>
-        <div class="n">${c.name}</div>
+        <div class="n">${$t(c.name)}</div>
         <div class="tags">
           <div class="tag" style="color:var(--r-${c.rarity})">${RARITY_ZH[c.rarity]}</div>
           <div class="pity-slot">${c.pity ? `<span class="tag pity ${c.pity === 'gold' ? 'g' : 'e'}">保底·${c.pity === 'gold' ? '金' : '紫'}</span>` : ''}</div>
@@ -1504,13 +1505,13 @@ function renderPacksInto(host: HTMLElement) {
       if (card) (el as HTMLElement).onclick = () => showCardModal(card);
     });
     SFX.pack();
-    toast(`−◈${PACK_COST} · 余 ◈${save.gold}`, 'ok');
+    toast($tf('−◈{0} · 余 ◈{1}', [PACK_COST, save.gold]), 'ok');
     if (r.cards.some(c => c.rarity === 'Legendary')) setTimeout(() => SFX.legendary(), 400);
     // 只刷新货币/按钮态，不重建分区（否则开包揭示会被清空）
     renderNavWallet();
     refreshStats();
     ($('buyPack') as HTMLButtonElement).disabled = !canOpenPack(save);
-    host.querySelector('.sec-meta')!.textContent = `◈${save.gold} · 一包 ${PACK_COST}`;
+    host.querySelector('.sec-meta')!.textContent = $tf('◈{0} · 一包 {1}', [save.gold, PACK_COST]);
     const pb = $('pityBar'); if (pb) pb.outerHTML = pityBarHTML(save);
   };
 }
@@ -1522,7 +1523,7 @@ function achDate(ts?: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 function renderCinemaInto(host: HTMLElement) {
-  host.innerHTML = `
+  host.innerHTML = $t(`
     <div class="sec-head"><h2>电影院 · 成就兑换</h2><span class="sec-meta">十刷成就码 → 隐藏卡</span></div>
     <div style="color:var(--dim);font-size:13px;line-height:1.8;margin-bottom:12px">
       在<span style="color:var(--gold)">平行宇宙电影院</span>把同一部片看到 <b style="color:var(--gold)">10 次</b>，自动获得观影成就，成就码在此兑换该片的<span style="color:var(--gold)">隐藏卡</span>（卡面即原片海报）。每个码只能领一次。
@@ -1531,40 +1532,40 @@ function renderCinemaInto(host: HTMLElement) {
     <button id="redeemBtn">兑换</button></div>
     <div class="pack-cards" id="redeemOut"></div>
     <div class="ach-head"><h3>成就墙</h3><span class="cnt" id="achCnt"></span></div>
-    <div class="ach-grid" id="achGrid"></div>`;
+    <div class="ach-grid" id="achGrid"></div>`);
   const got = save.cinemaRedeemed.length;
-  $('achCnt').textContent = `已点亮 ${got} / ${CINEMA_FILMS.length} 部位面`;
+  $('achCnt').textContent = $tf('已点亮 {0} / {1} 部位面', [got, CINEMA_FILMS.length]);
   $('achGrid').innerHTML = CINEMA_FILMS.map(f => {
     const c = CARD_BY_ID.get(f.cardId);
     const at = save.cinemaRedeemedAt?.[f.code];
-    return `
-      <div class="ach-card ${at ? 'got' : 'locked'}">
-        ${f.poster ? `<img src="${thumbOf(assetUrl(f.poster))}" alt="${f.title}" loading="lazy" decoding="async" />` : ''}
-        <div class="t">《${f.title}》</div>
-        <div class="pl">${f.planeName}${c ? ` · ${RARITY_ZH[c.rarity]}「${c.name}」` : ''}</div>
-        <div class="cd" title="点击复制成就码" data-code="${f.code}">🎫 ${f.code}</div>
-        <div class="st">${at ? `✦ 解锁于 ${achDate(at)}` : '🔒 未点亮 · 码在影院成就页'}</div>
-      </div>`;
+    return $tf(`
+      <div class="ach-card {0}">
+        {1}
+        <div class="t">《{2}》</div>
+        <div class="pl">{3}{4}</div>
+        <div class="cd" title="点击复制成就码" data-code="{5}">🎫 {6}</div>
+        <div class="st">{7}</div>
+      </div>`, [at ? 'got' : 'locked', f.poster ? `<img src="${thumbOf(assetUrl(f.poster))}" alt="${$t(f.title)}" loading="lazy" decoding="async" />` : '', $t(f.title), $t(f.planeName), c ? ` · ${RARITY_ZH[c.rarity]}「${$t(c.name)}」` : '', f.code, f.code, at ? $tf('✦ 解锁于 {0}', [achDate(at)]) : $t('🔒 未点亮 · 码在影院成就页')]);
   }).join('');
   $('achGrid').onclick = (e) => {
     const cell = (e.target as HTMLElement).closest('.cd') as HTMLElement | null;
     if (!cell) return;
     const code = cell.dataset.code!;
     navigator.clipboard?.writeText(code).then(
-      () => toast(`成就码 ${code} 已复制`, 'ok'),
-      () => toast(`复制失败，手动记下：${code}`, 'warn'));
+      () => toast($tf('成就码 {0} 已复制', [code]), 'ok'),
+      () => toast($tf('复制失败，手动记下：{0}', [code]), 'warn'));
   };
   const doRedeem = () => {
     const r = redeemCinemaCode(save, ($('codeInput') as HTMLInputElement).value);
     if (!r.ok) { toast(r.msg, 'warn'); return; }
     save = persist(r.save);
-    $('redeemOut').innerHTML = r.cards.map(c => `
-      <div class="pack-card" style="border-color:var(--r-${c.rarity})">
-        ${c.poster ? `<div class="art"><img class="art-poster" src="${thumbOf(c.poster)}" style="width:60px;border-radius:4px" loading="lazy" decoding="async" /></div>` : ''}
-        <div class="n">${c.name}</div>
-        <div class="tag" style="color:var(--r-${c.rarity})">${RARITY_ZH[c.rarity]}</div>
+    $('redeemOut').innerHTML = r.cards.map(c => $tf(`
+      <div class="pack-card" style="border-color:var(--r-{0})">
+        {1}
+        <div class="n">{2}</div>
+        <div class="tag" style="color:var(--r-{3})">{4}</div>
         <div class="tag new">已入收藏</div>
-      </div>`).join('');
+      </div>`, [c.rarity, c.poster ? `<div class="art"><img class="art-poster" src="${thumbOf(c.poster)}" style="width:60px;border-radius:4px" loading="lazy" decoding="async" /></div>` : '', $t(c.name), c.rarity, RARITY_ZH[c.rarity]])).join('');
     ($('codeInput') as HTMLInputElement).value = '';
     renderNavWallet();
     refreshStats();
@@ -1572,18 +1573,18 @@ function renderCinemaInto(host: HTMLElement) {
     toast(r.msg, 'ok');
     // 刷新成就墙点亮状态（保留刚兑换的揭示卡）
     const got2 = save.cinemaRedeemed.length;
-    $('achCnt').textContent = `已点亮 ${got2} / ${CINEMA_FILMS.length} 部位面`;
+    $('achCnt').textContent = $tf('已点亮 {0} / {1} 部位面', [got2, CINEMA_FILMS.length]);
     $('achGrid').innerHTML = CINEMA_FILMS.map(f => {
       const c = CARD_BY_ID.get(f.cardId);
       const at = save.cinemaRedeemedAt?.[f.code];
-      return `
-        <div class="ach-card ${at ? 'got' : 'locked'}">
-          ${f.poster ? `<img src="${thumbOf(assetUrl(f.poster))}" alt="${f.title}" loading="lazy" decoding="async" />` : ''}
-          <div class="t">《${f.title}》</div>
-          <div class="pl">${f.planeName}${c ? ` · ${RARITY_ZH[c.rarity]}「${c.name}」` : ''}</div>
-          <div class="cd" title="点击复制成就码" data-code="${f.code}">🎫 ${f.code}</div>
-          <div class="st">${at ? `✦ 解锁于 ${achDate(at)}` : '🔒 未点亮 · 码在影院成就页'}</div>
-        </div>`;
+      return $tf(`
+        <div class="ach-card {0}">
+          {1}
+          <div class="t">《{2}》</div>
+          <div class="pl">{3}{4}</div>
+          <div class="cd" title="点击复制成就码" data-code="{5}">🎫 {6}</div>
+          <div class="st">{7}</div>
+        </div>`, [at ? 'got' : 'locked', f.poster ? `<img src="${thumbOf(assetUrl(f.poster))}" alt="${$t(f.title)}" loading="lazy" decoding="async" />` : '', $t(f.title), $t(f.planeName), c ? ` · ${RARITY_ZH[c.rarity]}「${$t(c.name)}」` : '', f.code, f.code, at ? $tf('✦ 解锁于 {0}', [achDate(at)]) : $t('🔒 未点亮 · 码在影院成就页')]);
     }).join('');
   };
   $('redeemBtn').onclick = doRedeem;
@@ -1593,13 +1594,13 @@ function renderCinemaInto(host: HTMLElement) {
 // ── 页 4 · 个人中心（Gemini profile 构图：身份横幅+签名卡+数据格+分区）──
 let sigIdx = 0;
 function renderProfile() {
-  const name = myName() || '无名分身';
+  const name = myName() || $t('无名分身');
   $('pfName').textContent = name;
   $('pfSub').innerHTML = netUser
-    ? `平行宇宙电影院账号 · ${netUser.email}${netUser.isAdmin ? ' <b class="ad-tag">管理员</b>' : ''}
-       ${netUser.isAdmin ? '<button id="pfAdmin" class="ghost mini">管理后台</button>' : ''}
-       <button id="pfLogout" class="ghost mini">退出登录</button>`
-    : `未登录 · 电影院账号是进场门票`;
+    ? $tf(`平行宇宙电影院账号 · {0}{1}
+       {2}
+       <button id="pfLogout" class="ghost mini">退出登录</button>`, [netUser.email, netUser.isAdmin ? $t(' <b class="ad-tag">管理员</b>') : '', netUser.isAdmin ? $t('<button id="pfAdmin" class="ghost mini">管理后台</button>') : ''])
+    : $t('未登录 · 电影院账号是进场门票');
   $('pfAvatar').textContent = name.slice(0, 1);
   const logoutBtn = $('pfLogout'); if (logoutBtn) logoutBtn.onclick = doLogout;
   const pfAdminBtn = $('pfAdmin'); if (pfAdminBtn) pfAdminBtn.onclick = () => showPage('admin');
@@ -1620,13 +1621,13 @@ function renderProfile() {
     el.innerHTML = `
       <div class="cost">${c.cost}</div>
       <div class="art">${cardArtHTML(c, 88)}</div>
-      <div class="n">${c.name}</div>
+      <div class="n">${$t(c.name)}</div>
       <div class="r" style="color:var(--r-${c.rarity})">${rarityDot(c.rarity)}${RARITY_ZH[c.rarity]}</div>`;
     tiltCard(el);
     el.onclick = () => showCardModal(c);
     sigHost.appendChild(el);
   } else {
-    sigHost.innerHTML = `<div style="color:var(--dim);font-size:12px;padding:20px">还没有收藏卡</div>`;
+    sigHost.innerHTML = $t('<div style="color:var(--dim);font-size:12px;padding:20px">还没有收藏卡</div>');
   }
   $('sigCycle').onclick = () => { sigIdx++; renderProfile(); SFX.draw(); };
   // 分区：开包 / 成就兑换 / 对局档案
@@ -1639,22 +1640,22 @@ function historyHTML() {
   return hist.length ? hist.map((h, i) => {
     const d = new Date(h.at);
     const when = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    return `
-      <details class="hist-item" ${i === 0 ? 'open' : ''}>
+    return $tf(`
+      <details class="hist-item" {0}>
         <summary>
-          <span class="res ${h.won ? 'w' : 'l'}">${h.won ? '胜' : '负'}</span>
-          <span class="opp">对 ${h.opp}</span>
-          <span class="meta">${h.turns} 回合 · ${when}${h.gold ? ` · ◈+${h.gold}` : ''}</span>
+          <span class="res {1}">{2}</span>
+          <span class="opp">对 {3}</span>
+          <span class="meta">{4} 回合 · {5}{6}</span>
         </summary>
-        <div class="timeline">${h.log.map(l => `<div class="tl-node"><span class="who ${l.side === 'player' ? 'me' : l.side === 'enemy' ? 'foe' : 'sys'}">${l.side === 'player' ? '你' : l.side === 'enemy' ? h.opp : '宇宙'}</span>${l.text}</div>`).join('')}</div>
-      </details>`;
-  }).join('') : `<div style="color:var(--dim);text-align:center;padding:40px 0">还没有打完的局。<br>打完一场会自动存最近 20 场的关键节点。</div>`;
+        <div class="timeline">{7}</div>
+      </details>`, [i === 0 ? 'open' : '', h.won ? 'w' : 'l', h.won ? $t('胜') : $t('负'), h.opp, h.turns, when, h.gold ? ` · ◈+${h.gold}` : '', h.log.map(l => `<div class="tl-node"><span class="who ${l.side === 'player' ? 'me' : l.side === 'enemy' ? 'foe' : 'sys'}">${l.side === 'player' ? '你' : l.side === 'enemy' ? h.opp : '宇宙'}</span>${l.text}</div>`).join('')]);
+  }).join('') : $t('<div style="color:var(--dim);text-align:center;padding:40px 0">还没有打完的局。<br>打完一场会自动存最近 20 场的关键节点。</div>');
 }
 
 // ── 对局复盘抽屉（Gemini 借鉴：右侧滑出 + 关键回合时间线；数据=我们自己的引擎日志）──
 function openHistory() {
   const hist = save.history ?? [];
-  $('drawerTitle').textContent = `对局复盘 · 最近 ${hist.length} 场`;
+  $('drawerTitle').textContent = $tf('对局复盘 · 最近 {0} 场', [hist.length]);
   $('drawerBody').innerHTML = historyHTML();
   $('drawer').classList.add('open');
   $('drawerBack').classList.add('open');
@@ -1666,21 +1667,21 @@ $('drawerBack').onclick = closeDrawer;
 // ── 新手礼盒弹层（首次进入）──
 function showWelcome() {
   const cards = save.welcomeCards.map(id => CARD_BY_ID.get(id)!);
-  $('panelTitle').textContent = '欢迎！这是你的新手礼盒';
+  $('panelTitle').textContent = $t('欢迎！这是你的新手礼盒');
   $('panelMeta').textContent = panelMetaFor();
   $('panel').classList.add('open');
-  $('panelBody').innerHTML = `
+  $('panelBody').innerHTML = $tf(`
     <div style="color:var(--dim);font-size:14px;line-height:1.9;margin-bottom:18px">
-      一套 <b style="color:var(--gold)">${DECK_SIZE} 张</b>新手牌组已组好，直接开打就行。<br>
-      每场固定 100 张进场：你的 ${DECK_SIZE} 张卡组 ＋ 宇宙借给双方的 ${FIELD_SIZE} 张宇宙卡（双方相同、不占卡组名额）。<br>
-      另外随机抽了 <b style="color:var(--gold)">${cards.length} 张散卡</b>给你——对战赢碎片、开包、找电影院领赠礼码，慢慢攒出自己的卡池。<br>
+      一套 <b style="color:var(--gold)">{0} 张</b>新手牌组已组好，直接开打就行。<br>
+      每场固定 100 张进场：你的 {1} 张卡组 ＋ 宇宙借给双方的 {2} 张宇宙卡（双方相同、不占卡组名额）。<br>
+      另外随机抽了 <b style="color:var(--gold)">{3} 张散卡</b>给你——对战赢碎片、开包、找电影院领赠礼码，慢慢攒出自己的卡池。<br>
       对面坐的都是虚拟玩家（程序代打）——按设定，他们同样是元宇宙玩家的分身，只不过学了真人那套：取网名、攒卡组。打赢一个换一个。
     </div>
-    <div class="grid-cards">${cards.map(c => `
+    <div class="grid-cards">{4}</div>`, [DECK_SIZE, DECK_SIZE, FIELD_SIZE, cards.length, cards.map(c => `
       <div class="gcard" style="border-color:var(--r-${c.rarity})">
-        <div class="cost">${c.cost}</div><div class="n">${c.name}</div>
+        <div class="cost">${c.cost}</div><div class="n">${$t(c.name)}</div>
         <div class="r" style="color:var(--r-${c.rarity})">${RARITY_ZH[c.rarity]}</div>
-      </div>`).join('')}</div>`;
+      </div>`).join('')]);
 }
 
 // ────────────────────────── 事件绑定 ──────────────────────────
@@ -1729,24 +1730,24 @@ $('fusBtn').onclick = () => {
   if (!isPlayerTurn()) return;
   if (pendingFusion) { pendingFusion = null; render(); return; }
   const avail = availableFusions(st, 'player');
-  if (!avail.length) { toast('没有可合体的素材对'); return; }
+  if (!avail.length) { toast($t('没有可合体的素材对')); return; }
   pendingFusion = avail[0].recipe.id;
   pendingAttack = -1;
   const r = avail[0].recipe;
-  toast(`合体「${CARD_BY_ID.get(r.id)?.name}」：${r.materials.map(id => CARD_BY_ID.get(id)?.name ?? id).join(' + ')}`);
+  toast($tf('合体「{0}」：{1}', [CARD_BY_ID.get(r.id)?.name, r.materials.map(id => CARD_BY_ID.get(id)?.name ?? id).join(' + ')]));
   render();
 };
 $('hpBtn').onclick = () => {
   if (online) {
-    if (st.player.heroPowerUsedThisTurn) { toast('回溯本回合已用过'); return; }
-    if (st.player.mana < 2) { toast('回溯需要 2 费'); return; }
+    if (st.player.heroPowerUsedThisTurn) { toast($t('回溯本回合已用过')); return; }
+    if (st.player.mana < 2) { toast($t('回溯需要 2 费')); return; }
     onlineSend(wireHeroPower(), () => useHeroPower(st, 'player'));
     return;
   }
   if (useHeroPower(st, 'player')) { render(); return; }
-  if (!isPlayerTurn()) toast('现在不是你的回合');
-  else if (st.player.heroPowerUsedThisTurn) toast('回溯本回合已用过');
-  else if (st.player.mana < 2) toast('回溯需要 2 费');
+  if (!isPlayerTurn()) toast($t('现在不是你的回合'));
+  else if (st.player.heroPowerUsedThisTurn) toast($t('回溯本回合已用过'));
+  else if (st.player.mana < 2) toast($t('回溯需要 2 费'));
 };
 $('fleeBtn').onclick = () => {
   clearTimeout(aiTimer);
@@ -1796,7 +1797,7 @@ $('hand').addEventListener('click', (e) => {
   if (!card) return;
   const idx = [...$('hand').children].indexOf(card);
   if (idx < 0) return;
-  if (!isPlayerTurn()) { toast('现在不是你的回合'); return; }
+  if (!isPlayerTurn()) { toast($t('现在不是你的回合')); return; }
   if (!canPlayCard(st, 'player', idx)) { toast(playFailReason(idx)); return; }
   if (online) {
     onlineSend(wirePlay(idx), () => playCard(st, 'player', idx));
@@ -1833,8 +1834,8 @@ window.addEventListener('resize', () => {
 function syncMobileLabels() {
   const hb = $('hpBtn');
   const narrow = window.matchMedia('(max-width:760px)').matches;
-  hb.textContent = narrow ? '回溯 2费' : '回溯 (2费·治疗2)';
-  hb.title = '回溯：消耗 2 费，英雄恢复 2 点生命';
+  hb.textContent = narrow ? $t('回溯 2费') : $t('回溯 (2费·治疗2)');
+  hb.title = $t('回溯：消耗 2 费，英雄恢复 2 点生命');
 }
 syncMobileLabels();
 
@@ -1865,21 +1866,21 @@ let adminSel: number | null = null;
 let adminDetail: any = null;
 
 function adminRowsHTML(): string {
-  if (!adminRows.length) return '<div class="ad-empty">没有匹配的玩家</div>';
+  if (!adminRows.length) return $t('<div class="ad-empty">没有匹配的玩家</div>');
   return adminRows.map((r) => {
     const nm = r.name || r.player_name || r.email.split('@')[0];
-    const st = (!r.has_save && !r.wins && !r.losses) ? '<span class="ad-dim">未开局</span>'
-      : `${r.wins}<i>胜</i> ${r.losses}<i>负</i>`;
-    return `<div class="ad-row${adminSel === r.id ? ' sel' : ''}" data-id="${r.id}">
-      <div class="ad-who"><b>${esc(nm)}</b>${r.is_admin ? '<span class="ad-badge adm">管理员</span>' : ''}${r.banned ? '<span class="ad-badge ban">已封禁</span>' : ''}
-        <div class="ad-em">${esc(r.email)} · ID ${r.id}</div></div>
-      <div class="ad-n ad-gold${r.gold ? '' : ' ad-zero'}"><i class="ad-lb">碎片</i><b>${r.gold}</b></div>
-      <div class="ad-n ad-dust${r.dust ? '' : ' ad-zero'}"><i class="ad-lb">粉尘</i>${r.dust}</div>
-      <div class="ad-n"><i class="ad-lb">卡牌</i>${r.cards}<span class="ad-dim">/${COLLECTIBLE.length}</span></div>
-      <div class="ad-n"><i class="ad-lb">战绩</i>${st}</div>
-      <div class="ad-n ad-dim">${esc((r.save_at || r.last_login || r.created_at || '').slice(0, 16).replace('T', ' ')) || '—'}</div>
-      <button class="ghost mini ad-open" data-open="${r.id}">管理</button>
-    </div>`;
+    const st = (!r.has_save && !r.wins && !r.losses) ? $t('<span class="ad-dim">未开局</span>')
+      : $tf('{0}<i>胜</i> {1}<i>负</i>', [r.wins, r.losses]);
+    return $tf(`<div class="ad-row{0}" data-id="{1}">
+      <div class="ad-who"><b>{2}</b>{3}{4}
+        <div class="ad-em">{5} · ID {6}</div></div>
+      <div class="ad-n ad-gold{7}"><i class="ad-lb">碎片</i><b>{8}</b></div>
+      <div class="ad-n ad-dust{9}"><i class="ad-lb">粉尘</i>{10}</div>
+      <div class="ad-n"><i class="ad-lb">卡牌</i>{11}<span class="ad-dim">/{12}</span></div>
+      <div class="ad-n"><i class="ad-lb">战绩</i>{13}</div>
+      <div class="ad-n ad-dim">{14}</div>
+      <button class="ghost mini ad-open" data-open="{15}">管理</button>
+    </div>`, [adminSel === r.id ? ' sel' : '', r.id, esc(nm), r.is_admin ? $t('<span class="ad-badge adm">管理员</span>') : '', r.banned ? $t('<span class="ad-badge ban">已封禁</span>') : '', esc(r.email), r.id, r.gold ? '' : ' ad-zero', r.gold, r.dust ? '' : ' ad-zero', r.dust, r.cards, COLLECTIBLE.length, st, esc((r.save_at || r.last_login || r.created_at || '').slice(0, 16).replace('T', ' ')) || '—', r.id]);
   }).join('');
 }
 
@@ -1887,19 +1888,19 @@ async function renderAdminPage() {
   const list = $('adList'); const box = $('adEditor');
   if (!list || !box) return;
   if (!(netUser && netUser.isAdmin)) {
-    list.innerHTML = '<div class="ad-empty">仅管理员账号可进入</div>';
+    list.innerHTML = $t('<div class="ad-empty">仅管理员账号可进入</div>');
     box.innerHTML = '';
     return;
   }
-  list.innerHTML = '<div class="ad-empty">正在读取玩家数据…</div>';
+  list.innerHTML = $t('<div class="ad-empty">正在读取玩家数据…</div>');
   try {
     const r = await adminUsers(adminQuery);
     adminRows = r.users;
   } catch (e: any) {
-    list.innerHTML = `<div class="ad-empty">读取失败：${esc(e.message || e)}</div>`;
+    list.innerHTML = $tf('<div class="ad-empty">读取失败：{0}</div>', [esc(e.message || e)]);
     return;
   }
-  $('adCount').textContent = `${adminRows.length} 位玩家`;
+  $('adCount').textContent = $tf('{0} 位玩家', [adminRows.length]);
   list.innerHTML = adminRowsHTML();
   list.querySelectorAll<HTMLElement>('[data-open]').forEach((el) => {
     el.onclick = (ev) => { ev.stopPropagation(); void openAdminEditor(Number(el.dataset.open)); };
@@ -1911,7 +1912,7 @@ async function renderAdminPage() {
     if (adminRows.some((r) => r.id === adminSel)) void openAdminEditor(adminSel, true);
     else { adminSel = null; box.innerHTML = ''; }
   } else if (!box.innerHTML.trim()) {
-    box.innerHTML = '<div class="home-card ad-hint">点玩家的「管理」调出存档编辑：碎片/粉尘/胜负/收藏/卡组都能直接改写。</div>';
+    box.innerHTML = $t('<div class="home-card ad-hint">点玩家的「管理」调出存档编辑：碎片/粉尘/胜负/收藏/卡组都能直接改写。</div>');
   }
 }
 
@@ -1921,22 +1922,22 @@ function adminFillEditor(d: any) {
   const cards = j ? Object.keys(j.collection || {}).length : 0;
   const deck = j && Array.isArray(j.deck) ? j.deck.length : 0;
   const nm = r.name || r.player_name || r.email.split('@')[0];
-  $('adEditor').innerHTML = `<div class="home-card ad-editor">
-    <div class="sec-head ad-ed-head"><h3 title="${esc(nm)}">管理 · ${esc(nm)}</h3>
-      <span class="sec-meta">${esc(r.email)}${r.is_admin ? ' · 管理员' : ''} · ${j ? `存档 ${esc(String(d.updated_at || r.save_at || '').slice(0, 16).replace('T', ' '))}` : '云端无存档'}</span></div>
+  $('adEditor').innerHTML = $tf(`<div class="home-card ad-editor">
+    <div class="sec-head ad-ed-head"><h3 title="{0}">管理 · {1}</h3>
+      <span class="sec-meta">{2}{3} · {4}</span></div>
     <div class="ad-ed-grid">
-      <div class="ad-f ad-f-wide"><label>玩家名</label><input id="adName" maxlength="24" value="${esc(nm)}" /></div>
-      <div class="ad-f"><label>碎片</label><input id="adGold" type="number" min="0" value="${j ? Number(j.gold) || 0 : 0}" /></div>
-      <div class="ad-f"><label>粉尘</label><input id="adDust" type="number" min="0" value="${j ? Number(j.dust) || 0 : 0}" /></div>
-      <div class="ad-f"><label>胜场</label><input id="adWins" type="number" min="0" value="${Number(r.wins) || 0}" /></div>
-      <div class="ad-f"><label>负场</label><input id="adLosses" type="number" min="0" value="${Number(r.losses) || 0}" /></div>
+      <div class="ad-f ad-f-wide"><label>玩家名</label><input id="adName" maxlength="24" value="{5}" /></div>
+      <div class="ad-f"><label>碎片</label><input id="adGold" type="number" min="0" value="{6}" /></div>
+      <div class="ad-f"><label>粉尘</label><input id="adDust" type="number" min="0" value="{7}" /></div>
+      <div class="ad-f"><label>胜场</label><input id="adWins" type="number" min="0" value="{8}" /></div>
+      <div class="ad-f"><label>负场</label><input id="adLosses" type="number" min="0" value="{9}" /></div>
     </div>
     <div class="ad-actions">
       <button id="adSave">保存改动</button>
-      <button id="adAllCards" class="ghost">解锁全部卡牌 ×${MAX_COPIES}</button>
+      <button id="adAllCards" class="ghost">解锁全部卡牌 ×{10}</button>
       <button id="adFillDeck" class="ghost">补满卡组</button>
       <button id="adReset" class="ghost">重置存档</button>
-      <button id="adBan" class="ghost">${r.banned ? '解除封禁' : '封禁账号'}</button>
+      <button id="adBan" class="ghost">{11}</button>
       <button id="adPass" class="ghost">设新密码</button>
     </div>
     <div id="adPassRow" class="ad-actions" style="display:none">
@@ -1944,8 +1945,8 @@ function adminFillEditor(d: any) {
         <input id="adNewPass" type="text" autocomplete="off" placeholder="新密码" /></div>
       <button id="adPassGo" class="ghost">确认改密</button>
     </div>
-    <div class="desc" id="adNote">卡牌 ${cards}/${COLLECTIBLE.length} · 卡组 ${deck}/${DECK_SIZE} · 历史 ${j && Array.isArray(j.history) ? j.history.length : 0} 局${r.banned ? ' · <b style="color:#ff8f8f">该账号已封禁，无法登录</b>' : ''}</div>
-  </div>`;
+    <div class="desc" id="adNote">卡牌 {12}/{13} · 卡组 {14}/{15} · 历史 {16} 局{17}</div>
+  </div>`, [esc(nm), esc(nm), esc(r.email), r.is_admin ? $t(' · 管理员') : '', j ? $tf('存档 {0}', [esc(String(d.updated_at || r.save_at || '').slice(0, 16).replace('T', ' '))]) : $t('云端无存档'), esc(nm), j ? Number(j.gold) || 0 : 0, j ? Number(j.dust) || 0 : 0, Number(r.wins) || 0, Number(r.losses) || 0, MAX_COPIES, r.banned ? $t('解除封禁') : $t('封禁账号'), cards, COLLECTIBLE.length, deck, DECK_SIZE, j && Array.isArray(j.history) ? j.history.length : 0, r.banned ? $t(' · <b style="color:#ff8f8f">该账号已封禁，无法登录</b>') : '']);
 
   const curData = () => {
     const base: any = (adminDetail && adminDetail.save && typeof adminDetail.save === 'object')
@@ -1965,24 +1966,24 @@ function adminFillEditor(d: any) {
       await adminSaveUser(adminSel!, data);
       toast(msg);
       await renderAdminPage();
-    } catch (e: any) { toast(`保存失败：${e.message || e}`, 'warn'); }
+    } catch (e: any) { toast($tf('保存失败：{0}', [e.message || e]), 'warn'); }
   };
 
-  $('adSave').onclick = () => { if (adminSel != null) void commit(curData(), '已保存，玩家回大厅即生效'); };
+  $('adSave').onclick = () => { if (adminSel != null) void commit(curData(), $t('已保存，玩家回大厅即生效')); };
 
   $('adAllCards').onclick = () => {
     if (adminSel == null) return;
     const data = curData();
     for (const c of COLLECTIBLE) data.collection[c.id] = Math.max(Number(data.collection[c.id]) || 0, MAX_COPIES);
     data.deck = autoFillDeck(Array.isArray(data.deck) ? data.deck : [], data.collection);
-    void commit(data, `已解锁全部 ${COLLECTIBLE.length} 种卡牌（每种 ×${MAX_COPIES}）并补满卡组`);
+    void commit(data, $tf('已解锁全部 {0} 种卡牌（每种 ×{1}）并补满卡组', [COLLECTIBLE.length, MAX_COPIES]));
   };
 
   $('adFillDeck').onclick = () => {
     if (adminSel == null) return;
     const data = curData();
     data.deck = autoFillDeck(Array.isArray(data.deck) ? data.deck : [], data.collection);
-    void commit(data, `卡组已按收藏补满（${data.deck.length} 张）`);
+    void commit(data, $tf('卡组已按收藏补满（{0} 张）', [data.deck.length]));
   };
 
   // 危险动作：两段式确认（不弹系统原生 confirm）
@@ -1994,25 +1995,25 @@ function adminFillEditor(d: any) {
       if (now - armed < 4000) { armed = 0; b.classList.remove('arm'); b.textContent = label; run(); return; }
       armed = now;
       b.classList.add('arm');
-      b.textContent = `再点一次确认「${label}」`;
+      b.textContent = $tf('再点一次确认「{0}」', [label]);
       setTimeout(() => { if (armed && Date.now() - armed >= 3900) { armed = 0; b.classList.remove('arm'); b.textContent = label; } }, 4000);
     };
   };
 
   const row = () => adminRows.find((x) => x.id === adminSel)!;
 
-  armDanger('adReset', '重置存档', async () => {
+  armDanger('adReset', $t('重置存档'), async () => {
     if (adminSel == null) return;
-    try { await adminResetUser(adminSel); toast('该玩家存档已清空（下局从新手礼盒重开）', 'warn'); await renderAdminPage(); }
-    catch (e: any) { toast(`重置失败：${e.message || e}`, 'warn'); }
+    try { await adminResetUser(adminSel); toast($t('该玩家存档已清空（下局从新手礼盒重开）'), 'warn'); await renderAdminPage(); }
+    catch (e: any) { toast($tf('重置失败：{0}', [e.message || e]), 'warn'); }
   });
 
   const r0 = row();
-  armDanger('adBan', r0.banned ? '解除封禁' : '封禁账号', async () => {
+  armDanger('adBan', r0.banned ? $t('解除封禁') : $t('封禁账号'), async () => {
     if (adminSel == null) return;
     const banned = !Number(row().banned);
-    try { await adminBanUser(adminSel, banned); toast(banned ? '已封禁：该账号立即掉线且无法登录' : '已解封', banned ? 'warn' : 'ok'); await renderAdminPage(); }
-    catch (e: any) { toast(`操作失败：${e.message || e}`, 'warn'); }
+    try { await adminBanUser(adminSel, banned); toast(banned ? $t('已封禁：该账号立即掉线且无法登录') : $t('已解封'), banned ? 'warn' : 'ok'); await renderAdminPage(); }
+    catch (e: any) { toast($tf('操作失败：{0}', [e.message || e]), 'warn'); }
   });
 
   $('adPass').onclick = () => {
@@ -2023,9 +2024,9 @@ function adminFillEditor(d: any) {
   $('adPassGo').onclick = async () => {
     if (adminSel == null) return;
     const pw = ($('adNewPass') as HTMLInputElement).value;
-    if (pw.length < 6) { toast('新密码至少 6 位', 'warn'); return; }
-    try { await adminSetPass(adminSel, pw); toast('新密码已生效（该账号现有登录已失效）'); ($('adNewPass') as HTMLInputElement).value = ''; $('adPassRow').style.display = 'none'; }
-    catch (e: any) { toast(`改密失败：${e.message || e}`, 'warn'); }
+    if (pw.length < 6) { toast($t('新密码至少 6 位'), 'warn'); return; }
+    try { await adminSetPass(adminSel, pw); toast($t('新密码已生效（该账号现有登录已失效）')); ($('adNewPass') as HTMLInputElement).value = ''; $('adPassRow').style.display = 'none'; }
+    catch (e: any) { toast($tf('改密失败：{0}', [e.message || e]), 'warn'); }
   };
 }
 
@@ -2045,7 +2046,7 @@ async function openAdminEditor(id: number, keepList = false) {
       window.scrollTo({ top: Math.max(0, y), behavior: 'auto' });
     }, 60);
   } catch (e: any) {
-    $('adEditor').innerHTML = `<div class="home-card ad-empty">读取该玩家失败：${esc(e.message || e)}</div>`;
+    $('adEditor').innerHTML = $tf('<div class="home-card ad-empty">读取该玩家失败：{0}</div>', [esc(e.message || e)]);
   }
 }
 
@@ -2058,3 +2059,38 @@ async function openAdminEditor(id: number, keepList = false) {
   }
   const rb = $('adReload'); if (rb) rb.onclick = () => void renderAdminPage();
 }
+
+// ═══ 四语言：初始化 / 切换器（顶栏一键循环 + 登录页与个人中心药丸）═══
+function paintLangButtons() {
+  const cur = curLocale();
+  for (const id of ['gateLang', 'pfLang']) {
+    const host = $(id); if (!host) continue;
+    host.innerHTML = LOCALES.map((l) => `<button class="lang-pill${l.id === cur ? ' on' : ''}" data-locale="${l.id}">${l.label}</button>`).join('');
+    host.querySelectorAll<HTMLButtonElement>('.lang-pill').forEach((b) => {
+      b.onclick = () => void switchLang(b.dataset.locale as Locale);
+    });
+  }
+  const nb = $('navLang');
+  if (nb) nb.textContent = LOCALES.find((l) => l.id === cur)!.short;
+}
+
+async function switchLang(l: Locale) {
+  if (l === curLocale()) return;
+  await setLocale(l);
+  paintLangButtons();
+  refreshAll();
+  localizeDom(document.body);
+  toast(LOCALES.find((x) => x.id === l)!.label);
+}
+
+$('navLang').onclick = () => {
+  const i = LOCALES.findIndex((l) => l.id === curLocale());
+  void switchLang(LOCALES[(i + 1) % LOCALES.length].id);
+};
+
+void (async () => {
+  await initLocale();
+  paintLangButtons();
+  watchDom();
+  if (curLocale() !== 'zh') { refreshAll(); localizeDom(document.body); }
+})();
