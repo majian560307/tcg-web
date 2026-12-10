@@ -29,6 +29,17 @@ import {
   pullSave, pushSave, adminUsers, adminUserDetail, adminSaveUser, adminResetUser, adminBanUser, adminSetPass,
   type AdminRow,
 } from './net';
+import { bootStart, bootGate, warmIdle } from './boot';
+
+/** 影片海报在 data 里是站根相对路径，得补上站点 base（/tcg/）；否则挂在子目录下全 404 */
+const assetUrl = (u: string) => /^(https?:|data:)/.test(u) ? u
+  : import.meta.env.BASE_URL.replace(/\/$/, '') + (u.startsWith('/') ? u : `/${u}`);
+
+/** 海报类卡面统一走 384w 变体（scripts/make-thumbs.py 生成）；大图/详情页仍用原图 */
+const thumbOf = (u: string) => u
+  .replace('/cards/', '/cards/m/')
+  .replace('/cinema-posters/', '/cinema-posters/m/')
+  .replace(/\.(png|jpe?g|webp)$/i, '.webp');
 import {
   type SaveData, loadSave, saveSave, grantNewbieGift,
   openPack, canOpenPack, craft, disenchant, checkDeck, resolveDeckCards, pityProgress,
@@ -158,6 +169,16 @@ type Page = 'home' | 'builder' | 'collection' | 'profile' | 'admin';
 let curPage: Page = 'home';
 const PAGE_VIEW: Record<Page, string> = { home: 'view-home', builder: 'view-builder', collection: 'view-collection', profile: 'view-profile', admin: 'view-admin' };
 
+let warmedAll = false;
+function warmAllOnce() {
+  if (warmedAll) return;
+  warmedAll = true;
+  const c: any = (navigator as any).connection;
+  if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return;   // 省流/2G 不预取
+  if (window.matchMedia('(max-width:760px)').matches) return;          // 手机交给懒加载，别偷跑流量
+  setTimeout(() => warmIdle(ALL_CARDS.filter(x => x.poster).map(x => x.poster!)), 2000);
+}
+
 function show(view: 'home' | 'battle') {
   const inBattle = view === 'battle';
   document.body.classList.toggle('in-battle', inBattle);
@@ -167,6 +188,10 @@ function show(view: 'home' | 'battle') {
   playTrack(inBattle ? battleTrackFor(st?.environment) : netUser ? 'lobby' : 'login');
   $('topNav').style.display = inBattle ? 'none' : '';
   $('view-battle').style.display = inBattle ? '' : 'none';
+  if (!inBattle) {
+    void bootGate();
+    warmAllOnce();          // 进厅后闲时把 146 张牌面拉完（省流/龟速网自动放弃）
+  }
   if (inBattle) {
     for (const id of Object.values(PAGE_VIEW)) $(id).style.display = 'none';
   } else {
@@ -532,7 +557,7 @@ function minionEl(m: Minion, enemy: boolean) {
   const card = CARD_BY_ID.get(m.cardId);
   const skillTip = card?.skill ? ` title="技能：${card.skill.text}"` : '';
   el.innerHTML = `
-    <div class="mart">${card?.poster ? `<img src="${card.poster}" alt="" />` : (card ? minionArtSVG(m.cardId, card.rarity, m.keywords) : '')}</div>
+    <div class="mart">${card?.poster ? `<img src="${thumbOf(card.poster)}" alt="" loading="lazy" decoding="async" />` : (card ? minionArtSVG(m.cardId, card.rarity, m.keywords) : '')}</div>
     <div class="n"${skillTip}>${m.name}${card?.skill ? ' <span class="sk">技</span>' : ''}</div>
     ${m.poisonStacks ? `<div class="poison">毒×${m.poisonStacks}</div>` : ''}
     <div class="kw">${m.keywords.map(k => KW_ZH[k] ?? k).join(' ')}</div>
@@ -730,7 +755,7 @@ function renderGateFan() {
   fan.innerHTML = pick.map((c, i) => {
     const d = i - mid;
     const rot = (d * 4).toFixed(1), dy = Math.round(Math.abs(d) * 6);
-    return `<div class="wcard r-${c.rarity}" style="--i:${i};--r:${rot}deg;--y:${dy}px" title="${c.name}"><img src="${c.poster}" alt="${c.name}" loading="eager" /><b>${c.name}</b></div>`;
+    return `<div class="wcard r-${c.rarity}" style="--i:${i};--r:${rot}deg;--y:${dy}px" title="${c.name}"><img src="${thumbOf(c.poster!)}" alt="${c.name}" loading="eager" decoding="async" /><b>${c.name}</b></div>`;
   }).join('');
   const cap = $('gateFanCap');
   if (cap) cap.innerHTML = `<b>${ALL_CARDS.length}</b> 张卡牌 · <b>${ENVS.length}</b> 个平行宇宙 · 每日换一批`;
@@ -1514,7 +1539,7 @@ function renderCinemaInto(host: HTMLElement) {
     const at = save.cinemaRedeemedAt?.[f.code];
     return `
       <div class="ach-card ${at ? 'got' : 'locked'}">
-        ${f.poster ? `<img src="${f.poster}" alt="${f.title}" loading="lazy" />` : ''}
+        ${f.poster ? `<img src="${thumbOf(assetUrl(f.poster))}" alt="${f.title}" loading="lazy" decoding="async" />` : ''}
         <div class="t">《${f.title}》</div>
         <div class="pl">${f.planeName}${c ? ` · ${RARITY_ZH[c.rarity]}「${c.name}」` : ''}</div>
         <div class="cd" title="点击复制成就码" data-code="${f.code}">🎫 ${f.code}</div>
@@ -1535,7 +1560,7 @@ function renderCinemaInto(host: HTMLElement) {
     save = persist(r.save);
     $('redeemOut').innerHTML = r.cards.map(c => `
       <div class="pack-card" style="border-color:var(--r-${c.rarity})">
-        ${c.poster ? `<div class="art"><img class="art-poster" src="${c.poster}" style="width:60px;border-radius:4px" /></div>` : ''}
+        ${c.poster ? `<div class="art"><img class="art-poster" src="${thumbOf(c.poster)}" style="width:60px;border-radius:4px" loading="lazy" decoding="async" /></div>` : ''}
         <div class="n">${c.name}</div>
         <div class="tag" style="color:var(--r-${c.rarity})">${RARITY_ZH[c.rarity]}</div>
         <div class="tag new">已入收藏</div>
@@ -1553,7 +1578,7 @@ function renderCinemaInto(host: HTMLElement) {
       const at = save.cinemaRedeemedAt?.[f.code];
       return `
         <div class="ach-card ${at ? 'got' : 'locked'}">
-          ${f.poster ? `<img src="${f.poster}" alt="${f.title}" loading="lazy" />` : ''}
+          ${f.poster ? `<img src="${thumbOf(assetUrl(f.poster))}" alt="${f.title}" loading="lazy" decoding="async" />` : ''}
           <div class="t">《${f.title}》</div>
           <div class="pl">${f.planeName}${c ? ` · ${RARITY_ZH[c.rarity]}「${c.name}」` : ''}</div>
           <div class="cd" title="点击复制成就码" data-code="${f.code}">🎫 ${f.code}</div>
@@ -1820,6 +1845,14 @@ if (!save.welcomeShown && save.welcomeCards.length) {
   save.welcomeShown = true;
   saveSave(save);
   showWelcome();
+}
+// ── 开机预热：登录页就开拉「大厅底图 + 本局牌面」，进大厅前补一个进度条；
+//   进厅后闲时再把全部牌面慢慢拉完，图鉴/开包不再一张张冒
+{
+  const base = import.meta.env.BASE_URL;
+  const mobile = window.matchMedia('(max-width:760px)').matches;
+  const thumb = (u: string) => u.replace('/cards/', '/cards/m/').replace('/cinema-posters/', '/cinema-posters/m/');
+  bootStart(() => [base + (mobile ? 'lobby-bg-m.webp' : 'lobby-bg.webp')]);
 }
 show('home');
 

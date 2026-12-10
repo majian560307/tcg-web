@@ -29,11 +29,20 @@ function poly(cx: number, cy: number, r: number, n: number, rot = 0): string {
   return pts.join(' ');
 }
 
+/** 手机档卡面变体（384w，scripts/make-thumbs.py 生成）：只有海报类才降档 */
+function posterSrc(poster: string, size: number): string {
+  if (size > 260) return poster;             // 大图（开包揭示 320、详情）用原图
+  return poster
+    .replace('/cards/', '/cards/m/')
+    .replace('/cinema-posters/', '/cinema-posters/m/')
+    .replace(/\.(png|jpe?g|webp)$/i, '.webp');
+}
+
 /** 电影院隐藏卡 = 原片海报直嵌；普通卡走程序化线框 */
 export function cardArtHTML(c: Pick<CardDef, 'id' | 'type' | 'rarity' | 'keywords' | 'poster'>, size = 100): string {
-  return c.poster
-    ? `<img class="art-poster" src="${c.poster}" alt="" style="width:100%;height:100%;object-fit:cover;display:block" />`
-    : cardArtSVG(c, size);
+  if (!c.poster) return cardArtSVG(c, size);
+  const big = size > 260 ? ' eager' : ' lazy';
+  return `<img class="art-poster" src="${posterSrc(c.poster, size)}" alt="" loading="${big.trim()}" decoding="async" style="width:100%;height:100%;object-fit:cover;display:block" />`;
 }
 
 /**
