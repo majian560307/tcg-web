@@ -836,5 +836,10 @@
  "新密码至少 6 位": "New password needs 6+ characters",
  "新密码已生效（该账号现有登录已失效）": "New password active (existing sessions are invalidated)",
  "改密失败：{0}": "Password change failed: {0}",
- "<div class=\"home-card ad-empty\">读取该玩家失败：{0}</div>": "<div class=\"home-card ad-empty\">Failed to load this player: {0}</div>"
+ "<div class=\"home-card ad-empty\">读取该玩家失败：{0}</div>": "<div class=\"home-card ad-empty\">Failed to load this player: {0}</div>",
+ "{0}，改由「{1}」代打": "{0} — 「{1}」 takes over the table",
+ "等房主把牌桌推过来…": "Waiting for the host to push the table over…",
+ "对方的卡组一直没进场": "Their deck never arrived",
+ "对方的牌桌还没推过来，再等等…": "Their table hasn't arrived yet — hang on…",
+ "对方的牌桌一直没推过来": "Their table never arrived"
 }

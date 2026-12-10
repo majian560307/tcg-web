@@ -73,7 +73,7 @@ let aiGuard = 0;
 // ── 联机态（与平行宇宙电影院账号打通）──
 let netUser: NetUser | null = null;
 let mm: MatchSession | null = null; // 匹配中会话
-let online: { rid: string; role: 'host' | 'guest'; lastSeq: number; oppSeen: boolean; deckApplied: boolean } | null = null;
+let online: { rid: string; role: 'host' | 'guest'; lastSeq: number; oppSeen: boolean; deckApplied: boolean; t0: number; stalled: boolean } | null = null;
 let tickTimer = 0;
 let localVersion = 0; // 房主状态版本号（guest 按版本变化重绘）
 let remoteVersion = -1;
@@ -320,6 +320,17 @@ function onStartBattle() {
     },
     () => { $('battleBtn').textContent = $t('匹配中…'); },
   );
+}
+
+/** 真人没接上（房主等不到卡组 / 挑战者等不到牌桌）：分身接手，别把人卡在空桌 */
+function aiTakeover(note: string) {
+  clearInterval(tickTimer);
+  const rid = online?.rid;
+  online = null;
+  if (rid) roomLeave(rid).catch(() => null);
+  currentOpp = OPPONENTS[(save.wins + save.losses) % OPPONENTS.length];
+  toast($tf('{0}，改由「{1}」代打', [note, $t(currentOpp.name)]), 'warn');
+  startMatch();
 }
 
 // ── 特效/音效开关 ──
@@ -866,7 +877,7 @@ function startOnlineMatch(m: MatchResult) {
   hostActed = false;
   const oppName = m.you_are === "host" ? (m.guest_name || $t('挑战者')) : (m.host_name || $t('房主'));
   currentVenue = pickVenue();
-  online = { rid: m.room_id, role: m.you_are, lastSeq: 0, oppSeen: false, deckApplied: false };
+  online = { rid: m.room_id, role: m.you_are, lastSeq: 0, oppSeen: false, deckApplied: false, t0: Date.now(), stalled: false };
   localVersion = 0; remoteVersion = -1;
   currentOpp = { name: oppName, desc: $t('真人玩家'), deck: [] };
   pendingAttack = -1;
@@ -882,6 +893,7 @@ function startOnlineMatch(m: MatchResult) {
     toast(m.guest_name ? $tf('匹配成功：{0} 已就位，等他的卡组进场', [m.guest_name]) : $t('已建房，等待挑战者…'));
   } else {
     beginGuestLoop();
+    $('hint').textContent = $t('等房主把牌桌推过来…');
     toast($tf('匹配成功：{0} 开局', [m.host_name || $t('房主')]));
   }
 }
@@ -904,6 +916,8 @@ function beginHostLoop() {
 }
 async function hostTick() {
   if (!online || online.role !== "host") return;
+  // 挑战者没把卡组送进来（网络断/客户端没开局）：别让房主卡在空桌上
+  if (!online.deckApplied && Date.now() - online.t0 > 15000) { aiTakeover($t('对方的卡组一直没进场')); return; }
   try {
     const t = await roomGet(online.rid, online.lastSeq);
     if (!online.deckApplied && t.guest_deck?.length) initHostBattle(t.guest_deck);
@@ -934,8 +948,15 @@ async function guestTick() {
   try {
     const t = await roomGet(online.rid, online.lastSeq);
     for (const a of t.actions) online.lastSeq = Math.max(online.lastSeq, a.seq);
+    // 房主迟迟没推牌桌过来：先提示，再超时就由分身接手，别空等
+    if (!t.state && !online.stalled && Date.now() - online.t0 > 12000) {
+      online.stalled = true;
+      toast($t('对方的牌桌还没推过来，再等等…'), 'warn');
+    }
+    if (!t.state && Date.now() - online.t0 > 30000) { aiTakeover($t('对方的牌桌一直没推过来')); return; }
     if (!online.oppSeen && t.online.host) { online.oppSeen = true; toast($tf('{0} 已就位', [t.host_name])); }
     if (t.state) {
+      if ($('hint').textContent === $t('等房主把牌桌推过来…')) $('hint').textContent = '';
       const mirror = swapMirror(hydrateState(t.state));
       if ((t.state._v ?? 0) !== remoteVersion) {
         remoteVersion = t.state._v ?? 0;
