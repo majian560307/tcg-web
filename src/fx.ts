@@ -33,7 +33,7 @@ function ac(): AudioContext | null {
   } catch { return null; }
 }
 /** 首次用户手势时解锁音频（浏览器自动播放策略） */
-export function unlockAudio() { ac(); }
+export function unlockAudio() { ac(); prewarmSamples(); }
 
 function tone(freq: number, dur: number, type: OscillatorType = 'sine', vol = 0.15, slideTo?: number, delay = 0) {
   const c = ac(); if (!c) return;
@@ -75,6 +75,163 @@ export const SFX = {
   pack()    { tone(700, .1, 'triangle', .1, 1400); noise(.15, .1, 3000, .06); },
   legendary() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, .3, 'sine', .1, undefined, i * .1)); },
 };
+
+// ────────────────────────── 采样音效层（CC0: Kenney impact / open-RPGFXS）──────────────────────────
+// 采样缺失时各调用点自带合成音兜底，离线/未加载也不会静音。
+const SAMPLE_VARIANTS: Record<string, string[]> = {
+  hitLight: ['hit_light0', 'hit_light1', 'hit_light2'],
+  hitHeavy: ['hit_heavy0', 'hit_heavy1', 'hit_heavy2'],
+  shatter:  ['shatter0', 'shatter1', 'shatter2'],
+  cast:     ['cast0', 'cast1', 'cast2'],
+  heal:     ['heal0', 'heal1'],
+};
+const SAMPLE_SOLO = ['swing', 'rumble', 'zap', 'sparkle'];
+const sampleCache = new Map<string, AudioBuffer | null>();
+let samplesPrewarmed = false;
+
+async function getSample(name: string): Promise<AudioBuffer | null> {
+  if (sampleCache.has(name)) return sampleCache.get(name)!;
+  const c = ac(); if (!c) return null;
+  try {
+    const r = await fetch(`/fx/sfx/${name}.ogg`);
+    if (!r.ok) throw new Error(String(r.status));
+    const buf = await c.decodeAudioData(await r.arrayBuffer());
+    sampleCache.set(name, buf);
+    return buf;
+  } catch {
+    sampleCache.set(name, null);
+    return null;
+  }
+}
+/** 随机变体 + 音高抖动，避免机关枪式重复感。返回是否真的播了采样（false=调用点该走合成音兜底） */
+async function sample(group: string, vol = 0.5, pitchJitter = 0.12): Promise<boolean> {
+  const names = SAMPLE_VARIANTS[group] ?? (SAMPLE_SOLO.includes(group) ? [group] : []);
+  if (!names.length) return false;
+  const buf = await getSample(names[Math.floor(Math.random() * names.length)]);
+  const c = ac();
+  if (!buf || !c) return false;
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  src.playbackRate.value = 1 + (Math.random() - 0.5) * 2 * pitchJitter;
+  const g = c.createGain();
+  g.gain.setValueAtTime(Math.min(1, vol), c.currentTime);
+  src.connect(g).connect(c.destination);
+  src.start();
+  return true;
+}
+function pick<T>(arr: T[]): T { return arr[Math.floor(Math.random() * arr.length)]; }
+/** 必杀级大招 = 黑场 + 冲击音效 + 序列帧。事件点只管调，素材没到位也至少有黑场 */
+function nuke(x: number, y: number, soundGroup: string, codes: string[], scale: number, blackoutMs = 260) {
+  blackout(blackoutMs);
+  // 声音压在黑场尾拍上起，和序列帧同刻炸开——先寂后爆才有影院感
+  window.setTimeout(() => void sample(soundGroup, 0.85, 0.08).then(ok => { if (!ok) SFX.death(); }), Math.round(blackoutMs * 0.6));
+  window.setTimeout(() => void spriteFx(pick(codes), x, y, scale, 1.35), Math.round(blackoutMs * 0.6));
+}
+/** 随从致死专用：按卡面稀有度分档（传说双响，小怪收敛） */
+function deathNuke(x: number, y: number, cardId: string) {
+  const rar = CARD_BY_ID.get(cardId)?.rarity;
+  if (rar === 'Legendary') {
+    nuke(x, y, 'hitHeavy', ['ORFX-04-012-04', 'ORFX-04-009-03'], 2.4, 380);
+    window.setTimeout(() => void spriteFx('ORFX-04-013-01', x, y, 1.5, 1.2), 260);
+  } else if (rar === 'Epic') {
+    nuke(x, y, 'hitHeavy', ['ORFX-04-013-01', 'ORFX-04-002-03'], 1.9, 220);
+  } else {
+    nuke(x, y, 'rumble', ['ORFX-02-001-05', 'ORFX-02-005-03', 'ORFX-02-001-04'], 1.6, 0);
+  }
+}
+/** 首次解锁后把整套采样（~260KB）拉进缓存，之后战斗零等待 */
+export function prewarmSamples() {
+  if (samplesPrewarmed || !settings.sound) return;
+  samplesPrewarmed = true;
+  for (const list of Object.values(SAMPLE_VARIANTS)) for (const n of list) void getSample(n);
+  for (const n of SAMPLE_SOLO) void getSample(n);
+}
+
+// ────────────────────────── 序列帧特效（open-RPGFXS，CC0）──────────────────────────
+interface SheetMeta { cols: number; rows: number; frames: number; fps: number; fw: number }
+let sheetMeta: Record<string, SheetMeta> | null | undefined;
+const sheetImgs = new Map<string, Promise<HTMLImageElement | null>>();
+
+async function loadSheetMeta(): Promise<Record<string, SheetMeta> | null> {
+  if (sheetMeta !== undefined) return sheetMeta;
+  try {
+    const r = await fetch('/fx/sheets/sheets.json');
+    sheetMeta = r.ok ? await r.json() : null;
+  } catch { sheetMeta = null; }
+  return sheetMeta ?? null;
+}
+function sheetImage(code: string): Promise<HTMLImageElement | null> {
+  let p = sheetImgs.get(code);
+  if (!p) {
+    p = new Promise(res => {
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = () => res(null);
+      im.src = `/fx/sheets/${code}.webp`;
+    });
+    sheetImgs.set(code, p);
+  }
+  return p;
+}
+/** 在屏幕坐标处播一发序列帧特效。speed>1 加速（快节奏下不拖时间） */
+export async function spriteFx(code: string, x: number, y: number, scale = 1, speed = 1) {
+  if (!settings.motion) return;
+  const meta = await loadSheetMeta();
+  const m = meta?.[code];
+  if (!m) return;
+  const img = await sheetImage(code);
+  if (!img || !settings.motion) return;
+  const cell = Math.round(m.fw * scale);
+  const cv = document.createElement('canvas');
+  cv.width = cell; cv.height = cell;
+  cv.style.cssText = `position:fixed;left:${x - cell / 2}px;top:${y - cell / 2}px;width:${cell}px;height:${cell}px;pointer-events:none;`;
+  const ctx2 = cv.getContext('2d')!;
+  layer().appendChild(cv);
+  const frameMs = 1000 / (m.fps * speed);
+  const t0 = performance.now();
+  const step = (t: number) => {
+    const i = Math.floor((t - t0) / frameMs);
+    if (i >= m.frames) { cv.remove(); return; }
+    ctx2.clearRect(0, 0, cell, cell);
+    const fx = (i % m.cols) * m.fw, fy = Math.floor(i / m.cols) * m.fw;
+    ctx2.drawImage(img, fx, fy, m.fw, m.fw, 0, 0, cell, cell);
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+/** 黑场一闪：大招/陷阱触发前的呼吸位 */
+export function blackout(ms = 300) {
+  if (!settings.motion) return;
+  const d = document.createElement('div');
+  d.className = 'fx-blackout';
+  d.style.animationDuration = `${ms}ms`;
+  layer().appendChild(d);
+  setTimeout(() => d.remove(), ms + 40);
+}
+/** 全变体已缓存时立即同步播出（返回 true），避免与合成兜底双响 */
+function sampleSync(group: string, vol: number, pitchJitter = 0.12): boolean {
+  const c = ac(); if (!c) return false;
+  const names = SAMPLE_VARIANTS[group] ?? (SAMPLE_SOLO.includes(group) ? [group] : []);
+  if (!names.length) return false;
+  const hit = names.map(n => sampleCache.get(n));
+  if (hit.some(b => !b)) return false;
+  const buf = hit[Math.floor(Math.random() * names.length)]!;
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  src.playbackRate.value = 1 + (Math.random() - 0.5) * 2 * pitchJitter;
+  const g = c.createGain();
+  g.gain.setValueAtTime(Math.min(1, vol), c.currentTime);
+  src.connect(g).connect(c.destination);
+  src.start();
+  return true;
+}
+/** 采样优先（缓存已热=独响）；未预热则先放合成音保手感，顺手拉缓存 */
+function sfxOr(group: string, fallback: () => void, vol = 0.5) {
+  if (!settings.sound) return;
+  if (sampleSync(group, vol)) return;
+  fallback();
+  void sample(group, vol);
+}
 
 // ────────────────────────── DOM 特效 ──────────────────────────
 function layer(): HTMLElement {
@@ -163,7 +320,7 @@ export function flyCard(from: { x: number; y: number }, to: { x: number; y: numb
 }
 
 // ────────────────────────── 快照 diff ──────────────────────────
-interface MinSnap { uid: number; hp: number; atk: number; name: string; shieldUsed: boolean; poison: number }
+interface MinSnap { uid: number; hp: number; atk: number; name: string; cardId: string; shieldUsed: boolean; poison: number }
 interface SideSnap {
   hp: number; mana: number;
   board: Map<number, MinSnap>;
@@ -179,7 +336,7 @@ function snapSide(st: BattleState, s: Side): SideSnap {
   const p = st[s];
   return {
     hp: p.health, mana: p.mana,
-    board: new Map(p.board.map(m => [m.uid, { uid: m.uid, hp: m.health, atk: m.attack, name: m.name, shieldUsed: m.shieldUsed, poison: m.poisonStacks }])),
+    board: new Map(p.board.map(m => [m.uid, { uid: m.uid, hp: m.health, atk: m.attack, name: m.name, cardId: m.cardId, shieldUsed: m.shieldUsed, poison: m.poisonStacks }])),
     handIds: p.hand.map(c => c.id),
     traps: p.traps.map(t => t.name),
     deckLen: p.deck.length,
@@ -230,16 +387,21 @@ export function diffAndPlayFx(prev: Snap | null, st: BattleState): boolean {
     // 英雄掉血/回血
     if (b.hp < a.hp) {
       notable = true;
+      const dmg = a.hp - b.hp;
       const pos = centerOf(heroEl(side)!);
-      if (pos) { floatText(pos.x, pos.y, `-${a.hp - b.hp}`, '#ff4d6d', true); ring(pos.x, pos.y, '#ff4d6d'); }
-      SFX.hit(); shake(Math.min(2, (a.hp - b.hp) / 6));
+      if (pos) { floatText(pos.x, pos.y, `-${dmg}`, '#ff4d6d', true); ring(pos.x, pos.y, '#ff4d6d'); }
+      const heavy = dmg >= 5;
+      sfxOr(heavy ? 'hitHeavy' : 'hitLight', heavy ? SFX.death : SFX.hit, heavy ? 0.8 : 0.5);
+      if (heavy && pos) void spriteFx(pick(['ORFX-03-007-05', 'ORFX-03-002-05']), pos.x, pos.y, 1.8, 1.5);
+      shake(Math.min(2, dmg / 6) * (heavy ? 1.6 : 1));
     } else if (b.hp > a.hp) {
       const pos = centerOf(heroEl(side)!);
       if (pos) floatText(pos.x, pos.y, `+${b.hp - a.hp}`, '#41e08d');
-      SFX.heal();
+      sfxOr('heal', SFX.heal, 0.45);
+      if (pos) ring(pos.x, pos.y, '#41e08d');
     }
 
-    // 新随从进场（出牌/衍生物）
+    // 新随从进场（出牌/衍生物）；传说卡 = 法阵进场仪式
     for (const [uid, m] of b.board) {
       if (!a.board.has(uid)) {
         notable = true;
@@ -249,19 +411,22 @@ export function diffAndPlayFx(prev: Snap | null, st: BattleState): boolean {
           const pos = centerOf(el);
           const cardId = st[side].board.find(x => x.uid === uid)?.cardId ?? '';
           if (pos) ring(pos.x, pos.y, cardColor(cardId));
-        }
-        SFX.play();
+          if (CARD_BY_ID.get(cardId)?.rarity === 'Legendary' && pos) {
+            sfxOr('cast', SFX.play, 0.45);
+            void spriteFx('ORFX-09-002-05', pos.x, pos.y, 1.4, 0.85);
+            void spriteFx('ORFX-09-001-05', pos.x, pos.y, 1.1, 1.1);
+          } else SFX.play();
+        } else SFX.play();
       }
     }
-    // 随从消失 = 死亡碎裂
+    // 随从消失 = 死亡碎裂（按稀有度分档的必杀级演出）
     for (const [uid, m] of a.board) {
       if (!b.board.has(uid)) {
         notable = true;
         // 元素已被 render 移除：用上次缓存位置或场面中心兜底
         const pos = lastMinionPos.get(uid) ?? centerOf(document.getElementById(side === 'player' ? 'playerSlots' : 'enemySlots')!);
-        if (pos) burst(pos.x, pos.y, '#ff2d95', 18, 100);
-        SFX.death();
-        void m;
+        if (pos) { burst(pos.x, pos.y, '#ff2d95', 18, 100); deathNuke(pos.x, pos.y, m.cardId); }
+        else SFX.death();
       }
     }
     // 随从血量变化（攻击命中/毒/火伤）
@@ -275,11 +440,12 @@ export function diffAndPlayFx(prev: Snap | null, st: BattleState): boolean {
         notable = true;
         floatText(pos.x, pos.y, `-${old.hp - m.hp}`, '#ff4d6d');
         if (el) { el.classList.remove('fx-hurt'); void el.offsetWidth; el.classList.add('fx-hurt'); }
-        SFX.hit();
+        sfxOr('hitLight', SFX.hit, 0.45);
       } else if (m.hp > old.hp && pos) {
         floatText(pos.x, pos.y, `+${m.hp - old.hp}`, '#41e08d');
       }
       if (!old.shieldUsed && m.shieldUsed && pos) {
+        sfxOr('shatter', SFX.trap, 0.5);
         ring(pos.x, pos.y, '#ffd76a'); floatText(pos.x, pos.y - 24, '圣盾破碎', '#ffd76a');
       }
       if (m.poison > old.poison && pos) floatText(pos.x, pos.y - 24, '中毒', '#41e08d');
@@ -311,7 +477,10 @@ export function diffAndPlayFx(prev: Snap | null, st: BattleState): boolean {
       const pos = centerOf(document.getElementById(side === 'player' ? 'playerSlots' : 'enemySlots')!);
       if (pos) { ring(pos.x, pos.y, '#a15bff'); floatText(pos.x, pos.y, '陷阱布置', '#a15bff'); }
     } else if (b.traps.length < a.traps.length) {
-      notable = true; SFX.trap();
+      notable = true;
+      const pos = centerOf(document.getElementById(side === 'player' ? 'playerSlots' : 'enemySlots')!);
+      if (pos) nuke(pos.x, pos.y, 'zap', ['ORFX-03-007-05'], 2.0, 220);
+      else SFX.trap();
       flashBanner('陷阱触发！', a.traps.find(t => !b.traps.includes(t)) ?? '', '#ff2d95', 900);
       shake(1.2);
     }

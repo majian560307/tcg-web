@@ -1,0 +1,13 @@
+fx 素材来源（均为 CC0 / Public Domain）
+====================================
+
+fx/sheets/  — 序列帧特效 12 张（含 sheets.json 帧元数据）
+  来源: https://github.com/vetyj2/open-RPGFXS  (CC0)
+  原始为 .jpg+.json，此处转 webp 并合并为单一 sheets.json。
+  编号保持 ORFX-XX-XXX-XX 原编号可溯源。
+
+fx/sfx/
+  hit_light* / hit_heavy* / shatter*  — Kenney "Impact Sounds" (CC0)
+    经 https://github.com/GeorgeQLe/assets-sfx-combat 精选仓库获取
+  cast* / heal* / swing / rumble / zap / sparkle — open-RPGFXS audio (CC0)
+    原始为 .wav 48kHz，此处转 ogg q6 并统一 -1dBFS 峰值归一。

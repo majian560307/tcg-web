@@ -311,6 +311,9 @@
     80% { opacity:1; }
     100% { opacity:0; translate:var(--fx) var(--fy); scale:.5; }
   }
+  /* 必杀黑场一闪 */
+  .fx-blackout { position:fixed; inset:0; background:#000; pointer-events:none; animation:fxBlackout linear forwards; }
+  @keyframes fxBlackout { 0% { opacity:0; } 30% { opacity:.82; } 100% { opacity:0; } }
   .fx-shake { animation:fxShake .38s linear; }
   @keyframes fxShake {
     0%,100% { translate:0 0; }
