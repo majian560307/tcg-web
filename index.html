@@ -110,7 +110,7 @@
   .stat .k { font-size:11px; color:var(--dim); letter-spacing:1px; }
   .home-card {
     border:1px solid var(--line); border-radius:0; background:var(--panel); padding:20px;
-    clip-path:var(--clip); position:relative;
+    clip-path:var(--clip); position:relative; min-width:0;   /* 栅格里默认 min-width:auto 会把列撑爆，窄屏直接溢出到屏幕外 */
     backdrop-filter:blur(16px) saturate(1.15);
     box-shadow:0 0 0 1px rgba(0,0,0,.4), 0 10px 40px rgba(0,0,0,.5), inset 0 0 30px rgba(212,168,67,.04);
   }
@@ -523,7 +523,9 @@
   @keyframes packIn { 0% { opacity:0; scale:.3; rotate:-8deg; } 100% { opacity:1; scale:1; rotate:0deg; } }
 
   /* ── 对战（构图移植自 Gemini demo：2.5D 战术台 + 中轴分割线 + 侧栏日志）── */
-  #view-battle { display:grid; grid-template-rows:1fr auto auto; height:100dvh; max-width:1280px; margin:0 auto; position:relative; z-index:2; }
+  #view-battle { display:grid; grid-template-rows:1fr auto auto; height:100dvh; width:100%; max-width:1280px; margin:0 auto; position:relative; z-index:2; }
+  /* 网格列宽必须由容器决定：不给 width:100% 时，列宽取子项 max-content，工具条/手牌能把整页撑到 490px，超宽部分被 body 裁掉（12-11 华为实测） */
+  .battle-stage, .battle-plane, .zone, .hand, .bar { min-width:0; }
   .battle-stage { perspective:1400px; min-height:0; display:flex; }
   /* 不用 preserve-3d：Chromium 对 3D 平面上子元素的命中检测会退化为返回父容器——随从全部点不动（12-09 实测） */
   .battle-plane { flex:1; display:flex; flex-direction:column; transform:rotateX(6deg); }
@@ -612,7 +614,7 @@
 
   .hand { display:flex; align-items:flex-end; justify-content:center; gap:8px; padding:14px 10px 10px; min-height:224px; overflow:visible; }
   .card {
-    width:150px; height:210px; border:1px solid var(--line); border-radius:0;
+    width:var(--cardw,150px); height:var(--cardh,210px); border:1px solid var(--line); border-radius:0;
     background:linear-gradient(180deg,rgba(22,30,52,.97),rgba(8,11,20,.97));
     padding:8px 8px 6px; font-size:12px; position:relative; cursor:pointer;
     display:flex; flex-direction:column; flex:0 0 auto;
@@ -1094,8 +1096,103 @@
 #adEditor #adReset,#adEditor #adBan{color:#f6d0d0 !important;border-color:rgba(226,120,120,.55) !important;background:rgba(255,90,90,.06) !important}
 #adEditor #adReset:hover,#adEditor #adBan:hover{color:#fff !important;border-color:rgba(240,140,140,.9) !important;background:rgba(255,90,90,.12) !important}
 .ad-editor .desc{margin-top:14px;color:var(--dim);font-size:12px}
+/* ══ 手机竖屏对局适配（12-11 华为实测：主体撑到 490px 被裁） ══ */
+@media (max-width:760px) {
+  /* 手牌：卡宽由 renderHand 写入 --cardw/--cardh，整行必须落在视口内 */
+  .hand { gap:4px; padding:6px 6px 4px; min-height:0; }
+  .card { width:var(--cardw,96px); height:var(--cardh,136px); padding:5px 5px 4px; font-size:10.5px; }
+  .card .cost { width:19px; height:19px; font-size:12px; top:3px; left:3px; }
+  .card .n { margin:1px 0 3px 20px; font-size:10px; line-height:1.2; white-space:normal;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }   /* 窄卡也把卡名排全，别只用「衍月·引力…」 */
+  .card .art { margin-bottom:3px; }
+  .card .art svg { max-height:46px; }
+  .card .d { height:34px; font-size:9px; line-height:1.32; }
+  .card .sk { height:22px; font-size:8.5px; line-height:1.25; }
+  .card .s { font-size:10.5px; margin-top:1px; }
+  .card:hover { transform:none !important; }     /* 触屏没有 hover，别留抬起/放大 */
+  /* 战场：英雄压成贴边条，战线在中间等分，互不重叠 */
+  /* 登录门：手机上辅助行只留「没有账号？注册…」，括号说明会挤成半行贴底 */
+  #gate .gate-box { padding:30px 20px 30px; }
+  #gate .gate-switch { white-space:nowrap; }
+  .gk-hint { display:none; }
+  .zone { padding:4px 6px; gap:4px; align-items:flex-end; }
+  .zone .hero { width:52px; padding:3px; top:4px; transform:none; }
+  .hero .hp { font-size:17px; text-shadow:0 0 8px var(--hp-glow); }
+  .hero .name { font-size:9px; letter-spacing:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .hero .deck { font-size:9px !important; }
+  /* 各自贴自己那半边：敌方在左上角，我方在右下角（贴在手上方），别两个都悬在分隔线旁 */
+  #enemyHero { left:6px; } #playerHero { right:6px; top:auto; bottom:4px; }
+  /* 英雄占住自己那一侧的横向空间，战线让出来：满场 5 个随从也不会被面板盖住 */
+  #enemyZone .slots { padding-left:60px; padding-right:2px; }
+  #playerZone .slots { padding-right:60px; padding-left:2px; }
+  .zone .slots { gap:5px; }
+  .lane { width:auto; flex:1 1 0; min-width:0; height:96px; }
+  .minion { width:auto; flex:1 1 0; min-width:0; height:96px; padding:30px 3px 3px; font-size:9.5px; }
+  .minion .n { font-size:9.5px; max-height:28px; padding:2px 3px 4px; }
+  .minion .atk, .minion .hp { font-size:12px; }
+  .minion .kw { font-size:8.5px; bottom:20px; left:3px; right:3px; }
+  .minion .sk { font-size:8px; }
+  /* 工具条：一行三个按钮（逃跑缩成小键），法力单独占上行，绝不留半个空格 */
+  .bar { display:flex; flex-wrap:wrap; align-items:center; gap:5px 6px; padding:5px 6px; margin:2px 4px 6px; width:auto; max-width:100%; }
+  .bar .info { order:-1; flex:1 1 100%; text-align:center; font-size:11.5px; letter-spacing:0; }
+  .bar button { grid-area:auto; flex:1 1 0; min-width:0; padding:8px 4px; font-size:12.5px; letter-spacing:0; white-space:nowrap; }
+  #fleeBtn { flex:0 0 auto; padding:8px 9px; font-size:11.5px; opacity:.8; }
+  /* 中轴线 + 宇宙名 */
+  .laser-divider { margin:2px 6px; }
+  .laser-divider .node { font-size:10px; padding:2px 8px; letter-spacing:1px; }
+  .laser-divider .env { font-size:9.5px; top:-15px; max-width:64%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  /* 回放日志在竖屏会横穿战场，先收起（战报仍在结算页） */
+  #log { display:none; }
+  /* 规则弹层：目录改成 2×2 平铺（横滑会把「平行宇宙」藏到屏外），关闭键不许换行 */
+  #rulesModal .rm-body { grid-template-columns:1fr; }
+  #rulesNav { display:grid; grid-template-columns:1fr 1fr; gap:6px; overflow:visible; border-right:0;
+    border-bottom:1px solid var(--line); padding:8px; }
+  #rulesNav button { text-align:center !important; padding:8px 4px !important; white-space:nowrap; }
+  #rulesClose { white-space:nowrap !important; flex:0 0 auto; }
+  #rulesModal .rm-sub { letter-spacing:.6px; font-size:9.5px; white-space:nowrap; }
+  #rulesBody { padding:14px 16px 30px; }
+  /* 开场地名横幅 */
+  .fx-banner .t { font-size:30px; letter-spacing:6px; }
+  .fx-banner .s { font-size:12px; }
+  /* 对局历史行：手机上一行塞不下「胜负 + 对手 + 回合/日期/碎片」，允许换行 */
+  .hist-item summary { flex-wrap:wrap; gap:3px 8px; }
+  .hist-item summary .meta { font-size:10.5px; letter-spacing:0; }
+  .hist-item summary .opp { max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .profile-cols { grid-template-columns:1fr; }
+  .profile-cols > *, .profile-banner > * { min-width:0; }
+  .profile-banner .meta { overflow-wrap:anywhere; }
+  /* 构筑：左右两栏并排会挤成一团 → 单列上下排 */
+  .builder-grid { grid-template-columns:1fr; gap:12px; }
+  .builder-lib .grid-cards, .deck-list { max-height:none; }
+  /* 图鉴卡：稀有度角标另起一行，不和效果文字挤在同一行尾 */
+  .gcard { display:flex; flex-direction:column; gap:2px; padding-bottom:10px; }
+  .gcard .r { margin-top:auto; align-self:flex-end; padding-top:4px; }
+  .gcard .atk-hp { flex:0 0 auto; }
+  .gcard .d { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  /* 牌组构筑的卡库网格在窄屏放两列，别挤成一条 */
+  .builder-lib .grid-cards { grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); }
+}
+
+/* 手机横屏（高 ≤520）：战场优先，工具条压成单行 */
+@media (max-height:520px) and (orientation:landscape) {
+  .hand { padding:2px 4px 0; min-height:0; }
+  .battle-plane { transform:none; }   /* 横屏别再给 3D 倾斜：投影会把边界顶出 3~5px */
+  .bar { display:flex; flex-wrap:nowrap; align-items:center; justify-content:space-between; gap:6px; padding:3px 6px; margin:0 4px 4px; }
+  .bar .info { flex:0 0 auto; font-size:10.5px; }
+  .bar button { flex:1 1 0; min-width:0; padding:6px 2px; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .zone { padding:2px 4px; }
+  .lane, .minion { height:70px; }
+  .minion { padding:18px 3px 3px; }
+  .minion .n { max-height:22px; font-size:8.5px; }
+  .minion .kw { bottom:14px; }
+  .laser-divider { margin:1px 6px; }
+  .laser-divider .node { font-size:9px; padding:1px 6px; }
+  .laser-divider .env { display:none; }
+  .fx-banner .t { font-size:22px; letter-spacing:4px; }
+}
+
 @media (max-width:900px){
-  .ad-head{display:none}
+.ad-head{display:none}
   #adSearch{flex:1 1 100%}
   .ad-row{grid-template-columns:repeat(4,minmax(0,auto));gap:7px 14px;padding:12px 14px;font-size:12.5px}
   .ad-who{grid-column:1/-1}
@@ -1191,7 +1288,7 @@
 
 <!-- ═══ 页 2 · 牌组构筑：左卡库右牌组（Gemini builder 双栏构图）═══ -->
 <div id="view-builder" class="main-view" style="display:none">
-  <div class="page-head"><h1>牌组构筑</h1><div class="sub">点左侧卡库加入牌组；同名上限 2 份、总数 80 张。右侧按费用归组，点卡移出。</div></div>
+  <div class="page-head"><h1>牌组构筑</h1><div class="sub">点卡库里的卡加入牌组；同名上限 2 份、总数 80 张。牌组按费用归组，点卡移出。</div></div>
   <div class="builder-grid">
     <div class="home-card builder-lib">
       <div class="sec-head"><h2>我的卡库</h2><span class="sec-meta" id="libCnt"></span></div>
@@ -1344,7 +1441,7 @@
         <div id="gateMsg"></div>
         <button type="submit" class="gate-btn" id="gateLogin">登 录 进 场</button>
       </form>
-      <button id="gateReg" class="gate-switch">没有账号？<b>注册一个电影院账号</b>（当场办，两边通用）</button>
+      <button id="gateReg" class="gate-switch">没有账号？<b>注册一个电影院账号</b><span class="gk-hint">（当场办，两边通用）</span></button>
     </div>
   </div>
 </div>

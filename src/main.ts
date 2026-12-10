@@ -534,6 +534,7 @@ function minionEl(m: Minion, enemy: boolean) {
 function renderHand() {
   const h = $('hand');
   h.innerHTML = '';
+  const narrow = window.matchMedia('(max-width:760px)').matches || window.matchMedia('(max-height:520px)').matches;
   st.player.hand.forEach((c, i) => {
     const el = document.createElement('div');
     el.className = 'card';
@@ -544,22 +545,36 @@ function renderHand() {
     el.innerHTML = `<div class="cost">${c.cost}</div><div class="art">${cardArtHTML(c)}</div><div class="n">${c.name}</div><div class="d">${c.desc ?? ''}</div>${skillLine}${atkHp}`;
     el.style.borderColor = `var(--r-${c.rarity})`;
     // 持牌扇形（Gemini 构图同款）：绕手行下方的支点微旋 + 抛物线下坠 —— 光转角度弧味不够，中段必须比两翼实打实高出一截
+    // 手机竖屏收窄弧角：±12° 在 390 宽上会把两端牌转到屏幕外，且没有 hover 抬平可救
     const mid = (st.player.hand.length - 1) / 2;
     const half = Math.max(1, mid);
     const t = (i - mid) / half;
-    const deg = Math.max(-12, Math.min(12, (i - mid) * 2.4));
-    const dy = Math.round(16 * t * t);
+    const lim = narrow ? 4 : 12;
+    const deg = Math.max(-lim, Math.min(lim, (i - mid) * (narrow ? 1.2 : 2.4)));
+    const dy = narrow ? 0 : Math.round(16 * t * t);
     el.style.transform = `translateY(${dy}px) rotate(${deg}deg)`;
     h.appendChild(el);
   });
-  // 窄屏手牌扇形叠压：总宽超出容器时逐张负 margin，hover 抬升仍可见全貌
+  // 手牌定尺 + 叠压：窄屏先把卡宽算到「整行刚好塞进视口」（--cardw），仍不够才用负 margin 叠压
   const n = st.player.hand.length;
-  if (n > 1) {
-    const cw = (h.firstElementChild as HTMLElement)?.offsetWidth ?? 150;
+  if (n) {
     const gap = parseFloat(getComputedStyle(h).columnGap) || 8;
-    const avail = h.clientWidth - 20;
+    const avail = Math.max(200, (h.clientWidth || window.innerWidth) - 16);
+    if (narrow) {
+      // 竖屏按宽度定卡；横屏（高 360 左右）还得按高度让步，否则战场会被手牌挤成一条缝
+      const maxCH = Math.min(168, Math.round(window.innerHeight * 0.26));
+      const byW = Math.floor((avail - gap * (n - 1)) / n);
+      const byH = Math.round(maxCH / 1.424);
+      const cw0 = Math.max(56, Math.min(118, byW, byH));
+      h.style.setProperty('--cardw', `${cw0}px`);
+      h.style.setProperty('--cardh', `${Math.round(cw0 * 1.424)}px`);
+    } else {
+      h.style.removeProperty('--cardw');
+      h.style.removeProperty('--cardh');
+    }
+    const cw = (h.firstElementChild as HTMLElement)?.offsetWidth ?? 150;
     const total = n * cw + (n - 1) * gap;
-    const fan = total > avail ? -Math.ceil((total - avail) / (n - 1)) : 0;
+    const fan = n > 1 && total > avail ? -Math.ceil((total - avail) / (n - 1)) : 0;
     h.style.setProperty('--fan', `${fan}px`);
   }
 }
@@ -953,7 +968,8 @@ function tiltCard<T extends HTMLElement>(el: T): T {
 // ── 单卡详情弹窗（Gemini 借鉴：大图+全文+引言+动作区。内容全换衍月的：隐藏卡放影片与位面）──
 let modalCard: CardDef | null = null;
 function filmOf(c: CardDef) { return CINEMA_FILMS.find(f => f.cardId === c.id); }
-function showCardModal(c: CardDef) {
+function showCardModal(c: CardDef, opts: { preview?: boolean } = {}) {
+  const preview = !!opts.preview;
   modalCard = c;
   const own = save.collection[c.id] ?? 0;
   const inDeck = save.deck.filter(x => x === c.id).length;
@@ -964,19 +980,8 @@ function showCardModal(c: CardDef) {
     : cardArtHTML(c, 210);
   const craftable = CRAFT_COST[c.rarity] <= save.dust;
   const hidden = isCinemaCard(c);
-  $('cardModalBody').innerHTML = `
-    <div class="hdr">
-      <div><div class="nm">${c.name}</div>
-        <span class="badge" style="color:var(--r-${c.rarity})">${rarityDot(c.rarity)} ${RARITY_ZH[c.rarity]} · ${c.folder}</span></div>
-      <button class="close-x" id="cmClose" style="width:34px;height:34px">✕</button>
-    </div>
-    <div class="bigart" style="padding:${c.poster ? '0' : '10px'}">${art}</div>
-    <div class="sec"><b>效果</b>${(c.desc || '—').replace(/\n/g, '<br/>')}
-      ${c.type === 'Monster' ? `<span style="color:var(--dim)"> ⚔${c.attack} ♥${c.health}</span>` : ''}
-      ${kw.length ? `<div style="color:var(--dim);margin-top:4px">${kw.join(' / ')}</div>` : ''}
-      ${c.skill ? `<div style="color:#8fe8ff;margin-top:6px">✦ ${c.skill.text}</div>` : ''}
-    </div>
-    ${film ? `<div class="flavor">隐藏卡 · 出自《${film.title}》${film.planeName ? `（${film.planeName} 位面）` : ''}。能力取自原片剧情，卡面即海报。</div>` : ''}
+  // 对局中长按手牌 = 只读预览：保留卡面与效果全文，砍掉收藏/牌组动作（战斗中改牌组没意义还容易误触）
+  const colSec = preview ? '' : `
     <div class="sec"><b>收藏与牌组</b>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
         <span>拥有 <b style="color:var(--cyan)">${own}</b>/${MAX_COPIES} 份 · 牌组 ${inDeck} 张${film ? ' · <span style="color:var(--gold)">不在抽卡池，凭成就码兑换</span>' : ''}</span>
@@ -992,13 +997,28 @@ function showCardModal(c: CardDef) {
         <span><button id="cmAdd" ${inDeck >= Math.min(own, MAX_COPIES) || save.deck.length >= DECK_SIZE ? 'disabled' : ''}>进牌组 +1</button>
         <button id="cmDel" ${inDeck ? '' : 'disabled'}>移出 −1</button></span>
       </div>
+    </div>`;
+  $('cardModalBody').innerHTML = `
+    <div class="hdr">
+      <div><div class="nm">${c.name}</div>
+        <span class="badge" style="color:var(--r-${c.rarity})">${rarityDot(c.rarity)} ${RARITY_ZH[c.rarity]} · ${c.folder}</span></div>
+      <button class="close-x" id="cmClose" style="width:34px;height:34px">✕</button>
     </div>
-    <div class="acts"><button id="cmDone">完成</button></div>`;
+    <div class="bigart" style="padding:${c.poster ? '0' : '10px'}">${art}</div>
+    <div class="sec"><b>效果</b>${(c.desc || '—').replace(/\n/g, '<br/>')}
+      ${c.type === 'Monster' ? `<span style="color:var(--dim)"> ⚔${c.attack} ♥${c.health}</span>` : ''}
+      ${kw.length ? `<div style="color:var(--dim);margin-top:4px">${kw.join(' / ')}</div>` : ''}
+      ${c.skill ? `<div style="color:#8fe8ff;margin-top:6px">✦ ${c.skill.text}</div>` : ''}
+    </div>
+    ${film ? `<div class="flavor">隐藏卡 · 出自《${film.title}》${film.planeName ? `（${film.planeName} 位面）` : ''}。能力取自原片剧情，卡面即海报。</div>` : ''}
+    ${colSec}
+    <div class="acts"><button id="cmDone">${preview ? '关闭' : '完成'}</button></div>`;
   $('cardModal').classList.add('open');
   document.body.classList.add('modal-open');
-  const again = () => { if (modalCard) showCardModal(modalCard); };
+  const again = () => { if (modalCard) showCardModal(modalCard, opts); };
   const act = (fn: () => void) => () => { fn(); again(); refreshAll(); };
   $('cmClose').onclick = $('cmDone').onclick = closeCardModal;
+  if (preview) return;   // 预览模式没有收藏/牌组按钮
   const cmCraft = document.getElementById('cmCraft') as HTMLButtonElement | null;
   const cmDispel = document.getElementById('cmDispel') as HTMLButtonElement | null;
   if (cmCraft) cmCraft.onclick = act(() => { const r = craft(save, c.id); toast(r.ok ? `合成「${c.name}」+1` : r.msg, r.ok ? 'ok' : 'warn'); if (r.ok) save = persist(r.save); });
@@ -1651,8 +1671,34 @@ $('homeBtn').onclick = () => {
 document.addEventListener('pointerdown', () => { unlockAudio(); unlockMusic(); }, { once: true });
 document.addEventListener('keydown', unlockMusic, { once: true });
 
+// 触屏长按手牌 = 看卡面全文（手机上手牌小、也没有 hover 可看详情；短按仍然是直接打出）
+let holdTimer: number | undefined;
+let holdFired = false;
+let holdX = 0, holdY = 0;
+const handEl = $('hand');
+handEl.addEventListener('pointerdown', (e) => {
+  const card = (e.target as HTMLElement).closest('.card') as HTMLElement | null;
+  if (!card) return;
+  const idx = [...handEl.children].indexOf(card);
+  if (idx < 0) return;
+  holdFired = false; holdX = e.clientX; holdY = e.clientY;
+  clearTimeout(holdTimer);
+  holdTimer = window.setTimeout(() => {
+    const c = st.player.hand[idx];
+    if (!c) return;
+    holdFired = true;
+    showCardModal(CARD_BY_ID.get(c.id) ?? c, { preview: true });
+  }, 420);
+}, { passive: true });
+handEl.addEventListener('pointermove', (e) => {
+  if (Math.abs(e.clientX - holdX) > 10 || Math.abs(e.clientY - holdY) > 10) clearTimeout(holdTimer); // 滑动时取消长按
+}, { passive: true });
+handEl.addEventListener('pointerup', () => clearTimeout(holdTimer));
+handEl.addEventListener('pointercancel', () => clearTimeout(holdTimer));
+
 // 点击手牌：可出则单击直接打出；不可出则弹出原因
 $('hand').addEventListener('click', (e) => {
+  if (holdFired) { holdFired = false; return; }   // 长按已弹预览，别顺手把牌打出去
   const card = (e.target as HTMLElement).closest('.card') as HTMLElement | null;
   if (!card) return;
   const idx = [...$('hand').children].indexOf(card);
@@ -1679,6 +1725,25 @@ if (import.meta.env.DEV) {
     fx: { previewFx, pfxDebug, resetFxCache },
   };
 }
+
+// 视口变化（横竖屏切换 / 地址栏收起）后重算手牌卡尺，别让上一屏的 --cardw 卡住
+let resizeTimer: number | undefined;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = window.setTimeout(() => {
+    syncMobileLabels();
+    if (document.body.classList.contains('in-battle')) renderHand();
+  }, 160);
+});
+
+// 手机上「回溯 (2费·治疗2)」这个长标签会顶掉同行按钮，改成短标签，全称留着做 title
+function syncMobileLabels() {
+  const hb = $('hpBtn');
+  const narrow = window.matchMedia('(max-width:760px)').matches;
+  hb.textContent = narrow ? '回溯 2费' : '回溯 (2费·治疗2)';
+  hb.title = '回溯：消耗 2 费，英雄恢复 2 点生命';
+}
+syncMobileLabels();
 
 // ── 启动 ──
 save = grantNewbieGift(save); // 首次进入即发礼盒
