@@ -353,8 +353,10 @@ const RAMP_LATE = COLLECTIBLE.filter((c) => c.cost >= 5).sort((a, b) => b.cost -
 /** 分身卡系列（衍月本人的 12 条时间线，见 scripts/retheme-avatars.mjs）*/
 const AVATAR_SERIES = COLLECTIBLE.filter((c) => c.id.startsWith('Avatar_'));
 
-/** 模拟玩家：世界观上都是衍月的分身，但她们是「玩家」——所以学真人取网名，
- *  而不是顶着「衍月·某某」的设定名。卡组是她们从各自平行世界带回的痕迹，强度=难度。 */
+/** 模拟玩家：世界观上都是元宇宙玩家的分身，但她们是「玩家」——所以学真人取网名，
+ *  而不是顶着「衍月·某某」的设定名。卡组是她们从各自平行世界带回的痕迹，强度=难度。
+ *  ⚠ 口径（12-11 用户拍板）：玩家＝元宇宙玩家的分身，不是衍月本人的分身。
+ *  衍月的分身只作为卡（衍月·XX，12 条时间线）；玩家的分身是各自的英雄位。 */
 export const OPPONENTS: OpponentDef[] = [
   {
     name: '小鱼干不吃香菜', desc: '刚入坑的新玩家，卡组还是新手包拼的（练习难度）', deck: starterDeckIds(),

@@ -599,7 +599,7 @@ function checkOver() {
   const over = $('over');
   if (st.phase === 'playing') { over.style.display = 'none'; matchSettled = false; return; }
   over.style.display = 'grid';
-  const map = { won: ['胜利！', '对手的牌打光了。'], lost: ['战败', '你的分身退回了她自己的时间线。'], draw: ['平局', '两条时间线同时崩塌。'] } as const;
+  const map = { won: ['胜利！', '对手的牌打光了。'], lost: ['战败', '你的分身退回了元宇宙。'], draw: ['平局', '两条时间线同时崩塌。'] } as const;
   const key = st.phase as 'won';
   const [t, d] = map[key] ?? ['结束', ''];
   $('overT').textContent = t; $('overD').textContent = d;
@@ -1022,8 +1022,10 @@ interface RuleSec { id: string; label: string; html: string }
 const RULE_SECS: RuleSec[] = [
   {
     id: 'basic', label: '基本玩法', html: `
+      <h3>你是谁</h3>
+      <p>你是从元宇宙进场的一位玩家。进场时你拿到一具<b>分身</b>——英雄位那个就是你在本世界的身体，对面那个分身属于另一位玩家。</p>
       <h3>目标</h3>
-      <p>把对手的<b>衍月分身打到 0 血</b>就赢。双方各 20 血，场上最多 5 个角色。</p>
+      <p>把对手的<b>分身打到 0 血</b>就赢。双方各 20 血，场上最多 5 个角色。</p>
       <h3>一个回合做什么</h3>
       <ul>
         <li>回合开始：<b>法力水晶 +1</b>（上限 10），所有水晶回满。</li>
@@ -1120,7 +1122,7 @@ const RULE_SECS: RuleSec[] = [
   {
     id: 'online', label: '联机与分身', html: `
       <h3>匹配</h3>
-      <p>点「开始对战」先找真人（约 5 秒）；等不到真人，系统从<b>你自己的分身</b>里挑一位代打，所以永远不必空等。</p>
+      <p>点「开始对战」先找真人（约 5 秒）；等不到真人，系统从<b>你自己的分身</b>里挑一位坐到你对面代打——都是你的分身，所以永远不必空等。</p>
       <h3>排行榜</h3>
       <p>联机胜场计入全服排行榜（胜场 / 连胜 / 胜率三榜）。单机对局不计入。</p>
       <h3>逃跑与断线</h3>
@@ -1489,7 +1491,7 @@ function renderCinemaInto(host: HTMLElement) {
 // ── 页 4 · 个人中心（Gemini profile 构图：身份横幅+签名卡+数据格+分区）──
 let sigIdx = 0;
 function renderProfile() {
-  const name = myName() || '无名衍月';
+  const name = myName() || '无名分身';
   $('pfName').textContent = name;
   $('pfSub').innerHTML = netUser
     ? `平行宇宙电影院账号 · ${netUser.email}${netUser.isAdmin ? ' <b class="ad-tag">管理员</b>' : ''}
@@ -1570,7 +1572,7 @@ function showWelcome() {
       一套 <b style="color:var(--gold)">${DECK_SIZE} 张</b>新手牌组已组好，直接开打就行。<br>
       每场固定 100 张进场：你的 ${DECK_SIZE} 张卡组 ＋ 宇宙借给双方的 ${FIELD_SIZE} 张宇宙卡（双方相同、不占卡组名额）。<br>
       另外随机抽了 <b style="color:var(--gold)">${cards.length} 张散卡</b>给你——对战赢碎片、开包、找电影院领赠礼码，慢慢攒出自己的卡池。<br>
-      对面坐的都是虚拟玩家（程序代打）——按设定，她们是其他时间线的衍月分身，但入乡随俗学了真人取网名、攒卡组。打赢一个换一个。
+      对面坐的都是虚拟玩家（程序代打）——按设定，他们同样是元宇宙玩家的分身，只不过学了真人那套：取网名、攒卡组。打赢一个换一个。
     </div>
     <div class="grid-cards">${cards.map(c => `
       <div class="gcard" style="border-color:var(--r-${c.rarity})">
