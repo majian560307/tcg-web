@@ -17,6 +17,12 @@ export const ALL_CARDS = [
   })),
 ];
 export const ENVS = envsJson as unknown as EnvironmentDef[];
+
+// 线上挂在 /tcg/ 子路径下：卡面等静态资源的绝对路径必须补上构建 base，否则线上全是 404（破图）
+const ASSET_BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+for (const c of ALL_CARDS) {
+  if (typeof c.poster === 'string' && c.poster.startsWith('/')) c.poster = ASSET_BASE + c.poster;
+}
 export const CARD_BY_ID = new Map(ALL_CARDS.map(c => [c.id, c]));
 
 export function envById(id: string | null): EnvironmentDef | null {

@@ -380,60 +380,154 @@
   .fxzoom .fz-cap { margin-top:11px; font-size:12.5px; line-height:1.62; letter-spacing:.06em;
     text-align:center; color:#ded4ff; text-shadow:0 2px 14px rgba(0,0,0,.92), 0 0 26px rgba(120,86,255,.4); }
   @media (max-height:760px) { .fxzoom .fz-card { width:min(26vh,222px); } .fxzoom .fz-name { font-size:13px; } .fxzoom .fz-plate { gap:6px; padding:4px 9px 4px 5px; } .fxzoom .fz-cap { font-size:11.5px; margin-top:8px; } }
-  /* 登录页：照搬电影院 scene-login 结构——毛玻璃金边面板 + 标签式字段，登录完直接落进大厅 */
-  #gate { position:fixed; inset:0; z-index:9100; display:none; place-items:center;
+  /* ═══ 欢迎页 / 进门页：全屏底图（平行宇宙电影院殿内）+ 卡阵 + 票据式登录面板 ═══ */
+  #gate { position:fixed; inset:0; z-index:9100; display:none; overflow-y:auto; overflow-x:hidden;
     background:
-      radial-gradient(ellipse 26% 38% at 50% 50%, rgba(4,5,13,.52), rgba(4,5,13,.26) 60%, rgba(4,5,13,0) 100%),
-      linear-gradient(180deg, rgba(4,5,13,.30) 0%, rgba(4,5,13,.04) 30%, rgba(4,5,13,.06) 62%, rgba(4,5,13,.34) 100%),
-      url("login-bg.webp") center/cover no-repeat,
+      radial-gradient(ellipse 40% 62% at 74% 56%, rgba(212,168,67,.10), rgba(212,168,67,0) 72%),
+      linear-gradient(90deg, rgba(4,5,13,.95) 0%, rgba(4,5,13,.86) 32%, rgba(4,5,13,.42) 60%, rgba(4,5,13,.10) 100%),
+      linear-gradient(180deg, rgba(4,5,13,.58) 0%, rgba(4,5,13,0) 22%, rgba(4,5,13,0) 60%, rgba(4,5,13,.66) 100%),
+      url("welcome-bg.webp") center/cover no-repeat,
       linear-gradient(165deg, var(--bg2) 0%, var(--bg) 60%, #070511 100%); }
-  #gate.open { display:grid; }
-  #gate::before { content:""; position:absolute; inset:0; pointer-events:none; opacity:.35;
-    background-image:linear-gradient(rgba(212,168,67,.05) 1px,transparent 1px),
-      linear-gradient(90deg, rgba(212,168,67,.05) 1px,transparent 1px);
-    background-size:44px 44px; mask-image:radial-gradient(ellipse at 50% 40%,#000,transparent 78%); }
-  .gate-wrap { width:100%; max-width:452px; padding:0 24px; position:relative; }
-  .gate-box { background:rgba(10,15,30,.56); border:1px solid rgba(212,168,67,.30);
-    border-radius:14px; backdrop-filter:blur(20px); padding:36px 34px 26px; text-align:center;
-    box-shadow:0 0 60px rgba(212,168,67,.12), 0 20px 60px rgba(0,0,0,.5);
-    animation:gateIn .8s ease-out both; }
-  @keyframes gateIn { from { opacity:0; transform:translateY(22px);} to { opacity:1; transform:none;} }
-  .gate-eyebrow { font-family:"Cascadia Code",Consolas,"Courier New",monospace; font-size:10px;
-    letter-spacing:.35em; color:#8a6d2a; margin-bottom:16px; text-transform:uppercase; }
-  .gate-brand { font-family:"ZCOOL QingKe HuangYou","Microsoft YaHei",sans-serif; font-size:34px;
-    font-weight:400; letter-spacing:.15em; margin-bottom:8px;
-    background:linear-gradient(180deg,#fffbe8 0%,#f0c858 40%,#8a6d2a 100%);
-    -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .gate-sub { font-size:11.5px; letter-spacing:.12em; color:#5a5850; margin-bottom:26px; }
+  #gate.open { display:block; }
+  /* 满屏覆盖层不该出现滚动条：自定义滚动条会在右缘留一条金线 */
+  #gate { scrollbar-width:none; -ms-overflow-style:none; }
+  #gate::-webkit-scrollbar { width:0; height:0; }
+  /* 取景网格：压暗到 .14，别把底图的暗部搅浑 */
+  #gate::before { content:""; position:absolute; inset:0; pointer-events:none; opacity:.14;
+    background-image:linear-gradient(rgba(212,168,67,.06) 1px,transparent 1px),
+      linear-gradient(90deg, rgba(212,168,67,.06) 1px,transparent 1px);
+    background-size:56px 56px; mask-image:radial-gradient(ellipse at 30% 50%,#000,transparent 74%); }
+  /* 底部胶片遮幅，收住卡阵与页脚 */
+  #gate::after { content:""; position:absolute; left:0; right:0; bottom:0; height:120px; pointer-events:none;
+    background:linear-gradient(180deg, rgba(4,5,13,0), rgba(4,5,13,.55)); }
+  .gate-wrap { position:relative; z-index:3; width:100%; max-width:1180px; margin:0 auto;
+    min-height:100%; display:flex; flex-direction:column; justify-content:center;
+    padding:clamp(26px,5vh,64px) clamp(20px,5vw,64px); }
+  .gate-box { position:relative; width:min(436px,100%); padding:32px 34px 24px; border-radius:3px;
+    background:linear-gradient(180deg, rgba(8,12,26,.80), rgba(6,9,20,.92));
+    border:1px solid rgba(212,168,67,.26); backdrop-filter:blur(22px) saturate(1.15);
+    box-shadow:0 34px 84px rgba(0,0,0,.58), 0 0 70px -20px rgba(212,168,67,.30), inset 0 1px 0 rgba(255,255,255,.05); }
+  /* 只留一条顶部金线做「取景框」暗示；四角 L 角标会在小屏上和 1px 边框叠成粗角，已弃用 */
+  .gate-box::before { content:""; position:absolute; left:22px; right:22px; top:0; height:1px;
+    background:linear-gradient(90deg, transparent, rgba(240,200,88,.9), transparent); }
+  .gate-eyebrow { display:flex; align-items:center; gap:10px; font-family:"Cascadia Code",Consolas,"Courier New",monospace;
+    font-size:9.5px; letter-spacing:.32em; color:#8a6d2a; margin-bottom:18px; text-transform:uppercase; }
+  .gate-eyebrow::before { content:""; width:26px; height:1px; flex:0 0 auto;
+    background:linear-gradient(90deg, rgba(212,168,67,0), #8a6d2a); }
+  .gate-brand { font-family:"ZCOOL QingKe HuangYou","Microsoft YaHei",sans-serif;
+    font-size:clamp(29px,4.2vw,44px); font-weight:400; line-height:1.12; letter-spacing:.05em;
+    margin-bottom:10px;
+    background:linear-gradient(180deg,#fffef8 0%,#f7d67c 42%,#d3a747 76%,#9d7a33 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 8px 22px rgba(212,168,67,.16)); }
+  .gate-sub { font-size:11.5px; line-height:1.9; letter-spacing:.1em; color:#8f8878; margin-bottom:24px; }
   .gate-sub b { color:var(--gold-bright, #f0c858); font-weight:600; }
-  .gate-field { text-align:left; margin-bottom:16px; }
-  .gate-label { display:block; font-size:9.5px; letter-spacing:.2em; color:#8a6d2a;
-    margin-bottom:6px; text-transform:uppercase; }
-  .gate-field input { width:100%; background:rgba(5,6,15,.6); border:1px solid rgba(212,168,67,.25);
-    border-radius:4px; padding:11px 14px; color:var(--ink); font-size:13.5px; letter-spacing:.03em;
+  .gate-field { text-align:left; margin-bottom:19px; }
+  .gate-label { display:block; font-family:"Cascadia Code",Consolas,monospace; font-size:8.5px;
+    letter-spacing:.22em; color:#b3924c; margin-bottom:9px; text-transform:uppercase; }
+  .gate-field input { width:100%; background:transparent; border:0; border-bottom:1px solid rgba(212,168,67,.38);
+    border-radius:0; padding:9px 2px; color:var(--ink); font-size:14px; letter-spacing:.04em;
     transition:border-color .3s, box-shadow .3s; font-family:inherit; }
-  .gate-field input:focus { outline:none; border-color:var(--gold); box-shadow:0 0 16px rgba(212,168,67,.2); }
-  .gate-field input::placeholder { color:#3a3830; }
-  #gateMsg { min-height:18px; font-size:11px; color:#ff6b6b; letter-spacing:.05em; margin-bottom:10px;
-    text-align:left; }
+  .gate-field input:focus { outline:none; border-bottom-color:var(--gold);
+    box-shadow:0 14px 22px -20px rgba(212,168,67,.95); }
+  .gate-field input::placeholder { color:#5a5548; }
+  #gateMsg { min-height:18px; font-size:11px; color:#ff6b6b; letter-spacing:.05em; margin-bottom:8px;
+    text-align:left; line-height:1.6; }
   #gateMsg.ok { color:#8a6d2a; }
-  .gate-btn { width:100%; padding:12px 0 !important; background:linear-gradient(180deg,rgba(212,168,67,.15),rgba(212,168,67,.05)) !important;
-    border:1px solid var(--gold) !important; border-radius:4px !important; color:#f0c858 !important;
-    font-size:12px !important; letter-spacing:.3em !important; text-transform:uppercase;
-    text-shadow:none; clip-path:none !important; transition:all .3s; }
-  .gate-btn:hover { background:linear-gradient(180deg,rgba(212,168,67,.25),rgba(212,168,67,.1)) !important;
-    box-shadow:0 0 24px rgba(212,168,67,.3) !important; transform:translateY(-1px); }
+  .gate-btn { width:100%; padding:13px 0 !important; margin-top:2px;
+    background:linear-gradient(180deg,rgba(212,168,67,.16),rgba(212,168,67,.05)) !important;
+    border:1px solid rgba(212,168,67,.85) !important; border-radius:2px !important; color:#f7dfa2 !important;
+    font-size:12px !important; letter-spacing:.34em !important; text-transform:uppercase;
+    text-shadow:none; clip-path:none !important; transition:all .35s; }
+  .gate-btn:hover:not(:disabled) { background:linear-gradient(180deg,#f0c858,#c9992f) !important;
+    color:#0a0c14 !important; box-shadow:0 14px 34px rgba(212,168,67,.34) !important; transform:translateY(-1px); }
   .gate-btn:disabled { opacity:.4; }
-  .gate-switch { margin-top:14px; background:none !important; border:none !important; clip-path:none !important;
-    color:#5a5850 !important; font-size:11px !important; letter-spacing:.15em !important; text-shadow:none;
-    padding:4px 8px !important; text-transform:none !important; }
+  .gate-switch { margin-top:10px; background:none !important; border:none !important; clip-path:none !important;
+    color:#5a5850 !important; font-size:11px !important; letter-spacing:.14em !important; text-shadow:none;
+    padding:4px 0 !important; text-transform:none !important; }
   .gate-switch b { color:#f0c858; font-weight:600; }
   .gate-switch:hover { color:#b8b4ac !important; text-decoration:underline dotted; }
-  .gate-foot { font-family:"Cascadia Code",Consolas,monospace; font-size:9px; letter-spacing:.3em;
-    color:#3a3830; margin-top:20px; text-align:center; }
-  .gate-priv { position:fixed; top:18px; right:22px; z-index:201; font-family:"Cascadia Code",Consolas,monospace;
-    font-size:10px; letter-spacing:.25em; color:#3a3830; text-transform:uppercase; }
+  .gate-foot { font-family:"Cascadia Code",Consolas,monospace; font-size:8.5px; letter-spacing:.28em;
+    color:#3d3a32; margin-top:18px; text-align:center; text-transform:uppercase; }
+  .gate-priv { position:absolute; top:calc(clamp(16px,3.4vh,34px) + env(safe-area-inset-top)); left:clamp(20px,4vw,56px); z-index:4;
+    font-family:"Cascadia Code",Consolas,monospace; font-size:9.5px; letter-spacing:.26em;
+    color:#8a8478; text-transform:uppercase; }
   .gate-priv b { color:#8a6d2a; font-weight:400; }
+
+  /* ── 卡阵：从卡表实时同步的真实卡面（新增卡自动出现在这里）── */
+  .gate-stage { position:absolute; z-index:2; right:clamp(22px,6vw,132px); bottom:clamp(44px,11vh,120px);
+    display:flex; flex-direction:column; align-items:center; gap:4px; pointer-events:none; }
+  .gate-fan { display:flex; align-items:flex-end; pointer-events:auto; padding:0 12px 18px; }
+  .wcard { position:relative; width:clamp(88px,9.8vw,148px); aspect-ratio:2 / 3; border-radius:5px; overflow:hidden;
+    margin-left:-30px; cursor:default; isolation:isolate;
+    box-shadow:0 20px 44px rgba(0,0,0,.66), inset 0 0 0 1px var(--ring, rgba(212,168,67,.55));
+    transform:rotate(var(--r,0deg)) translateY(var(--y,0px));
+    transition:transform .55s cubic-bezier(.2,.8,.2,1), box-shadow .45s; }
+  .wcard:first-child { margin-left:0; }
+  .wcard img { width:100%; height:100%; object-fit:cover; display:block; }
+  .wcard::after { content:""; position:absolute; inset:0; z-index:1;
+    background:linear-gradient(180deg, rgba(4,6,14,0) 52%, rgba(4,6,14,.62) 78%, rgba(4,6,14,.94) 100%); }
+  .wcard b { position:absolute; z-index:2; left:0; right:0; bottom:0; padding:0 5px 6px; text-align:center;
+    font-size:10.5px; font-weight:500; letter-spacing:0; line-height:1.28; color:#fdf8ec;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+    text-shadow:0 1px 2px #000, 0 1px 9px rgba(0,0,0,.92); }
+  .wcard:hover { transform:rotate(calc(var(--r,0deg) * .3)) translateY(-16px) scale(1.04); z-index:6;
+    box-shadow:0 34px 64px rgba(0,0,0,.72), inset 0 0 0 1px var(--ring, var(--gold)), 0 0 34px rgba(212,168,67,.30); }
+  .wcard.r-Common { --ring:rgba(150,160,172,.62); }
+  .wcard.r-Uncommon { --ring:rgba(99,179,168,.72); }
+  .wcard.r-Rare { --ring:rgba(90,166,232,.78); }
+  .wcard.r-Epic { --ring:rgba(166,120,232,.82); }
+  .wcard.r-Legendary { --ring:rgba(240,200,88,.9); }
+  .wcard.r-Mythic { --ring:rgba(255,106,90,.9); }
+  
+  .gate-fan-cap { font-family:"Cascadia Code",Consolas,monospace; font-size:9.5px; letter-spacing:.24em;
+    color:rgba(232,200,138,.86); text-transform:uppercase; text-align:center; white-space:nowrap;
+    text-shadow:0 1px 6px rgba(0,0,0,.85);
+    padding:4px 11px 3px; border-radius:999px;
+    background:rgba(4,6,14,.66); border:1px solid rgba(212,168,67,.22); backdrop-filter:blur(8px); }
+  .gate-fan-cap b { color:#f4cf78; font-weight:500; }
+
+  /* ── 欢迎页 · 窄屏/竖屏：底图换 9:16，卡阵落到画面下半，登录面板压底 ── */
+  @media (max-width:860px) {
+    /* 竖屏改成「底对齐」弹性列：空间不够时先吃掉底图高度，面板永不顶出屏外 */
+    #gate.open { display:flex; flex-direction:column; }
+    #gate { background:
+        linear-gradient(180deg, rgba(4,5,13,.62) 0%, rgba(4,5,13,.12) 14%, rgba(4,5,13,0) 30%,
+                                rgba(4,5,13,.34) 52%, rgba(4,5,13,.86) 70%, #05060f 86%),
+        url("welcome-bg-m.webp") center top / cover no-repeat, #05060f; }
+    #gate::before { background-size:38px 38px; opacity:.10;
+      mask-image:radial-gradient(ellipse at 50% 80%, #000, transparent 72%); }
+    #gate::after { display:none; }
+    .gate-wrap { display:block; min-height:0; flex:0 0 auto; padding:0 16px calc(26px + env(safe-area-inset-bottom)); max-width:none; }
+    .gate-stage { position:static; margin:auto auto 10px; gap:6px; flex:0 0 auto; }
+    .gate-fan { padding:0 6px 14px; }
+    .wcard { width:86px; margin-left:-18px; border-radius:4px; }
+    .wcard:nth-child(2), .wcard:nth-child(4) { display:none; }
+    .wcard b { display:none; }           /* 86px 宽卡放不下中文卡名，名字交给下面那行统计 */
+    .gate-fan-cap { font-size:8px; letter-spacing:.18em; margin-top:2px; }
+    .gate-box { width:100%; margin:6px 0 0; padding:18px 18px 14px; }
+    .gate-brand { font-size:30px; margin-bottom:8px; }
+    .gate-sub { font-size:11px; line-height:1.75; margin-bottom:14px; }
+    .gate-eyebrow { font-size:8px; letter-spacing:.24em; margin-bottom:11px; }
+    .gate-field { margin-bottom:13px; }
+    /* 触控高度 ≥44px；字号 16px 防 iOS 聚焦时自动放大页面 */
+    .gate-field input { font-size:16px; padding:13px 2px 12px; }
+    .gate-foot { color:rgba(240,216,150,.42); }
+    .gate-priv { position:fixed; top:calc(12px + env(safe-area-inset-top)); left:16px; font-size:8.5px; letter-spacing:.2em; }
+  }
+  @media (max-width:400px) {
+    .wcard { width:78px; margin-left:-16px; }
+    .gate-brand { font-size:27px; }
+  }
+  /* 手机横屏（高 ≤520）：卡阵收起来，只留面板，别把登录按钮挤到屏幕外 */
+  @media (max-height:520px) and (orientation:landscape) {
+    #gate.open { justify-content:center; }
+    .gate-stage { display:none; }
+    .gate-wrap { display:flex; min-height:0; flex:0 0 auto; padding:10px 16px 16px; }
+    .gate-box { padding:18px 20px 14px; }
+    .gate-eyebrow, .gate-sub { display:none; }
+    .gate-brand { font-size:24px; margin-bottom:12px; }
+  }
   .fx-float {
     position:absolute; transform:translate(-50%,-50%); font-weight:800; font-size:22px;
     font-family:"Consolas","Cascadia Code",monospace; text-shadow:0 0 12px currentColor, 0 2px 4px #000;
@@ -957,13 +1051,6 @@
       -webkit-mask-image:radial-gradient(ellipse 96% 66% at 50% 46%,#000 34%,rgba(0,0,0,.7) 74%,transparent 98%);
               mask-image:radial-gradient(ellipse 96% 66% at 50% 46%,#000 34%,rgba(0,0,0,.7) 74%,transparent 98%); }
     .bg-core::after { background:linear-gradient(180deg, rgba(5,6,15,.26), transparent 20%, transparent 74%, rgba(5,6,15,.30)); }
-    #gate { background:
-        radial-gradient(ellipse 92% 22% at 50% 48%, rgba(4,5,13,.50), rgba(4,5,13,.24) 62%, rgba(4,5,13,0) 100%),
-        linear-gradient(180deg, rgba(4,5,13,.28) 0%, rgba(4,5,13,.04) 26%, rgba(4,5,13,.06) 62%, rgba(4,5,13,.32) 100%),
-        url("login-bg-m.webp") center/cover no-repeat,
-        linear-gradient(165deg, var(--bg2) 0%, var(--bg) 60%, #070511 100%); }
-    .gate-wrap { padding:0 16px; }
-    .gate-box { padding:30px 22px 22px; }
     /* 导航条：手机上会折成 121px 高（品牌+4个标签+钱包挤不下）→ 压成单行 52px */
     #topNav { gap:8px; padding:8px 10px; }
     #topNav .brand { font-size:13px; letter-spacing:.06em; }
@@ -1120,7 +1207,6 @@
   .card:hover { transform:none !important; }     /* 触屏没有 hover，别留抬起/放大 */
   /* 战场：英雄压成贴边条，战线在中间等分，互不重叠 */
   /* 登录门：手机上辅助行只留「没有账号？注册…」，括号说明会挤成半行贴底 */
-  #gate .gate-box { padding:30px 20px 30px; }
   #gate .gate-switch { white-space:nowrap; }
   .gk-hint { display:none; }
   .zone { padding:4px 6px; gap:4px; align-items:flex-end; }
@@ -1435,10 +1521,14 @@
 
 <!-- ═══ 登录页：结构 1:1 对齐电影院 scene-login（eyebrow/标题/副语/标签字段/金字按钮/脚注）═══ -->
 <div id="gate" class="open">
-  <div class="gate-priv">PRIVATE <b>SERVER</b></div>
+  <div class="gate-stage">
+    <div class="gate-fan" id="gateFan"></div>
+    <div class="gate-fan-cap" id="gateFanCap"></div>
+  </div>
   <div class="gate-wrap">
+    <div class="gate-priv">PRIVATE <b>SERVER</b></div>
     <div class="gate-box">
-      <div class="gate-eyebrow">YAN&#39;YUE · PARALLEL UNIVERSE TCG</div>
+      <div class="gate-eyebrow">PARALLEL UNIVERSE · CARD BATTLE</div>
       <h2 class="gate-brand">平行宇宙大乱斗</h2>
       <div class="gate-sub">用<b>平行宇宙电影院</b>的账号进场 · 同一个用户名，两边通用 · 进场即领取你的分身</div>
       <form id="gateForm" onsubmit="return false">
@@ -1455,6 +1545,7 @@
       </form>
       <button id="gateReg" class="gate-switch">没有账号？<b>注册一个电影院账号</b><span class="gk-hint">（当场办，两边通用）</span></button>
     </div>
+    <div class="gate-foot">PARALLEL UNIVERSE CINEMA · 内部测试</div>
   </div>
 </div>
 

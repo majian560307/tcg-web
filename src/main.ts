@@ -11,7 +11,7 @@ import { startBattle, playCard, attack, endTurn, useHeroPower, canPlayCard, fusi
 import { FUSIONS, availableFusions } from './skills';
 import { makeMinion } from './effects';
 import { aiStep } from './ai';
-import { envById } from './engine';
+import { envById, ENVS } from './engine';
 import {
   snapshot, diffAndPlayFx, cacheMinionPositions, resetFxCache, venueIntro,
   previewFx,
@@ -692,6 +692,40 @@ const isLoggedIn = () => !!netUser;
 function reportIfLoggedIn(won: boolean | null) {
   if (won !== null && isLoggedIn()) reportResult(won, myName());
 }
+
+// ── 欢迎页卡阵：直接从卡表同步真实卡面（新增/替换卡自动出现在这里，每日换一批）──
+function gateFanPick(n: number): CardDef[] {
+  // 用当天日期做种子：同一天固定、隔天换一批，不落任何状态
+  const day = new Date().toISOString().slice(0, 10);
+  let seed = 2166136261;
+  for (let i = 0; i < day.length; i++) { seed ^= day.charCodeAt(i); seed = Math.imul(seed, 16777619) >>> 0; }
+  const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+  const pool = ALL_CARDS.filter(c => !!c.poster);
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  // 先按稀有度各取一张，铺开档次；不够再按洗牌顺序补
+  const out: CardDef[] = [];
+  for (const r of ['Legendary', 'Epic', 'Rare', 'Uncommon', 'Common'] as Rarity[]) {
+    if (out.length >= n) break;
+    const hit = pool.find(c => c.rarity === r && !out.includes(c));
+    if (hit) out.push(hit);
+  }
+  for (const c of pool) { if (out.length >= n) break; if (!out.includes(c)) out.push(c); }
+  return out.slice(0, n);
+}
+function renderGateFan() {
+  const fan = $('gateFan');
+  if (!fan) return;
+  const pick = gateFanPick(5);
+  const mid = (pick.length - 1) / 2;
+  fan.innerHTML = pick.map((c, i) => {
+    const d = i - mid;
+    const rot = (d * 4).toFixed(1), dy = Math.round(Math.abs(d) * 6);
+    return `<div class="wcard r-${c.rarity}" style="--i:${i};--r:${rot}deg;--y:${dy}px" title="${c.name}"><img src="${c.poster}" alt="${c.name}" loading="eager" /><b>${c.name}</b></div>`;
+  }).join('');
+  const cap = $('gateFanCap');
+  if (cap) cap.innerHTML = `<b>${ALL_CARDS.length}</b> 张卡牌 · <b>${ENVS.length}</b> 个平行宇宙 · 每日换一批`;
+}
+renderGateFan();
 
 // ── 登录闸门：玩家名 = 平行宇宙电影院用户名，不登录不让玩 ──
 function updateGate() {
