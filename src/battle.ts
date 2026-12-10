@@ -126,7 +126,7 @@ export function attack(st: BattleState, side: Side, attackerIndex: number, targe
     if (atk.health <= 0 || !st[side].board.includes(atk)) { cleanupDeaths(st); checkGameOver(st); return true; }
     // 直打英雄
     foe.health -= atk.attack;
-    healLifesteal(st, side, atk.attack, atk);
+    healLifesteal(st, side, atk.attack, atk, 'hero');
     logLine(st, side, `「${atk.name}」攻击${sideName(foeSide)}分身，造成 ${atk.attack} 点伤害！`);
     if (foe.health <= 0) { checkGameOver(st); afterAttack(atk); return true; }
     fireSkills(st, foeSide, 'onHeroDamaged', null, { attacker: atk }); // 受击方技能
@@ -158,7 +158,7 @@ export function attack(st: BattleState, side: Side, attackerIndex: number, targe
     venomous: atk.keywords.includes('Venomous'),
     stunHit: atk.keywords.includes('Stun'),
   });
-  if (landed) healLifesteal(st, side, attackerDmg, atk); // BM1698: 仅落地才吸血
+  if (landed) healLifesteal(st, side, attackerDmg, atk, def.uid); // BM1698: 仅落地才吸血
   if (landed && def.health > 0) fireSkills(st, foeSide, 'onDamaged', def, { attacker: atk }); // 守方受伤存活
   // 守方反击（活着且反击>0）BM1718: targetStillAlive && counterDmg>0
   if (def.health > 0 && counterDmg > 0) {
@@ -166,7 +166,7 @@ export function attack(st: BattleState, side: Side, attackerIndex: number, targe
       venomous: def.keywords.includes('Venomous'),
       stunHit: def.keywords.includes('Stun'), // BM1750: 守方持 Stun 词，反击致攻方眩晕
     });
-    if (counterLanded) healLifesteal(st, foeSide, counterDmg, def); // BM1744
+    if (counterLanded) healLifesteal(st, foeSide, counterDmg, def, atk.uid); // BM1744
     if (counterLanded && atk.health > 0) fireSkills(st, side, 'onDamaged', atk, { attacker: def }); // 攻方受反击存活
   }
   logLine(st, side, `「${atk.name}」攻击「${def.name}」（${attackerDmg}/${counterDmg}）。`);
@@ -189,11 +189,14 @@ export function attack(st: BattleState, side: Side, attackerIndex: number, targe
 /* ---------- 合体召唤（游戏王式特殊召唤，转发 skills.ts 实现） ---------- */
 export { doFusion as fusionSummon } from './skills';
 
-function healLifesteal(st: BattleState, side: Side, dmg: number, source?: Minion) {
+function healLifesteal(st: BattleState, side: Side, dmg: number, source?: Minion, victim: number | 'hero' = 'hero') {
   if (dmg <= 0 || !source || !source.keywords.includes('Lifesteal')) return;
   const p = st[side];
+  const before = p.health;
   p.health = Math.min(p.maxHealth, p.health + dmg);
   logLine(st, side, `吸血：${sideName(side)}分身回复 ${dmg} 点。`);
+  // 演出：红色粒子从被打的目标一路吸进自己血条（实回值，满血时不虚标）
+  (st.fxq ??= []).push({ t: 'lifesteal', side, v: p.health - before, from: victim });
 }
 
 function afterAttack(m: Minion) {
@@ -215,6 +218,7 @@ export function triggerTraps(st: BattleState, ownerSide: Side, cond: 'EnemyAttac
     if (!fire) { i++; continue; }
     p.traps.splice(i, 1);
     logLine(st, ownerSide, `陷阱「${t.name}」触发！`);
+    (st.fxq ??= []).push({ t: 'trap', side: ownerSide, name: t.name });
     // C#: 陷阱 payoff 与法术一致（含环境 Spell 治疗倍率）
     applyEffect(st, ownerSide, t.spellEffect, t.effectValue,
       { name: t.name, targetEnvironment: t.targetEnvironment }, { healChannel: 'Spell' });

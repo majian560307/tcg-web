@@ -108,6 +108,20 @@ export interface BattleLog {
   text: string;
 }
 
+/**
+ * 战斗演出事件：引擎写、fx.ts 消费。
+ * 快照 diff 只能看出"谁掉了多少血"，看不出这一下是群攻还是普通攻击；
+ * 需要精确演出（光束从谁射向谁、吸取流从哪张卡吸到血条）时，由引擎层把语义写进 fxq。
+ */
+export type FxEvt =
+  | { t: 'lifesteal'; side: Side; v: number; from: number | 'hero' }
+  | { t: 'aoe'; side: Side; v: number; from: number | null }
+  | { t: 'strike'; side: Side; v: number; from: number | null; to: number | 'hero' }
+  | { t: 'heal'; side: Side; v: number }
+  | { t: 'buff'; side: Side }
+  | { t: 'summon'; side: Side; uid: number }
+  | { t: 'trap'; side: Side; name: string };
+
 export interface BattleState {
   rng: () => number;
   turn: number;
@@ -117,6 +131,8 @@ export interface BattleState {
   player: PlayerState;
   enemy: PlayerState;
   log: BattleLog[];
+  /** 待播演出队列（渲染层消费后清空） */
+  fxq?: FxEvt[];
   /** 本方本回合已进行的操作次数上限（防止无限 loop，炉石式 75 步） */
 }
 

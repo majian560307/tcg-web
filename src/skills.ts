@@ -147,17 +147,23 @@ function applySkillEffect(st: BattleState, side: Side, m: Minion, sk: Skill, ctx
     case 'buffSelf':
       m.attack += e.atk; m.health += e.hp; m.maxHealth += e.hp; break;
     case 'healHero':
-      me.health = Math.min(me.maxHealth, me.health + e.v); break;
+      me.health = Math.min(me.maxHealth, me.health + e.v);
+      (st.fxq ??= []).push({ t: 'heal', side, v: e.v });
+      break;
     case 'damageEnemyHero':
-      foe.health -= e.v; break;
+      foe.health -= e.v;
+      (st.fxq ??= []).push({ t: 'strike', side, v: e.v, from: m.uid, to: 'hero' });
+      break;
     case 'damageRandomEnemy': {
       if (!foe.board.length) { foe.health -= e.v; break; }
       const t = foe.board[Math.floor(st.rng() * foe.board.length)];
       t.health -= e.v;
+      (st.fxq ??= []).push({ t: 'strike', side, v: e.v, from: m.uid, to: t.uid });
       break;
     }
     case 'damageAllEnemies':
       for (const t of foe.board) t.health -= e.v;
+      (st.fxq ??= []).push({ t: 'aoe', side, v: e.v, from: m.uid });
       break;
     case 'draw': {
       // 轻量抽牌：不走疲劳（技能抽牌空库=不抽，避免技能连环疲劳）；满手烧牌对齐 drawCard
@@ -172,6 +178,7 @@ function applySkillEffect(st: BattleState, side: Side, m: Minion, sk: Skill, ctx
       me.mana = Math.min(10, me.mana + e.v); break;
     case 'buffAllies':
       for (const t of me.board) { t.attack += e.atk; t.health += e.hp; t.maxHealth += e.hp; }
+      (st.fxq ??= []).push({ t: 'buff', side });
       break;
     case 'grantKeyword':
       if (!m.keywords.includes(e.kw)) m.keywords.push(e.kw);
@@ -181,13 +188,15 @@ function applySkillEffect(st: BattleState, side: Side, m: Minion, sk: Skill, ctx
     case 'summonToken': {
       const def = CARD_BY_ID.get(e.id);
       if (!def || me.board.length >= CONST.MAX_BOARD) break;
-      me.board.push({
+      const tok: Minion = {
         uid: nextUid(), cardId: def.id, name: def.name, attack: def.attack,
         health: def.health, maxHealth: def.health, keywords: [...def.keywords],
         canAttack: def.keywords.includes('Charge'), hasAttackedThisTurn: false,
         shieldUsed: !def.keywords.includes('Shield'), rebornUsed: false,
         poisonStacks: 0, stunned: false,
-      });
+      };
+      me.board.push(tok);
+      (st.fxq ??= []).push({ t: 'summon', side, uid: tok.uid });
       logLine(st, side, `✦ 召唤了「${def.name}」。`);
       break;
     }

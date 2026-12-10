@@ -77,6 +77,7 @@ export function applyEffect(
       const heal = Math.round(baseVal * envHealMult(st, ctx.healChannel));
       me.health = Math.min(me.maxHealth, me.health + heal);
       logLine(st, side, `${sideName(side)}分身获得 ${heal} 点治疗。`);
+      (st.fxq ??= []).push({ t: 'heal', side, v: heal });
       break;
     }
     case 'DamageEnemy5': {
@@ -86,6 +87,7 @@ export function applyEffect(
       if (env?.id === 'Vulcano' && card.name.toLowerCase().includes('fire')) dmg += 2;
       foe.health -= dmg;
       logLine(st, side, `${sideName(side)}对敌方分身造成 ${dmg} 点伤害。`);
+      (st.fxq ??= []).push({ t: 'strike', side, v: dmg, from: null, to: 'hero' });
       break;
     }
     case 'DrawCard': {
@@ -107,18 +109,22 @@ export function applyEffect(
     case 'DamageAllEnemyMinions': {
       for (const m of foe.board) damageMinion(st, m, baseVal);
       logLine(st, side, `${sideName(side)}对敌方全体角色造成 ${baseVal} 点伤害。`);
+      (st.fxq ??= []).push({ t: 'aoe', side, v: baseVal, from: null });
       cleanupDeaths(st);
       break;
     }
     case 'DamageAllMinions': {
       for (const s of [me, foe]) for (const m of s.board) damageMinion(st, m, baseVal);
       logLine(st, side, `全场角色受到 ${baseVal} 点伤害。`);
+      (st.fxq ??= []).push({ t: 'aoe', side, v: baseVal, from: null });
+      (st.fxq ??= []).push({ t: 'aoe', side: otherSide(side), v: baseVal, from: null });
       cleanupDeaths(st);
       break;
     }
     case 'BuffAllFriendlyMinions': {
       for (const m of me.board) { m.attack += baseVal; m.health += baseVal; m.maxHealth += baseVal; }
       logLine(st, side, `${sideName(side)}己方全体角色+${baseVal}/+${baseVal}。`);
+      (st.fxq ??= []).push({ t: 'buff', side });
       break;
     }
   }

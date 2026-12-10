@@ -4,8 +4,9 @@
  *  - WebAudio 合成音效（无音频文件）；粒子爆裂、伤害飘字、震屏、场地/回合闪入
  *  - 引擎零改动：本模块只读状态、只操作独立 #fxLayer 覆盖层
  */
-import type { BattleState, Side } from './types';
+import type { BattleState, Side, FxEvt } from './types';
 import { CARD_BY_ID } from './engine';
+import { pfxBeam, pfxBolt, pfxBurst, pfxClear, pfxDrain, pfxEmbers, pfxHit, pfxOrb, pfxRing, pfxShock, pfxSigil, pfxVeil } from './pfx';
 
 export interface FxSettings { sound: boolean; motion: boolean }
 const FX_KEY = 'tcg-fx-settings';
@@ -90,6 +91,17 @@ export const SFX = {
   lose()    { [392, 330, 262, 196].forEach((f, i) => tone(f, .3, 'sawtooth', .08, undefined, i * .16)); },
   pack()    { tone(700, .1, 'triangle', .1, 1400); noise(.15, .1, 3000, .06); },
   legendary() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, .3, 'sine', .1, undefined, i * .1)); },
+  // 吸血：低频子宫音 + 上滑的血流噪声，收尾一记心跳
+  drain()  { tone(58, 1.0, 'sine', .26, 96); noise(.85, .1, 620); tone(1400, .5, 'sine', .05, 320, .08);
+             tone(72, .18, 'sine', .18, 48, .72); tone(64, .2, 'sine', .12, 44, .92); },
+  // 群攻蓄力：锯波上扫 + 高频啸叫
+  charge() { tone(120, .45, 'sawtooth', .07, 780); tone(880, .42, 'sine', .05, 1760, .06); noise(.4, .09, 2800); },
+  // 群攻落地：白噪爆 + 次低频冲击
+  blast()  { noise(.5, .34, 4200); tone(72, .55, 'sine', .26, 36); tone(180, .3, 'sawtooth', .08, 60);
+             noise(.28, .16, 1400, .05); },
+  // 陷阱封印：三道金石摩擦 + 低频嗡
+  seal()   { tone(300, .12, 'square', .1, 120); tone(520, .2, 'sine', .09, 180, .07);
+             tone(146, .6, 'sawtooth', .07, 96, .1); noise(.35, .1, 2000, .04); },
 };
 
 // ────────────────────────── 采样音效层（CC0: Kenney impact / open-RPGFXS）──────────────────────────
@@ -380,6 +392,226 @@ function heroEl(side: Side): HTMLElement | null {
   return document.getElementById(side === 'player' ? 'playerHero' : 'enemyHero');
 }
 
+/* ────────────────── 大招演出（结构化事件驱动，Canvas 粒子层） ────────────────── */
+
+const other = (s: Side): Side => (s === 'player' ? 'enemy' : 'player');
+function slotsEl(side: Side): HTMLElement | null {
+  return document.getElementById(side === 'player' ? 'playerSlots' : 'enemySlots');
+}
+function posOfSlots(side: Side): { x: number; y: number } | null {
+  const el = slotsEl(side);
+  return el ? centerOf(el) : null;
+}
+function posOfHero(side: Side): { x: number; y: number } | null {
+  const el = heroEl(side);
+  return el ? centerOf(el) : null;
+}
+/** 随从位置：优先当前 DOM，其次上一帧缓存（刚被打死的单位也能对准） */
+function posOfMinion(uid: number): { x: number; y: number } | null {
+  const el = minionElByUid(uid);
+  const p = el ? centerOf(el) : null;
+  return p ?? lastMinionPos.get(uid) ?? null;
+}
+/** 血条脉冲：受击血红、回复翠绿（CSS 动画，纯 box-shadow 不外溢布局） */
+function pulseHero(side: Side, kind: 'heal' | 'drain' | 'hit') {
+  if (!settings.motion) return;
+  const el = heroEl(side);
+  if (!el) return;
+  const cls = kind === 'heal' ? 'fx-hero-heal' : kind === 'drain' ? 'fx-hero-drain' : 'fx-hero-hit';
+  el.classList.remove('fx-hero-heal', 'fx-hero-drain', 'fx-hero-hit');
+  void el.offsetWidth;
+  el.classList.add(cls);
+  setTimeout(() => el.classList.remove(cls), 1000);
+}
+
+/**
+ * 吸血：被打的目标身上浮出血色法阵 → 一道猩红主光束连到自己的血条 →
+ * 上百颗粒子沿贝塞尔被「吸」进去（越近越快越亮）→ 血条红绿脉冲 + 实回值飘字。
+ */
+function lifestealSeq(e: Extract<FxEvt, { t: 'lifesteal' }>) {
+  const to = posOfHero(e.side);
+  if (!to) return;
+  const foe = other(e.side);
+  const from = (e.from === 'hero' ? posOfHero(foe) : posOfMinion(e.from)) ?? posOfSlots(foe);
+  if (!from) return;
+  SFX.drain();
+  pfxSigil(from, '#ff2140', 1.0, 96);
+  pfxVeil('#3a0009', 0.5, 0.62);
+  pfxRing(from, '#ff2140', { r0: 10, r1: 130, dur: 0.5, w: 3 });
+  if (e.from === 'hero') pulseHero(foe, 'drain');
+  // 主束 + 两条缠绕细触须：弧着垂下来，像血线被扯出来（不是激光）
+  pfxBeam(from, to, '#ff2b48', { w: 10, grow: 0.18, hold: 0.3, fade: 0.34, wig: 3, bend: 86 });
+  pfxBeam(from, to, '#ff6b7d', { w: 3.5, grow: 0.24, hold: 0.26, fade: 0.3, wig: 6, bend: 150 });
+  pfxBeam(from, to, '#b3001f', { w: 5, grow: 0.3, hold: 0.2, fade: 0.3, wig: 5, bend: 40 });
+  // 三道吸取流错峰叠加：先浓血、再亮芯、最后暗流跟上，看着像持续被抽
+  setTimeout(() => pfxDrain(from, to, '#ff2b48', 320, 0.9), 45);
+  setTimeout(() => pfxDrain(from, to, '#ffd0d8', 150, 0.55), 230);
+  setTimeout(() => pfxDrain(from, to, '#b3001f', 170, 1.05), 380);
+  // 抵达：血条吸收 —— 双环、血雾、回血数字
+  setTimeout(() => {
+    pfxRing(to, '#ff2b48', { r0: 8, r1: 178, dur: 0.66, w: 5 });
+    pfxRing(to, '#ffd0d8', { r0: 4, r1: 96, dur: 0.4, w: 2 });
+    pfxBurst(to, '#ff2b48', 30, 0, 340);
+    pfxEmbers(to, '#ff6b7d', 26, 100);
+    pulseHero(e.side, 'heal');
+    floatText(to.x, to.y, `+${e.v}`, '#ff5c72', true);
+  }, 800);
+}
+
+/**
+ * 群体伤害：施法者脚下亮起法阵 + 吸入粒子蓄力 → 黑场压暗 → 白光炸开，
+ * 同时向每个敌方单位连发光束，命中处爆裂 + 冲击环，最后一道横扫环掠过整排。
+ */
+function aoeSeq(e: Extract<FxEvt, { t: 'aoe' }>, foeUids: number[]) {
+  const foe = other(e.side);
+  const src = (e.from != null ? posOfMinion(e.from) : null) ?? posOfHero(e.side) ?? posOfSlots(e.side);
+  if (!src) return;
+  const color = e.side === 'player' ? '#ffd76a' : '#ff4d6d';
+  const hot = e.side === 'player' ? '#fff2c8' : '#ffd0d8';
+
+  // ① 蓄力：法阵在脚下展开，四周粒子被吸进手心，天色压暗
+  SFX.charge();
+  pfxSigil(src, color, 1.0, 124);
+  pfxVeil('#0a0618', 0.44, 0.5);
+  pfxRing(src, color, { r0: 8, r1: 96, dur: 0.42, w: 3 });
+  for (let i = 0; i < 20; i++) {
+    const a = Math.random() * Math.PI * 2, d = 100 + Math.random() * 130;
+    pfxDrain({ x: src.x + Math.cos(a) * d, y: src.y + Math.sin(a) * d }, src, color, 3, 0.4);
+  }
+
+  const targets: { x: number; y: number }[] = [];
+  for (const uid of foeUids) {
+    const p2 = posOfMinion(uid);
+    if (p2) targets.push(p2);
+  }
+  const hp = posOfHero(foe);
+  if (!targets.length && hp) targets.push(hp);
+
+  // ② 齐射：几乎同时出束（错峰 42ms，既整齐又有先后层次），命中处爆裂 + 冲击环
+  setTimeout(() => {
+    SFX.blast();
+    shake(1.9);
+    pfxVeil('#fff6de', 0.34, 0.3);
+    pfxBurst(src, hot, 26, 40, 420);
+    pfxRing(src, hot, { r0: 20, r1: 260, dur: 0.5, w: 6 });
+    targets.forEach((tp, i) => {
+      setTimeout(() => {
+        // 能量弹飞过去：带拖尾，到点才炸 —— 比"连线"有过程感
+        pfxOrb(src, tp, color, {
+          dur: 0.3, w: 13, curve: 0.3,
+          onHit: () => {
+            pfxHit(tp, color, 124);
+            pfxBurst(tp, hot, 20, 0, 320);
+            pfxEmbers(tp, color, 12, 170);
+            shake(0.9);
+          },
+        });
+      }, i * 95);
+    });
+    // ③ 收尾：一道横扫环掠过整排，宣告"全体"
+    const row = posOfSlots(foe);
+    if (row) setTimeout(() => {
+      pfxRing(row, color, { r0: 40, r1: 430, dur: 0.78, w: 5 });
+      pfxEmbers(row, color, 26, 260);
+    }, 200 + targets.length * 95);
+  }, 250);
+}
+
+/**
+ * 陷阱：己方场面中央升起紫色封印法阵 → 黑场一闪 → 数道电流劈向对方
+ * → 紫雾弥漫 + 横幅报名。用闪电而非光束，跟法术/吸血区分开。
+ */
+function trapSeq(e: Extract<FxEvt, { t: 'trap' }>, foeUids: number[]) {
+  const foe = other(e.side);
+  const at = posOfHero(e.side) ?? posOfSlots(e.side);
+  if (!at) return;
+  SFX.seal();
+  blackout(200);
+  pfxVeil('#1a0033', 0.56, 0.8);
+  // 封印法阵：先在自己场地展开，再轰向对面
+  pfxSigil(at, '#a15bff', 1.3, 128);
+  pfxRing(at, '#a15bff', { r0: 10, r1: 130, dur: 0.5, w: 3 });
+  const vs = posOfHero(foe);
+  if (vs) pfxSigil(vs, '#8a3ffc', 1.1, 96);
+  flashBanner(`陷阱 · ${e.name}`, '已触发', '#a15bff', 1200);
+
+  const pts = foeUids.map(u => posOfMinion(u)).filter(Boolean) as { x: number; y: number }[];
+  const hp = posOfHero(foe);
+  if (hp) pts.unshift(hp);
+
+  setTimeout(() => {
+    SFX.blast();
+    shake(2.1);
+    pfxVeil('#c9a4ff', 0.26, 0.26);
+    // 主电流劈过去（每目标两道错峰，像连锁）
+    for (const pt of pts.slice(0, 4)) {
+      pfxBolt(at, pt, '#b06bff', 9, 0.4, 2.8);
+      setTimeout(() => {
+        pfxBolt(at, pt, '#e8d2ff', 6, 0.22, 1.4);
+        pfxBurst(pt, '#c98bff', 20, 0, 300);
+        pfxHit(pt, '#a15bff', 96);
+        pfxRing(pt, '#a15bff', { r0: 6, r1: 110, dur: 0.45, w: 2 });
+        pfxEmbers(pt, '#c9a4ff', 12, 150);
+      }, 150);
+      setTimeout(() => pfxBolt(at, pt, '#8a3ffc', 5, 0.3, 1.2), 340);
+    }
+    // 收尾：紫雾在对面阵地铺开
+    const row = posOfSlots(foe);
+    if (row) setTimeout(() => {
+      pfxRing(row, '#a15bff', { r0: 30, r1: 380, dur: 0.8, w: 4 });
+      pfxEmbers(row, '#a15bff', 30, 300);
+    }, 260);
+  }, 200);
+}
+
+/** 小事件：直击 / 治疗 / 增益 / 召唤（不抢戏，只补体积感） */
+function minorSeq(e: FxEvt) {
+  if (e.t === 'strike') {
+    const src = (e.from != null ? posOfMinion(e.from) : null) ?? posOfHero(e.side);
+    const dst = e.to === 'hero' ? posOfHero(other(e.side)) : posOfMinion(e.to);
+    if (src && dst) {
+      const color = e.side === 'player' ? '#7fe7ff' : '#ff4d6d';
+      pfxBeam(src, dst, color, { w: 6, grow: 0.14, hold: 0.1, fade: 0.3, wig: 2 });
+      setTimeout(() => { pfxBurst(dst, color, 14, 0, 260); pfxShock(dst, color, 110); }, 130);
+    }
+  } else if (e.t === 'heal') {
+    const p = posOfHero(e.side);
+    if (p) { pfxEmbers(p, '#41e08d', 26, 110); pfxRing(p, '#41e08d', { r0: 10, r1: 120, dur: 0.7, w: 3 }); pulseHero(e.side, 'heal'); }
+  } else if (e.t === 'buff') {
+    const p = posOfSlots(e.side);
+    if (p) { pfxEmbers(p, '#ffd76a', 30, 240); pfxRing(p, '#ffd76a', { r0: 40, r1: 300, dur: 0.8, w: 4 }); }
+  } else if (e.t === 'summon') {
+    const p = posOfMinion(e.uid);
+    if (p) { pfxSigil(p, '#a15bff', 0.7, 70); pfxBurst(p, '#a15bff', 14, 40, 180); }
+  }
+}
+
+/** 消费引擎演出队列（在 diff 之前调用，先定"要不要压掉通用音效"） */
+function consumeFxq(st: BattleState, prev: Snap, now: Snap): { heal: Set<Side>; minionHit: boolean; trap: boolean } {
+  const sup = { heal: new Set<Side>(), minionHit: false, trap: false };
+  const q = st.fxq;
+  if (!q || !q.length) return sup;
+  const evts = q.splice(0, q.length);
+  for (const e of evts) {
+    if (e.t === 'lifesteal') sup.heal.add(e.side);
+    if (e.t === 'aoe') sup.minionHit = true;
+    if (e.t === 'trap') sup.trap = true;
+  }
+  evts.forEach((e, i) => {
+    const delay = i * 90;
+    const foe = other(e.side);
+    const foeUids = [...new Set([...prev[foe].board.keys(), ...now[foe].board.keys()])];
+    setTimeout(() => {
+      if (!settings.motion) return;
+      if (e.t === 'lifesteal') lifestealSeq(e);
+      else if (e.t === 'aoe') aoeSeq(e, foeUids);
+      else if (e.t === 'trap') trapSeq(e, foeUids);
+      else minorSeq(e);
+    }, delay);
+  });
+  return sup;
+}
+
 /**
  * 对比前后快照，播放差异特效。在 render() 之后调用（DOM 已是新状态）。
  * 返回本次是否有显著事件（供 AI 分步节奏用）。
@@ -388,6 +620,8 @@ export function diffAndPlayFx(prev: Snap | null, st: BattleState): boolean {
   const now = snapshot(st);
   if (!prev) return false;
   let notable = false;
+  // 结构化演出（吸血/群攻/陷阱/直击）优先：拿到精确的施法者与目标
+  const sup = consumeFxq(st, prev, now);
 
   // 回合切换
   if (now.activeSide !== prev.activeSide && now.phase === 'playing') {
@@ -405,16 +639,18 @@ export function diffAndPlayFx(prev: Snap | null, st: BattleState): boolean {
       notable = true;
       const dmg = a.hp - b.hp;
       const pos = centerOf(heroEl(side)!);
-      if (pos) { floatText(pos.x, pos.y, `-${dmg}`, '#ff4d6d', true); ring(pos.x, pos.y, '#ff4d6d'); }
+      if (pos) { floatText(pos.x, pos.y, `-${dmg}`, '#ff4d6d', true); ring(pos.x, pos.y, '#ff4d6d'); pulseHero(side, 'hit'); }
       const heavy = dmg >= 5;
       sfxOr(heavy ? 'hitHeavy' : 'hitLight', heavy ? SFX.death : SFX.hit, heavy ? 0.8 : 0.5);
       if (heavy && pos) void spriteFx(pick(['ORFX-03-007-05', 'ORFX-03-002-05']), pos.x, pos.y, 1.8, 1.5);
       shake(Math.min(2, dmg / 6) * (heavy ? 1.6 : 1));
     } else if (b.hp > a.hp) {
-      const pos = centerOf(heroEl(side)!);
-      if (pos) floatText(pos.x, pos.y, `+${b.hp - a.hp}`, '#41e08d');
-      sfxOr('heal', SFX.heal, 0.45);
-      if (pos) ring(pos.x, pos.y, '#41e08d');
+      if (!sup.heal.has(side)) {
+        const pos = centerOf(heroEl(side)!);
+        if (pos) floatText(pos.x, pos.y, `+${b.hp - a.hp}`, '#41e08d');
+        sfxOr('heal', SFX.heal, 0.45);
+        if (pos) ring(pos.x, pos.y, '#41e08d');
+      }
     }
 
     // 新随从进场（出牌/衍生物）；传说卡 = 法阵进场仪式
@@ -451,12 +687,12 @@ export function diffAndPlayFx(prev: Snap | null, st: BattleState): boolean {
       if (!old) continue;
       const el = minionElByUid(uid);
       const pos = el ? centerOf(el) : null;
-      if (pos) lastMinionPos.set(uid, pos);
+      if (pos) lastMinionPos.set(uid, { ...pos, side });
       if (m.hp < old.hp && pos) {
         notable = true;
         floatText(pos.x, pos.y, `-${old.hp - m.hp}`, '#ff4d6d');
         if (el) { el.classList.remove('fx-hurt'); void el.offsetWidth; el.classList.add('fx-hurt'); }
-        sfxOr('hitLight', SFX.hit, 0.45);
+        if (!sup.minionHit) sfxOr('hitLight', SFX.hit, 0.45);
       } else if (m.hp > old.hp && pos) {
         floatText(pos.x, pos.y, `+${m.hp - old.hp}`, '#41e08d');
       }
@@ -494,9 +730,11 @@ export function diffAndPlayFx(prev: Snap | null, st: BattleState): boolean {
       if (pos) { ring(pos.x, pos.y, '#a15bff'); floatText(pos.x, pos.y, '陷阱布置', '#a15bff'); }
     } else if (b.traps.length < a.traps.length) {
       notable = true;
-      const pos = centerOf(document.getElementById(side === 'player' ? 'playerSlots' : 'enemySlots')!);
-      if (pos) nuke(pos.x, pos.y, 'zap', ['ORFX-03-007-05'], 2.0, 220);
-      else SFX.trap();
+      if (!sup.trap) {
+        const pos = centerOf(document.getElementById(side === 'player' ? 'playerSlots' : 'enemySlots')!);
+        if (pos) nuke(pos.x, pos.y, 'zap', ['ORFX-03-007-05'], 2.0, 220);
+        else SFX.trap();
+      }
       flashBanner('陷阱触发！', a.traps.find(t => !b.traps.includes(t)) ?? '', '#ff2d95', 900);
       shake(1.2);
     }
@@ -521,17 +759,29 @@ export function diffAndPlayFx(prev: Snap | null, st: BattleState): boolean {
 }
 
 /** 死亡随从的位置缓存（render 会重建 DOM，旧位置要提前记下） */
-const lastMinionPos = new Map<number, { x: number; y: number }>();
-/** 每帧渲染前调用：缓存所有在场随从屏幕位置 */
+const lastMinionPos = new Map<number, { x: number; y: number; side: Side }>();
+/** 每帧渲染前调用：缓存所有在场随从屏幕位置（带阵营，群攻要按敌方取点） */
 export function cacheMinionPositions() {
   document.querySelectorAll<HTMLElement>('.minion[data-uid]').forEach(el => {
     const uid = Number(el.dataset.uid);
     const pos = centerOf(el);
-    if (pos) lastMinionPos.set(uid, pos);
+    const side: Side = el.closest('#enemySlots') ? 'enemy' : 'player';
+    if (pos) lastMinionPos.set(uid, { ...pos, side });
   });
 }
+/**
+ * 演出预览入口（dev 用）：不经过引擎，直接把一条事件送到演出层。
+ * 调参时在 /lab-fx.html 里逐个点，比在真刀真枪的对局里等抽牌快得多。
+ */
+export function previewFx(e: FxEvt, foeUids: number[] = []) {
+  if (e.t === 'lifesteal') lifestealSeq(e);
+  else if (e.t === 'aoe') aoeSeq(e, foeUids.length ? foeUids : [...lastMinionPos].filter(([, p]) => p.side === 'enemy').map(([u]) => u));
+  else if (e.t === 'trap') trapSeq(e, foeUids.length ? foeUids : [...lastMinionPos].filter(([, p]) => p.side === 'enemy').map(([u]) => u));
+  else minorSeq(e);
+}
+
 /** 对局结束清理缓存 */
-export function resetFxCache() { lastMinionPos.clear(); }
+export function resetFxCache() { lastMinionPos.clear(); pfxClear(); }
 
 /** 场地入场仪式 */
 export function venueIntro(name: string, desc: string) {

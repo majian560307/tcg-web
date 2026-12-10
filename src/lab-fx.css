@@ -1,0 +1,46 @@
+/* 演出预览页样式：只求几何与真机一致（同样的 hero 位置、随从尺寸），方便看粒子构图 */
+:root {
+  --gold: #d4a843; --line: rgba(212,168,67,.32); --dim: #8b97ad;
+  --hp: #ff4d6d; --ink: #05060f; --warm: #f0ece4;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  color: var(--warm); background: var(--ink);
+  background-image: radial-gradient(60% 50% at 50% 0%, rgba(80,40,160,.35), transparent 70%),
+                    radial-gradient(60% 50% at 50% 100%, rgba(160,80,40,.28), transparent 70%);
+  overflow: hidden;
+}
+#lab { height: 100dvh; display: flex; flex-direction: column; position: relative; }
+.row { flex: 1; display: flex; align-items: center; gap: 14px; padding: 10px 18px; position: relative; }
+.seam { height: 1px; background: linear-gradient(90deg, transparent, rgba(212,168,67,.5), transparent); }
+.hero {
+  width: 104px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px;
+  background: linear-gradient(180deg, rgba(10,12,26,.92), rgba(5,6,15,.92));
+  display: flex; flex-direction: column; gap: 4px; align-items: center; z-index: 5;
+}
+.hero .name { font-size: 11px; color: var(--dim); letter-spacing: 1.5px; }
+.hero .hp { font-size: 22px; font-weight: 800; color: var(--hp); font-variant-numeric: tabular-nums; }
+.slots { flex: 1; display: flex; gap: 10px; align-items: center; justify-content: center; min-height: 150px; }
+.minion {
+  width: 96px; height: 124px; border: 1px solid var(--line); border-radius: 10px;
+  background: linear-gradient(180deg, rgba(24,26,44,.95), rgba(8,9,20,.95));
+  display: flex; flex-direction: column; justify-content: space-between; padding: 8px;
+  font-size: 12px;
+}
+.minion .nm { color: var(--warm); line-height: 1.25; }
+.minion .st { display: flex; justify-content: space-between; font-weight: 800; }
+.minion .st .a { color: #ffce6a; }
+.minion .st .h { color: var(--hp); }
+#ctrl {
+  position: fixed; left: 50%; bottom: 16px; translate: -50% 0; display: flex; gap: 8px; flex-wrap: wrap;
+  justify-content: center; z-index: 200; padding: 8px 10px; border-radius: 14px;
+  background: rgba(4,5,12,.82); border: 1px solid var(--line); backdrop-filter: blur(6px); max-width: 94vw;
+}
+#ctrl button {
+  font: inherit; font-size: 12px; padding: 7px 12px; border-radius: 9px; cursor: pointer;
+  color: #f3ecdb; background: rgba(212,168,67,.10); border: 1px solid rgba(212,168,67,.45);
+}
+#ctrl button:hover { background: rgba(212,168,67,.22); }
+#ctrl button.on { background: rgba(212,168,67,.32); border-color: var(--gold); }
