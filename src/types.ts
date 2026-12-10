@@ -116,7 +116,7 @@ export interface BattleLog {
 export type FxEvt =
   | { t: 'lifesteal'; side: Side; v: number; from: number | 'hero' }
   | { t: 'aoe'; side: Side; v: number; from: number | null }
-  | { t: 'strike'; side: Side; v: number; from: number | null; to: number | 'hero' }
+  | { t: 'strike'; side: Side; v: number; from: number | null; to: number | 'hero'; cardId?: string; atk?: number; hp?: number }
   | { t: 'heal'; side: Side; v: number }
   | { t: 'buff'; side: Side }
   | { t: 'summon'; side: Side; uid: number }

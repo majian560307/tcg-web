@@ -6,6 +6,7 @@
  */
 import type { BattleState, Side, FxEvt } from './types';
 import { CARD_BY_ID } from './engine';
+import { cardArtHTML } from './art';
 import { pfxBeam, pfxBolt, pfxBurst, pfxClear, pfxDrain, pfxEmbers, pfxFlash, pfxHit, pfxOrb, pfxRing, pfxShock, pfxSigil, pfxStreak, pfxVeil } from './pfx';
 
 export interface FxSettings { sound: boolean; motion: boolean }
@@ -101,6 +102,9 @@ export const SFX = {
   // 群攻落地：白噪爆 + 次低频冲击
   blast()  { noise(.5, .34, 4200); tone(72, .55, 'sine', .26, 36); tone(180, .3, 'sawtooth', .08, 60);
              noise(.28, .16, 1400, .05); },
+  // 出招大特写：抽气声 + 一记闷响（重但有空间感，不刺耳）
+  zoom()   { noise(.16, .13, 5200); tone(220, .2, 'sawtooth', .1, 96); noise(.3, .1, 700, .11);
+             tone(64, .34, 'sine', .2, 40, .1); },
   // 陷阱封印：三道金石摩擦 + 低频嗡
   seal()   { tone(300, .12, 'square', .1, 120); tone(520, .2, 'sine', .09, 180, .07);
              tone(146, .6, 'sawtooth', .07, 96, .1); noise(.35, .1, 2000, .04); },
@@ -347,6 +351,98 @@ export function flyCard(from: { x: number; y: number }, to: { x: number; y: numb
     `--fx:${to.x - from.x}px;--fy:${to.y - from.y}px`;
   layer().appendChild(d);
   setTimeout(() => { burst(to.x, to.y, color, 8, 50); d.remove(); }, 330);
+}
+
+
+// ────────────────────────── 出招大特写 ──────────────────────────
+/**
+ * 卡片本尊在画面正中闪一次大特写：出招瞬间把攻方卡面放大打到屏心，
+ * 带回弹、金边高光、横向扫光，然后再“甩”出去，全程不拦截指针、不阻塞回合。
+ * 连击/多段攻击时按最小间隔节流，避免糊成一片。
+ */
+let lastZoom = 0;
+let activeZoom: { wrap: HTMLElement; kill: () => void } | null = null;
+export function cardCloseUp(cardId: string, side: Side, stats?: { atk?: number; hp?: number }) {
+  if (!settings.motion) return;
+  const card = CARD_BY_ID.get(cardId);
+  if (!card) return;
+  const now = performance.now();
+  if (now - lastZoom < 200) return;     // 同一瞬间的重复触发（技能+普攻同帧）只放一次
+  lastZoom = now;
+  if (activeZoom) { activeZoom.kill(); activeZoom = null; }   // 抢镜：旧的快速让位
+
+  const host = layer();
+  const wrap = document.createElement('div');
+  wrap.className = 'fxzoom' + (side === 'enemy' ? ' foe' : '');
+  const glow = document.createElement('div'); glow.className = 'fz-glow';
+  const streak = document.createElement('div'); streak.className = 'fz-streak';
+  const stack = document.createElement('div'); stack.className = 'fz-stack';
+  const box = document.createElement('div'); box.className = 'fz-card';
+  const inner = document.createElement('div'); inner.className = 'fz-art';
+  inner.innerHTML = cardArtHTML(card, 320);
+  const edge = document.createElement('div'); edge.className = 'fz-edge';
+  box.append(inner, edge);
+
+  // 卡面下方金边铭牌：费用｜卡名｜攻｜血 —— 特写里也要读得出数值
+  const plate = document.createElement('div'); plate.className = 'fz-plate';
+  if (card.cost != null) {
+    const c = document.createElement('div'); c.className = 'fz-cost'; c.textContent = String(card.cost); plate.append(c);
+  }
+  const name = document.createElement('div'); name.className = 'fz-name'; name.textContent = card.name;
+  plate.append(name);
+  if (stats?.atk != null) {
+    const a = document.createElement('div'); a.className = 'fz-atk'; a.textContent = '攻 ' + stats.atk; plate.append(a);
+  }
+  if (stats?.hp != null) {
+    const h = document.createElement('div'); h.className = 'fz-hp'; h.textContent = '血 ' + stats.hp; plate.append(h);
+  }
+  stack.append(box, plate);
+
+  const dim = document.createElement('div'); dim.className = 'fz-dim';
+  wrap.append(dim, glow, stack, streak);
+  host.appendChild(wrap);
+  SFX.zoom();
+
+  // 节奏：0.16s 冲入 → 1.0s 停在屏心（让玩家看清卡面）→ 0.34s 甩出
+  const SLOW = Number((window as any).__fxZoomSlow) || 1;   // 仅调试：整体放慢倍数，方便逐帧截取
+  const IN = 160 * SLOW, HOLD = 1000 * SLOW, OUT = 340 * SLOW, TOTAL = IN + HOLD + OUT;
+  const o1 = IN / TOTAL, o2 = (IN + HOLD) / TOTAL;
+  const boxAnim = stack.animate([
+    { transform: 'translate(-50%,-50%) scale(.58) rotate(-10deg)', opacity: 0, filter: 'blur(14px) brightness(1.7)' },
+    { transform: 'translate(-50%,-50%) scale(1.12) rotate(0deg)', opacity: 1, filter: 'blur(0px) brightness(1.1)', offset: o1 },
+    { transform: 'translate(-50%,-50%) scale(1.05) rotate(-.4deg)', opacity: 1, filter: 'blur(0px) brightness(1)', offset: o1 + (o2 - o1) * .18 },
+    { transform: 'translate(-50%,-50%) scale(1.14) rotate(0deg)', opacity: 1, filter: 'blur(0px) brightness(1.02)', offset: o2 },
+    { transform: 'translate(-50%,-50%) scale(1.5) rotate(0deg)', opacity: 0, filter: 'blur(11px) brightness(1.35)' },
+  ], { duration: TOTAL, easing: 'cubic-bezier(.16,.9,.24,1)', fill: 'forwards' });
+
+  glow.animate([
+    { transform: 'translate(-50%,-50%) scale(.55)', opacity: 0 },
+    { transform: 'translate(-50%,-50%) scale(1)', opacity: 1, offset: o1 },
+    { transform: 'translate(-50%,-50%) scale(1.06)', opacity: .8, offset: o2 },
+    { transform: 'translate(-50%,-50%) scale(1.7)', opacity: 0 },
+  ], { duration: TOTAL, easing: 'ease-out', fill: 'forwards' });
+
+  dim.animate([
+    { opacity: 0 }, { opacity: 1, offset: o1 }, { opacity: 1, offset: o2 }, { opacity: 0 },
+  ], { duration: TOTAL, easing: 'ease-out', fill: 'forwards' });
+
+  streak.animate([
+    { transform: 'translate(-170%,-50%) skewX(-18deg)', opacity: 0 },
+    { transform: 'translate(-30%,-50%) skewX(-18deg)', opacity: .95, offset: .1 },
+    { transform: 'translate(130%,-50%) skewX(-18deg)', opacity: 0, offset: .34 },
+    { transform: 'translate(130%,-50%) skewX(-18deg)', opacity: 0 },
+  ], { duration: TOTAL, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'forwards' });
+
+  const rm = setTimeout(() => { wrap.remove(); if (activeZoom?.wrap === wrap) activeZoom = null; }, TOTAL + 60);
+  activeZoom = {
+    wrap,
+    kill: () => {
+      clearTimeout(rm);
+      boxAnim.cancel(); glow.getAnimations().forEach(a => a.cancel());
+      wrap.animate([{ opacity: getComputedStyle(wrap).opacity }, { opacity: 0 }], { duration: 130, fill: 'forwards' });
+      setTimeout(() => wrap.remove(), 150);
+    },
+  };
 }
 
 // ────────────────────────── 快照 diff ──────────────────────────
@@ -605,6 +701,7 @@ function minorSeq(e: FxEvt) {
     const dst = e.to === 'hero' ? posOfHero(other(e.side)) : posOfMinion(e.to);
     if (src && dst) {
       const color = e.side === 'player' ? '#7fe7ff' : '#ff4d6d';
+      if (e.cardId) cardCloseUp(e.cardId, e.side, { atk: e.atk, hp: e.hp });
       pfxBeam(src, dst, color, { w: 6, grow: 0.14, hold: 0.1, fade: 0.3, wig: 2 });
       setTimeout(() => { pfxBurst(dst, color, 14, 0, 260); pfxShock(dst, color, 110); }, 130);
     }

@@ -221,6 +221,63 @@
 
   /* ── 特效覆盖层 ── */
   #fxLayer { position:fixed; inset:0; pointer-events:none; z-index:95; overflow:hidden; }
+  /* ── 出招大特写：攻方卡面在屏心闪一次 ── */
+  .fxzoom { position:absolute; left:50%; top:50%; width:0; height:0; pointer-events:none; }
+  .fxzoom .fz-glow { position:absolute; left:50%; top:50%; width:min(86vh,880px); aspect-ratio:1;
+    transform:translate(-50%,-50%); transform-origin:50% 50%; border-radius:50%;
+    background:radial-gradient(circle, rgba(255,236,186,.52) 0%, rgba(212,168,67,.26) 34%, rgba(212,168,67,0) 70%); }
+  .fxzoom.foe .fz-glow { background:radial-gradient(circle, rgba(255,158,175,.52) 0%, rgba(255,59,92,.26) 34%, rgba(255,59,92,0) 70%); }
+  .fxzoom .fz-stack { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    display:flex; flex-direction:column; align-items:stretch; gap:0; transform-origin:50% 50%; }
+  .fxzoom .fz-card { position:relative; width:min(34vh,330px); aspect-ratio:5/7; border-radius:10px;
+    overflow:hidden; background:#0b0d1a; box-shadow:0 0 0 2px rgba(212,168,67,.95), 0 0 0 4px rgba(8,8,14,.78),
+      0 0 24px rgba(255,206,120,.7), 0 0 64px rgba(214,168,67,.42), 0 28px 80px rgba(0,0,0,.72); }
+  .fxzoom.foe .fz-card { box-shadow:0 0 0 2px rgba(255,116,140,.95), 0 0 0 4px rgba(10,10,16,.78),
+      0 0 24px rgba(255,90,120,.62), 0 0 64px rgba(255,59,92,.38), 0 28px 80px rgba(0,0,0,.72); }
+  .fxzoom .fz-art { position:absolute; inset:0; }
+  .fxzoom .fz-art img, .fxzoom .fz-art svg { width:100%; height:100%; object-fit:cover; display:block; }
+  .fxzoom .fz-edge { position:absolute; inset:0; border-radius:10px; pointer-events:none;
+    box-shadow:inset 0 0 0 1px rgba(255,242,208,.5), inset 0 0 30px rgba(255,206,120,.24);
+    background:linear-gradient(150deg, rgba(255,246,220,.34) 0%, rgba(255,246,220,0) 28%, rgba(255,246,220,0) 72%, rgba(255,246,220,.24) 100%);
+    mix-blend-mode:screen; }
+  /* 四角金角标 */
+  .fxzoom .fz-edge::before {
+    content:''; position:absolute; inset:7px; pointer-events:none;
+    background:
+      linear-gradient(#ffeec9,#ffeec9) left   top   / 26px 2px no-repeat,
+      linear-gradient(#ffeec9,#ffeec9) left   top   / 2px 26px no-repeat,
+      linear-gradient(#ffeec9,#ffeec9) right  top   / 26px 2px no-repeat,
+      linear-gradient(#ffeec9,#ffeec9) right  top   / 2px 26px no-repeat,
+      linear-gradient(#ffeec9,#ffeec9) left   bottom/ 26px 2px no-repeat,
+      linear-gradient(#ffeec9,#ffeec9) left   bottom/ 2px 26px no-repeat,
+      linear-gradient(#ffeec9,#ffeec9) right  bottom/ 26px 2px no-repeat,
+      linear-gradient(#ffeec9,#ffeec9) right  bottom/ 2px 26px no-repeat;
+    filter:drop-shadow(0 0 6px rgba(255,206,120,.9)); }
+
+  /* 出招时压低背景，把注意力收到中间 */
+  .fxzoom .fz-dim { position:fixed; inset:0;
+    background:radial-gradient(60% 54% at 50% 48%, rgba(3,4,12,0) 0%, rgba(3,4,12,.46) 56%, rgba(2,3,9,.74) 100%); }
+
+  /* 数值铭牌：卡面下方一条金边铭牌 —— 费用｜卡名｜攻｜血 */
+  .fxzoom .fz-plate { display:flex; align-items:center; justify-content:center; gap:8px;
+    padding:6px 12px 7px; border-radius:0 0 9px 9px; margin-top:-5px;
+    background:linear-gradient(180deg, rgba(24,20,12,.98), rgba(7,8,15,.98));
+    border:0; box-shadow:0 0 0 2px rgba(212,168,67,.85), 0 0 0 4px rgba(8,8,14,.7),
+      0 14px 32px rgba(0,0,0,.64), 0 0 24px rgba(212,168,67,.18); }
+  .fxzoom.foe .fz-plate { border-color:rgba(224,52,79,.55); box-shadow:0 0 0 1px rgba(0,0,0,.78), 0 12px 30px rgba(0,0,0,.62), 0 0 26px rgba(255,59,92,.16); }
+  .fxzoom .fz-name { font-size:15px; font-weight:600; letter-spacing:.18em; color:#ffe9b8; padding:0 8px;
+    text-shadow:0 0 14px rgba(255,196,110,.55), 0 1px 3px rgba(0,0,0,.9); white-space:nowrap; }
+  .fxzoom .fz-cost { width:28px; height:28px; border-radius:50%; display:grid; place-items:center;
+    font-size:14px; font-weight:700; color:#e6f4ff; font-variant-numeric:tabular-nums;
+    background:radial-gradient(circle at 34% 28%, #7ecbff, #123e7c 78%);
+    box-shadow:0 0 0 1.5px rgba(186,228,255,.85), 0 0 14px rgba(80,168,255,.5); }
+  .fxzoom .fz-atk, .fxzoom .fz-hp { min-width:36px; height:24px; padding:0 7px; border-radius:7px;
+    display:grid; place-items:center; font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .fxzoom .fz-atk { color:#1d1405; background:linear-gradient(180deg,#ffe9b8,#d4a843);
+    box-shadow:0 0 0 1px rgba(255,240,200,.85), 0 0 14px rgba(255,196,110,.45); }
+  .fxzoom .fz-hp { color:#ffe9ec; background:linear-gradient(180deg,#e0344f,#8c1327);
+    box-shadow:0 0 0 1px rgba(255,180,190,.7), 0 0 14px rgba(255,59,92,.4); }
+  @media (max-height:760px) { .fxzoom .fz-card { width:min(26vh,222px); } .fxzoom .fz-name { font-size:13px; } .fxzoom .fz-plate { gap:6px; padding:4px 9px 4px 5px; } }
   /* 登录页：照搬电影院 scene-login 结构——毛玻璃金边面板 + 标签式字段，登录完直接落进大厅 */
   #gate { position:fixed; inset:0; z-index:9100; display:none; place-items:center;
     background:

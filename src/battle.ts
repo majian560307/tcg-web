@@ -124,6 +124,7 @@ export function attack(st: BattleState, side: Side, attackerIndex: number, targe
     }
     fireSkills(st, side, 'onAttack', atk, { target: 'hero' }); // 技能先于伤害（可加攻）
     if (atk.health <= 0 || !st[side].board.includes(atk)) { cleanupDeaths(st); checkGameOver(st); return true; }
+    (st.fxq ??= []).push({ t: 'strike', side, v: atk.attack, from: atk.uid, to: 'hero', cardId: atk.cardId, atk: atk.attack, hp: atk.health });
     // 直打英雄
     foe.health -= atk.attack;
     healLifesteal(st, side, atk.attack, atk, 'hero');
@@ -151,6 +152,8 @@ export function attack(st: BattleState, side: Side, attackerIndex: number, targe
   if (atk.health <= 0 || !st[side].board.includes(atk)) { cleanupDeaths(st); checkGameOver(st); return true; }
   const attackerDmg = atk.attack;
   const counterDmg = def.stunned ? 0 : def.attack; // BM1700: 运行时 isStunned 则反击归零
+
+  (st.fxq ??= []).push({ t: 'strike', side, v: atk.attack, from: atk.uid, to: def.uid, cardId: atk.cardId, atk: atk.attack, hp: atk.health });
 
   // 攻方伤害 → 守方。landed=伤害真正落地（未被圣盾吸收）。
   // stunHit：攻方持 Stun 词则命中致守方眩晕 (BM1712)；venomous：命中 +1 毒层 (BM1707)。
