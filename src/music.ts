@@ -9,11 +9,12 @@
  */
 export type TrackKey = 'login' | 'lobby' | 'battle-funk' | 'battle-drums';
 
+const P = import.meta.env.BASE_URL;
 const TRACKS: Record<TrackKey, { file: string; gain: number }> = {
-  login: { file: '/music/login.mp3', gain: 0.98 },
-  lobby: { file: '/music/lobby.mp3', gain: 0.94 },
-  'battle-funk': { file: '/music/battle-funk.mp3', gain: 0.76 },
-  'battle-drums': { file: '/music/battle-drums.mp3', gain: 0.89 },
+  login: { file: `${P}music/login.mp3`, gain: 0.98 },
+  lobby: { file: `${P}music/lobby.mp3`, gain: 0.94 },
+  'battle-funk': { file: `${P}music/battle-funk.mp3`, gain: 0.76 },
+  'battle-drums': { file: `${P}music/battle-drums.mp3`, gain: 0.89 },
 };
 
 const MASTER = 0.5;         // BGM 总音量（音效在上层，不抢）
@@ -108,7 +109,7 @@ export function playTrack(key: TrackKey) {
 
 function start(s: Slot, key: TrackKey, target: number) {
   const t = TRACKS[key];
-  if (s.el.src !== new URL(t.file, location.href).href) s.el.src = t.file;
+  if (s.el.src !== new URL(t.file, location.origin).href) s.el.src = t.file;
   s.el.dataset.key = key;
   fade(s, target, FADE_MS);
   if (actx && actx.state === 'suspended') void actx.resume().catch(() => { /* ignore */ });

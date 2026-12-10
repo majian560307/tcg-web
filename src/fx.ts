@@ -189,7 +189,7 @@ const sheetImgs = new Map<string, Promise<HTMLImageElement | null>>();
 async function loadSheetMeta(): Promise<Record<string, SheetMeta> | null> {
   if (sheetMeta !== undefined) return sheetMeta;
   try {
-    const r = await fetch('/fx/sheets/sheets.json');
+    const r = await fetch(import.meta.env.BASE_URL + 'fx/sheets/sheets.json');
     sheetMeta = r.ok ? await r.json() : null;
   } catch { sheetMeta = null; }
   return sheetMeta ?? null;
@@ -201,7 +201,7 @@ function sheetImage(code: string): Promise<HTMLImageElement | null> {
       const im = new Image();
       im.onload = () => res(im);
       im.onerror = () => res(null);
-      im.src = `/fx/sheets/${code}.webp`;
+      im.src = `${import.meta.env.BASE_URL}fx/sheets/${code}.webp`;
     });
     sheetImgs.set(code, p);
   }
