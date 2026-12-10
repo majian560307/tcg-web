@@ -17,6 +17,7 @@ import {
   unlockAudio, getFxSettings, setFxSettings, SFX,
 } from './fx';
 import { cardArtSVG, minionArtSVG, cardArtHTML } from './art';
+import { playTrack, unlockMusic, battleTrackFor, getMusicOn, setMusicOn } from './music';
 import {
   type NetUser, type MatchSession, type MatchResult, type LBRow,
   whoami, login as netLogin, register as netRegister, logout as netLogout,
@@ -69,6 +70,8 @@ function show(view: 'home' | 'battle') {
   document.body.classList.toggle('in-battle', inBattle);
   // 战场底图跟着宇宙属性换：四个场地各一张（CSS 用 body[data-env] 选图）
   document.body.dataset.env = inBattle ? (st?.environment ?? '') : '';
+  // BGM：战场曲跟宇宙属性绑，闸门没开就是登录曲，开了就是大厅曲
+  playTrack(inBattle ? battleTrackFor(st?.environment) : netUser ? 'lobby' : 'login');
   $('topNav').style.display = inBattle ? 'none' : '';
   $('view-battle').style.display = inBattle ? '' : 'none';
   if (inBattle) {
@@ -185,6 +188,12 @@ function renderFxToggles() {
   };
   mk('🔊 音效', 'sound');
   mk('✨ 特效', 'motion');
+  const mb = document.createElement('button');
+  const mon = getMusicOn();
+  mb.className = 'fx-toggle' + (mon ? ' on' : '');
+  mb.textContent = `🎵 音乐 ${mon ? '开' : '关'}`;
+  mb.onclick = () => { setMusicOn(!getMusicOn()); renderFxToggles(); };
+  host.appendChild(mb);
 }
 
 // ────────────────────────── 对战流程 ──────────────────────────
@@ -539,8 +548,13 @@ function reportIfLoggedIn(won: boolean | null) {
 function updateGate() {
   const g = $('gate');
   if (!g) return;
-  if (netUser) { g.classList.remove('open'); return; }
+  if (netUser) {
+    g.classList.remove('open');
+    if (!document.body.classList.contains('in-battle')) playTrack('lobby');  // 存档已登录时补齐大厅曲
+    return;
+  }
   g.classList.add('open');
+  playTrack('login');
   setTimeout(() => ($('gateEmail') as HTMLInputElement)?.focus(), 80);
 }
 async function gateGo(reg: boolean) {
@@ -1315,7 +1329,8 @@ $('homeBtn').onclick = () => {
   show('home');
 };
 // 首次任意点击解锁音频（浏览器自动播放策略）
-document.addEventListener('pointerdown', unlockAudio, { once: true });
+document.addEventListener('pointerdown', () => { unlockAudio(); unlockMusic(); }, { once: true });
+document.addEventListener('keydown', unlockMusic, { once: true });
 
 // 点击手牌：可出则单击直接打出；不可出则弹出原因
 $('hand').addEventListener('click', (e) => {
