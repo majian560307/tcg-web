@@ -66,6 +66,7 @@ const PAGE_VIEW: Record<Page, string> = { home: 'view-home', builder: 'view-buil
 
 function show(view: 'home' | 'battle') {
   const inBattle = view === 'battle';
+  document.body.classList.toggle('in-battle', inBattle);
   $('topNav').style.display = inBattle ? 'none' : '';
   $('view-battle').style.display = inBattle ? '' : 'none';
   if (inBattle) {
@@ -77,6 +78,7 @@ function show(view: 'home' | 'battle') {
 
 function showPage(p: Page) {
   curPage = p;
+  document.body.classList.remove('in-battle');
   $('topNav').style.display = '';
   $('view-battle').style.display = 'none';
   for (const [k, id] of Object.entries(PAGE_VIEW)) $(id).style.display = k === p ? '' : 'none';
