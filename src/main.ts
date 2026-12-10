@@ -106,12 +106,13 @@ function renderNavWallet() {
   el.innerHTML = `🪙 <b>${save.gold}</b> · 💎 ${save.dust} · 图鉴 ${owned}/${COLLECTIBLE.length}`;
 }
 
-function curveHTML(deck: CardDef[], cls = '') {
+/** 费用曲线柱状图：只返回柱子（宿主元素自身带 .curve 类，勿再包一层 .curve——否则子项宽度塌成 0）。 */
+function curveHTML(deck: CardDef[]) {
   const buckets = new Array(7).fill(0);
   for (const c of deck) buckets[Math.min(6, c.cost)]++;
   const maxB = Math.max(1, ...buckets);
-  return `<div class="curve ${cls}">${buckets.map((n, i) =>
-    `<div class="b" style="height:${(n / maxB) * 100}%"><span>${i === 6 ? '6+' : i}</span></div>`).join('')}</div>`;
+  return buckets.map((n, i) =>
+    `<div class="b" style="height:${(n / maxB) * 100}%"><span>${i === 6 ? '6+' : i}</span></div>`).join('');
 }
 
 // ── 页 1 · 对战大厅 ──
@@ -128,7 +129,7 @@ function renderLobby() {
   const deckCards = save.deck.map(id => CARD_BY_ID.get(id)!).filter(Boolean);
   const check = checkDeck(save.deck, save.collection);
   $('lobbyDeckDesc').innerHTML = `<b style="color:var(--cyan);font-size:16px">${save.deck.length}</b>/${DECK_SIZE} 张 · ${check.ok ? '<span style="color:var(--r-Uncommon)">✅ 可出战</span>' : '<span style="color:var(--magenta)">❌ ' + check.errors.join('；') + '</span>'}`;
-  $('lobbyCurve').innerHTML = curveHTML(deckCards, 'mini');
+  $('lobbyCurve').innerHTML = curveHTML(deckCards);
 }
 
 /** 大厅唯一入口：先找真人，匹配不到才由分身代打。虚拟对手不再供玩家挑。 */
