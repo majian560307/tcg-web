@@ -951,7 +951,7 @@ export function resetFxCache() { lastMinionPos.clear(); pfxClear(); }
 /** 场地入场仪式 */
 export function venueIntro(name: string, desc: string) {
   SFX.venue();
-  flashBanner($tf('场地 · {0}', [name]), desc, '#a15bff', 2000);
+  flashBanner($tf('场地 · {0}', [$t(name)]), $t(desc), '#a15bff', 2000);
   const cx = innerWidth / 2, cy = innerHeight / 2;
   setTimeout(() => { ring(cx, cy, '#a15bff'); burst(cx, cy, '#a15bff', 24, 200); }, 250);
 }

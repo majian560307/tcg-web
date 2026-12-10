@@ -101,13 +101,15 @@ export function localizeDom(root: Node = document.body): void {
       return;
     }
     for (const a of ATTRS) {
-      const v = el.getAttribute?.(a);
-      if (!v || !hasCJK(v)) continue;
-      const hit = lookup(v);
-      if (hit === undefined) continue;
+      const cur = el.getAttribute?.(a);
+      if (!cur) continue;
       let m = originalAttr.get(el);
+      const orig = m?.get(a) ?? cur;          // 语言间切换：从记住的原文查表，别拿上一门语言当 key
+      if (!hasCJK(orig)) continue;
+      const hit = lookup(orig);
+      if (hit === undefined) continue;
       if (!m) { m = new Map(); originalAttr.set(el, m); }
-      if (!m.has(a)) m.set(a, v);
+      if (!m.has(a)) m.set(a, orig);
       el.setAttribute(a, hit);
     }
   });
@@ -117,12 +119,19 @@ export function localizeDom(root: Node = document.body): void {
   while ((n = w.nextNode())) {
     const tag = n.parentElement?.tagName;
     if (tag === 'SCRIPT' || tag === 'STYLE') continue;
-    const raw = n.nodeValue;
-    if (!raw || !hasCJK(raw)) continue;
+    const cur = n.nodeValue;
+    if (!cur) continue;
+    // 关键：节点里可能已经是上一门语言（英→日），必须从记住的原文出发查表，
+    // 否则 hasCJK 为假直接跳过，页面就冻在英文——「切到日语还全是英语」就是这么来的。
+    const raw = applied.get(n) ?? cur;
+    if (!hasCJK(raw)) continue;
     const key = raw.trim();
     if (!key) continue;
     const hit = lookup(key);
-    if (hit === undefined) continue;
+    if (hit === undefined) {
+      if (applied.has(n) && cur !== raw) n.nodeValue = raw;  // 漏译：退回中文原文，不留在上一门语言
+      continue;
+    }
     if (!applied.has(n)) applied.set(n, raw);
     const lead = raw.match(/^\s*/)?.[0] ?? '';
     const tail = raw.match(/\s*$/)?.[0] ?? '';

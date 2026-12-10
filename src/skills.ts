@@ -257,5 +257,5 @@ export function doFusion(st: BattleState, side: Side, recipeId: string): boolean
 
 /** 技能卡面行（UI 用）：有技能返回「✦ 技能：…」，无则空串 */
 export function skillLine(def: CardDef): string {
-  return def.skill ? `✦ ${def.skill.text}` : '';
+  return def.skill ? `✦ ${$t(def.skill.text)}` : '';
 }

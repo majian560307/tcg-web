@@ -559,7 +559,7 @@ function minionEl(m: Minion, enemy: boolean) {
   el.className = 'minion';
   el.dataset.uid = String(m.uid);
   const card = CARD_BY_ID.get(m.cardId);
-  const skillTip = card?.skill ? $tf(' title="技能：{0}"', [card.skill.text]) : '';
+  const skillTip = card?.skill ? $tf(' title="技能：{0}"', [$t(card.skill.text)]) : '';
   el.innerHTML = `
     <div class="mart">${card?.poster ? `<img src="${thumbOf(card.poster)}" alt="" loading="lazy" decoding="async" />` : (card ? minionArtSVG(m.cardId, card.rarity, m.keywords) : '')}</div>
     <div class="n"${skillTip}>${$t(m.name)}${card?.skill ? ' <span class="sk">技</span>' : ''}</div>
@@ -580,7 +580,7 @@ function renderHand() {
     const playable = isPlayerTurn() && canPlayCard(st, 'player', i);
     el.classList.add(playable ? 'playable' : 'unplayable');
     const atkHp = c.type === 'Monster' ? `<span class="s"><span class="atk" style="color:var(--gold)">⚔${c.attack}</span><span class="hp" style="color:var(--hp)">♥${c.health}</span></span>` : '';
-    const skillLine = c.skill ? `<div class="sk">✦ ${c.skill.text}</div>` : '';
+    const skillLine = c.skill ? `<div class="sk">✦ ${$t(c.skill.text)}</div>` : '';
     el.innerHTML = `<div class="cost">${c.cost}</div><div class="art">${cardArtHTML(c)}</div><div class="n">${$t(c.name)}</div><div class="d">${$t(c.desc) ?? ''}</div>${skillLine}${atkHp}`;
     el.style.borderColor = `var(--r-${c.rarity})`;
     // 持牌扇形（Gemini 构图同款）：绕手行下方的支点微旋 + 抛物线下坠 —— 光转角度弧味不够，中段必须比两翼实打实高出一截
@@ -1098,7 +1098,7 @@ function showCardModal(c: CardDef, opts: { preview?: boolean } = {}) {
     </div>
     {11}
     {12}
-    <div class="acts"><button id="cmDone">{13}</button></div>`, [$t(c.name), c.rarity, rarityDot(c.rarity), rarityZh(c.rarity), c.folder, c.poster ? '0' : '10px', art, ($t(c.desc) || '—').replace(/\n/g, '<br/>'), c.type === 'Monster' ? `<span style="color:var(--dim)"> ⚔${c.attack} ♥${c.health}</span>` : '', kw.length ? `<div style="color:var(--dim);margin-top:4px">${kw.join(' / ')}</div>` : '', c.skill ? `<div style="color:#8fe8ff;margin-top:6px">✦ ${c.skill.text}</div>` : '', film ? $tf('<div class="flavor">隐藏卡 · 出自《{0}》{1}。能力取自原片剧情，卡面即海报。</div>', [$t(film.title), $t(film.planeName) ? $tf('（{0} 位面）', [$t(film.planeName)]) : '']) : '', colSec, preview ? $t('关闭') : $t('完成')]);
+    <div class="acts"><button id="cmDone">{13}</button></div>`, [$t(c.name), c.rarity, rarityDot(c.rarity), rarityZh(c.rarity), c.folder, c.poster ? '0' : '10px', art, ($t(c.desc) || '—').replace(/\n/g, '<br/>'), c.type === 'Monster' ? `<span style="color:var(--dim)"> ⚔${c.attack} ♥${c.health}</span>` : '', kw.length ? `<div style="color:var(--dim);margin-top:4px">${kw.join(' / ')}</div>` : '', c.skill ? `<div style="color:#8fe8ff;margin-top:6px">✦ ${$t(c.skill.text)}</div>` : '', film ? $tf('<div class="flavor">隐藏卡 · 出自《{0}》{1}。能力取自原片剧情，卡面即海报。</div>', [$t(film.title), $t(film.planeName) ? $tf('（{0} 位面）', [$t(film.planeName)]) : '']) : '', colSec, preview ? $t('关闭') : $t('完成')]);
   $('cardModal').classList.add('open');
   document.body.classList.add('modal-open');
   const again = () => { if (modalCard) showCardModal(modalCard, opts); };
@@ -1332,7 +1332,7 @@ function renderCollectionPage() {
         <div class="cost">${c.cost}</div><div class="own">${own ? '×' + own : ''}</div>
         <div class="art">${cardArtHTML(c, 52)}</div>
         <div class="n">${$t(c.name)}</div>
-        ${c.skill ? `<div style="color:#8fe8ff;font-size:10px;line-height:1.3;margin-top:2px">✦ ${c.skill.text}</div>` : ''}
+        ${c.skill ? `<div style="color:#8fe8ff;font-size:10px;line-height:1.3;margin-top:2px">✦ ${$t(c.skill.text)}</div>` : ''}
         ${c.type === 'Monster' ? `<div class="atk-hp">⚔${c.attack} ♥${c.health}</div>` : ''}
         <div class="r" style="color:var(--r-${c.rarity})">${rarityDot(c.rarity)}${rarityZh(c.rarity)}</div>`;
       tiltCard(el);
