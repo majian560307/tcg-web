@@ -813,6 +813,25 @@
     background:repeating-linear-gradient(0deg,rgba(212,168,67,.12) 0 1px,transparent 1px 3px);
     mix-blend-mode:screen;
   }
+  /* ── 滚条：全站统一成 4px 细金轨（文档级 + 卡库/牌组/面板/弹窗通用）── */
+  /* 注意：Chrome 121+ 一旦给了 scrollbar-width 就会忽略 ::-webkit-scrollbar，故只给不认 webkit 的浏览器 */
+  @supports not selector(::-webkit-scrollbar) {
+    * { scrollbar-width:thin; scrollbar-color:rgba(212,168,67,.55) transparent; }
+  }
+  *::-webkit-scrollbar { width:5px; height:5px; }
+  *::-webkit-scrollbar-track { background:transparent; }
+  /* 视口那条单列：轨道必须不透明，否则透出 canvas 白底（图鉴页滚到底就露一条白边） */
+  html::-webkit-scrollbar-track { background:#05060f; }
+  /* 关键：不给 dark，Chrome 会用浅色滚条底座（图鉴页右边缘一条白）*/
+  html { color-scheme:dark; }
+  *::-webkit-scrollbar-thumb { background:linear-gradient(180deg,rgba(212,168,67,.85),rgba(212,168,67,.42)); border-radius:99px; }
+  /* 会滚的深色容器：#track 给一层极淡金底，滑块看起来是“嵌进轨道”而不是浮着 */
+  .builder-lib .grid-cards::-webkit-scrollbar-track, .deck-list::-webkit-scrollbar-track,
+  #panel .body::-webkit-scrollbar-track, #drawer .body::-webkit-scrollbar-track,
+  #cardModal .box::-webkit-scrollbar-track { background:rgba(212,168,67,.06); border-radius:99px; }
+  *::-webkit-scrollbar-thumb:hover { background:rgba(212,168,67,.72); }
+  *::-webkit-scrollbar-thumb:active { background:rgba(240,236,228,.85); }
+  *::-webkit-scrollbar-corner { background:transparent; }
 </style>
 </head>
 <body>
