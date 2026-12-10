@@ -562,19 +562,30 @@ function renderHand() {
     const avail = Math.max(200, (h.clientWidth || window.innerWidth) - 16);
     if (narrow) {
       // 竖屏按宽度定卡；横屏（高 360 左右）还得按高度让步，否则战场会被手牌挤成一条缝
-      const maxCH = Math.min(168, Math.round(window.innerHeight * 0.26));
+      // 比例 1.8 是「牌面 + 名 2 行 + 描述 2 行 + 技能 1 行 + 攻防」的实测下限；1.424 会把图案压没
+      const AR = 1.8;
+      // 牌面 + 名2行 + 描述2行 + 技能1行 + 攻防 = 实测 150px 下限；手牌一多卡就变窄，height 不能跟着 width 一起缩
+      const MIN_CH = 158;
+      const maxCH = Math.min(200, Math.round(window.innerHeight * 0.27));
       const byW = Math.floor((avail - gap * (n - 1)) / n);
-      const byH = Math.round(maxCH / 1.424);
-      const cw0 = Math.max(56, Math.min(118, byW, byH));
+      // 横屏高度只有 360 时 maxCH 会压到 97，光按宽度给 118 会让卡变成「宽扁条」，图案又只剩一条缝；
+      // 所以卡宽还要被高度反推（maxCH/AR）夹住
+      const byH = Math.floor(maxCH / AR);
+      const cw0 = Math.max(52, Math.min(118, byW, Math.max(byH, 52)));
       h.style.setProperty('--cardw', `${cw0}px`);
-      h.style.setProperty('--cardh', `${Math.round(cw0 * 1.424)}px`);
+      h.style.setProperty('--cardh', `${Math.max(Math.min(MIN_CH, maxCH), Math.min(maxCH, Math.round(cw0 * AR)))}px`);
     } else {
       h.style.removeProperty('--cardw');
       h.style.removeProperty('--cardh');
     }
     const cw = (h.firstElementChild as HTMLElement)?.offsetWidth ?? 150;
     const total = n * cw + (n - 1) * gap;
-    const fan = n > 1 && total > avail ? -Math.ceil((total - avail) / (n - 1)) : 0;
+    // 扇形 rotate 会让卡片包围盒两端各外扩 cardH*sin(deg)，8 张时约 ±11px；
+    // 这只算进「要塞多紧」，不进卡片宽度
+    const chNow = (h.firstElementChild as HTMLElement)?.offsetHeight ?? 158;
+    const rotSlack = narrow ? Math.round(2 * chNow * Math.sin(4 * Math.PI / 180)) : 0;
+    const avail2 = avail - rotSlack;
+    const fan = n > 1 && total > avail2 ? -Math.ceil((total - avail2) / (n - 1)) : 0;
     h.style.setProperty('--fan', `${fan}px`);
   }
 }

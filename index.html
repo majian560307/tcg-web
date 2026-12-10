@@ -1100,14 +1100,22 @@
 @media (max-width:760px) {
   /* 手牌：卡宽由 renderHand 写入 --cardw/--cardh，整行必须落在视口内 */
   .hand { gap:4px; padding:6px 6px 4px; min-height:0; }
-  .card { width:var(--cardw,96px); height:var(--cardh,136px); padding:5px 5px 4px; font-size:10.5px; }
+  .card { width:var(--cardw,96px); height:var(--cardh,136px); padding:5px 5px 7px; font-size:10.5px; }
   .card .cost { width:19px; height:19px; font-size:12px; top:3px; left:3px; }
   .card .n { margin:1px 0 3px 20px; font-size:10px; line-height:1.2; white-space:normal;
     display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }   /* 窄卡也把卡名排全，别只用「衍月·引力…」 */
-  .card .art { margin-bottom:3px; }
-  .card .art svg { max-height:46px; }
-  .card .d { height:34px; font-size:9px; line-height:1.32; }
-  .card .sk { height:22px; font-size:8.5px; line-height:1.25; }
+  /* 牌面图案：flex:1 会被文字压成一条 27px 的细缝（=「图案消失」），保底 56px 且撑满卡宽 */
+  .card .art { flex:1 1 auto; min-height:56px; margin-bottom:3px; overflow:hidden; }
+  .card .art img.art-poster { width:100%; height:100%; object-fit:cover; object-position:50% 16%; border-radius:3px; }
+  .card .art svg { width:auto; height:80%; max-height:none; }
+  /* 描述/技能只给 2 行 / 1 行，省下来的高度全让给牌面（完整文字在长按卡面里） */
+  /* 定高 + overflow:hidden（不靠 -webkit-box：新版 Chrome 里 display 会被规整成 flow-root，行数截不住就会压到攻防行上） */
+  .card .d { height:24px; max-height:none; font-size:9px; line-height:1.26; overflow:hidden;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  /* 技能行：-webkit-line-clamp 在这版 Chromium 被 blockify 成 flow-root，只切不省略，
+     会露出第二行残字；窄屏/横屏一律单行 nowrap+ellipsis */
+  .card .sk { height:13px; min-height:13px; max-height:13px; font-size:8.5px; line-height:13px;
+    display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .card .s { font-size:10.5px; margin-top:1px; }
   .card:hover { transform:none !important; }     /* 触屏没有 hover，别留抬起/放大 */
   /* 战场：英雄压成贴边条，战线在中间等分，互不重叠 */
@@ -1176,6 +1184,10 @@
 /* 手机横屏（高 ≤520）：战场优先，工具条压成单行 */
 @media (max-height:520px) and (orientation:landscape) {
   .hand { padding:2px 4px 0; min-height:0; }
+  /* 横屏卡只有 90px 高：描述/技能整行隐藏，高度留给牌面，否则图案又被文字压没 */
+  .card .d, .card .sk { display:none; }
+  .card .art { min-height:26px; }
+  .card .n { -webkit-line-clamp:1; }
   .battle-plane { transform:none; }   /* 横屏别再给 3D 倾斜：投影会把边界顶出 3~5px */
   .bar { display:flex; flex-wrap:nowrap; align-items:center; justify-content:space-between; gap:6px; padding:3px 6px; margin:0 4px 4px; }
   .bar .info { flex:0 0 auto; font-size:10.5px; }
