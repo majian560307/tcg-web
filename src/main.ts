@@ -392,7 +392,7 @@ function minionEl(m: Minion, enemy: boolean) {
     <div class="n"${skillTip}>${m.name}${card?.skill ? ' <span class="sk">技</span>' : ''}</div>
     ${m.poisonStacks ? `<div class="poison">毒×${m.poisonStacks}</div>` : ''}
     <div class="kw">${m.keywords.map(k => KW_ZH[k] ?? k).join(' ')}</div>
-    <div style="display:flex;justify-content:space-between"><span class="atk">⚔${m.attack}</span><span class="hp">♥${m.health}</span></div>`;
+    <div class="st"><span class="atk">⚔${m.attack}</span><span class="hp">♥${m.health}</span></div>`;
   if (m.health <= 0) el.classList.add('dead');
   return el;
 }

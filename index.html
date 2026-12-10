@@ -417,7 +417,15 @@
     padding:42px 6px 6px; font-size:11px; clip-path:var(--clip-sm);
     box-shadow:inset 0 0 16px rgba(212,168,67,.05);
   }
-  .minion .n { position:absolute; top:4px; left:4px; right:4px; color:#aab8dd; font-size:11px; line-height:1.2; }
+  /* 场上的名字压在插画上：限2行+淡出底衬，否则长卡名会一路压到关键词和数字上 */
+  .minion .n { position:absolute; top:0; left:0; right:0; max-height:36px; padding:3px 6px 6px;
+    color:#cfdcff; font-size:11px; line-height:1.2; text-shadow:0 1px 4px rgba(0,0,0,.95);
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+    background:linear-gradient(180deg,rgba(5,6,15,.86),rgba(5,6,15,.42) 62%,rgba(5,6,15,0)); }
+  /* 有中毒角标时给名字让出右上 22px，否则角标压第二行字 */
+  .minion:has(.poison) .n { padding-right:26px; }
+  /* 数字行钉死在底部：它原来是流式子元素，牌一矮就被挤到关键词上 */
+  .minion .st { position:absolute; left:6px; right:6px; bottom:5px; display:flex; justify-content:space-between; }
   .minion .atk { color:var(--cyan); font-weight:800; font-family:"Consolas","Cascadia Code","Courier New",monospace; text-shadow:0 0 8px var(--mana-glow); }
   .minion .hp { color:var(--hp); font-weight:800; font-family:"Consolas","Cascadia Code","Courier New",monospace; text-shadow:0 0 8px var(--hp-glow); }
   .minion .kw { color:var(--r-Uncommon); font-size:10px; position:absolute; bottom:26px; left:6px; right:6px; text-shadow:0 0 8px rgba(61,255,160,.5); }
@@ -452,7 +460,8 @@
     display:grid; place-items:center; font-weight:800; font-size:15px; font-family:"Consolas","Cascadia Code","Courier New",monospace;
     box-shadow:0 0 10px var(--mana-glow); border:1px solid var(--cyan); z-index:2;
   }
-  .card .n { margin:2px 0 4px 28px; font-weight:700; font-size:13px; color:#e8f0ff; letter-spacing:.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  /* flex:0 0 auto 必须给：牌面内容比牌高时，唯一能被压扁的就是卡名，压到 8px 高字就溢到描述上 */
+  .card .n { flex:0 0 auto; margin:2px 0 4px 28px; line-height:1.32; font-weight:700; font-size:13px; color:#e8f0ff; letter-spacing:.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .card .art { flex:1 1 auto; min-height:0; display:flex; align-items:center; justify-content:center; margin:0 0 4px; border:1px solid rgba(212,168,67,.14); background:radial-gradient(ellipse at 50% 40%,rgba(212,168,67,.07),rgba(4,8,16,.4)); }
   .card .art svg { width:86%; height:86%; max-height:104px; }
   .card .d { flex:0 0 auto; height:32px; color:#9fb0d8; font-size:10.5px; overflow:hidden; line-height:1.4; }
