@@ -13,8 +13,8 @@ npm run build
 echo "== 备份上一版到 /opt/tcg.prev（回滚: mv /opt/tcg /opt/tcg.bad && mv /opt/tcg.prev /opt/tcg）"
 $SSH "$HOST" "rm -rf /opt/tcg.prev && cp -a /opt/tcg /opt/tcg.prev"
 
-echo "== 同步 dist（保留上一版 assets 以便老页面不 404 的代价太大，这里直接镜像）"
-rsync -az --delete -e "ssh -i $KEY -o StrictHostKeyChecking=no" dist/ "$HOST":/opt/tcg/
+echo "== 同步 dist（本机没有 rsync，走 tar over ssh；不删旧 assets，免得老页面 404）"
+(cd dist && tar czf - .) | $SSH "$HOST" "tar xzf - -C /opt/tcg"
 
 echo "== 权限"
 $SSH "$HOST" "chmod -R a+rX /opt/tcg"

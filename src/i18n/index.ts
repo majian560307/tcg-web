@@ -175,8 +175,16 @@ export async function setLocale(l: Locale, opts: { persist?: boolean } = {}): Pr
   locale = l;
   if (opts.persist !== false) localStorage.setItem(LS_KEY, l);
   document.documentElement.setAttribute('lang', l === 'zh' ? 'zh-CN' : l);
+  applyTitle(l);
   localizeDom(document.body);
   window.dispatchEvent(new CustomEvent('tcg:locale', { detail: l }));
+}
+
+/** 页面标题跟着语言走（<title> 在 index.html 里写死） */
+function applyTitle(l: Locale): void {
+  if (typeof document === 'undefined') return;
+  if (!zhTitle) zhTitle = document.title;
+  document.title = l === 'zh' ? zhTitle : (lookup(zhTitle) ?? zhTitle);
 }
 
 /** 启动时调用：按 URL / 本地 / 浏览器语言，静默装好词典 */
@@ -186,6 +194,7 @@ export async function initLocale(): Promise<Locale> {
   locale = l;
   localStorage.setItem(LS_KEY, l);
   document.documentElement.setAttribute('lang', l === 'zh' ? 'zh-CN' : l);
+  applyTitle(l);
   return l;
 }
 

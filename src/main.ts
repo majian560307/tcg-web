@@ -1250,12 +1250,12 @@ function showRuleSec(id: string) {
   const sec = RULE_SECS.find(s => s.id === id) ?? RULE_SECS[0];
   ruleSec = sec.id;
   $('rulesNav').innerHTML = RULE_SECS
-    .map(s => `<button data-sec="${s.id}" class="${s.id === ruleSec ? 'on' : ''}">${s.label}</button>`)
+    .map(s => `<button data-sec="${s.id}" class="${s.id === ruleSec ? 'on' : ''}">${$t(s.label)}</button>`)
     .join('');
   $('rulesNav').querySelectorAll('button').forEach(b => {
     (b as HTMLButtonElement).onclick = () => showRuleSec((b as HTMLButtonElement).dataset.sec!);
   });
-  $('rulesBody').innerHTML = sec.html;
+  $('rulesBody').innerHTML = $t(sec.html); // 规则块是模块加载时求值的常量，渲染时再翻一次
   $('rulesBody').scrollTop = 0;
 }
 function openRules(id = ruleSec) {
