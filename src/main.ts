@@ -1687,11 +1687,19 @@ function showWelcome() {
       另外随机抽了 <b style="color:var(--gold)">{3} 张散卡</b>给你——对战赢碎片、开包、找电影院收片，慢慢攒出自己的卡池。<br>
       对面坐的都是虚拟玩家（程序代打）——按设定，他们同样是元宇宙玩家的分身，只不过学了真人那套：取网名、攒卡组。打赢一个换一个。
     </div>
-    <div class="grid-cards">{4}</div>`, [DECK_SIZE, DECK_SIZE, FIELD_SIZE, cards.length, cards.map(c => `
-      <div class="gcard" style="border-color:var(--r-${c.rarity})">
-        <div class="cost">${c.cost}</div><div class="n">${$t(c.name)}</div>
-        <div class="r" style="color:var(--r-${c.rarity})">${rarityZh(c.rarity)}</div>
+    <div class="grid-cards">{4}</div>`, [DECK_SIZE, DECK_SIZE, FIELD_SIZE, cards.length, cards.map((c, i) => `
+      <div class="gcard" data-i="${i}" style="border-color:var(--r-${c.rarity})">
+        <div class="cost">${c.cost}</div>
+        <div class="art">${cardArtHTML(c, 64)}</div>
+        <div class="n">${$t(c.name)}</div>
+        <div class="r" style="color:var(--r-${c.rarity})">${rarityDot(c.rarity)}${rarityZh(c.rarity)}</div>
       </div>`).join('')]);
+  // 礼盒散卡点开看详情（和图鉴/签名卡一个交互）
+  $('panelBody').querySelectorAll('.grid-cards .gcard').forEach(el => {
+    tiltCard(el as HTMLElement);
+    const card = cards[Number((el as HTMLElement).dataset.i)];
+    (el as HTMLElement).onclick = () => showCardModal(card, { preview: true });
+  });
 }
 
 // ────────────────────────── 事件绑定 ──────────────────────────
