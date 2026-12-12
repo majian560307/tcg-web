@@ -2133,7 +2133,7 @@ async function scriptFromLog() {
     showScriptPage(r);
   } catch (e: any) {
     if (e?.status === 401) toast($t('先登录电影院账号再进场'), 'warn');
-    else if (e?.status === 402) { toast($t('通证不足，先买票'), 'warn'); topupSheet(); }
+    else if (e?.status === 402) toast($t('通证不足，去影院大厅补一张'), 'warn');
     else toast(e?.message || $t('神谕师没接住这单'), 'warn');
   } finally {
     btn.disabled = false;
@@ -2147,13 +2147,11 @@ function showScriptPage(r: { style: string; title: string; script: string; token
   ovl.innerHTML = `<div class="scriptPage"><div class="seal">${$t('神谕师')}</div>`
     + `<div class="stag">${esc(r.style)}</div><pre>${esc(r.script)}</pre>`
     + `<div class="sfoot"><span style="flex:1">${$tf('已消耗 1 通证 · 剩余 {0}', [r.tokens])}</span>`
-    + `<button type="button" data-act="topup">🎟 ${$t('充值')}</button>`
     + `<button type="button" data-act="copy">${$t('复制文本')}</button>`
     + `<button type="button" class="ghost" data-act="close">${$t('收起')}</button></div></div>`;
   ovl.addEventListener('click', (ev) => {
     const t = ev.target as HTMLElement;
     if (t === ovl) ovl.remove();
-    else if (t.dataset.act === 'topup') topupSheet();
     else if (t.dataset.act === 'close') ovl.remove();
     else if (t.dataset.act === 'copy') {
       navigator.clipboard?.writeText(r.script).then(() => { t.textContent = $t('已复制'); }, () => {});
@@ -2161,43 +2159,6 @@ function showScriptPage(r: { style: string; title: string; script: string; token
   });
   document.body.appendChild(ovl);
 }
-
-// ---- 通证充值（支付宝电脑网站支付；档位与 pc-center TOPUP_PACKS 同步）----
-const TOPUP_PACKS: [number, number][] = [[10, 9], [30, 25], [100, 66]]; // [枚, 元]
-function topupSheet() {
-  document.querySelector('.topupOvl')?.remove();
-  const ovl = document.createElement('div'); ovl.className = 'topupOvl';
-  ovl.innerHTML = `<div class="topupCard"><div class="tp-t">${$t('给另一个世界寄票')}</div>`
-    + `<div class="tp-s">${$t('1 枚通证 = 开一场平行首映，神谕师执笔')}</div>`
-    + TOPUP_PACKS.map(([n, y]) => `<button type="button" class="tp-p" data-pack="${n}"><b>${n}</b><span>${$t('枚')}</span><i>¥${y}</i></button>`).join('')
-    + `<div class="tp-n">${$t('支付宝 · 付完自动回到影院')}</div>`
-    + `<button type="button" class="ghost" data-act="close">${$t('取消')}</button></div>`;
-  ovl.addEventListener('click', async (ev) => {
-    const t = ev.target as HTMLElement;
-    if (t === ovl || t.closest('[data-act="close"]')) return ovl.remove();
-    const pack = (t.closest('button') as HTMLElement | null)?.dataset?.pack;
-    if (!pack) return;
-    try {
-      const r = await api<{ pay_url: string }>('/api/tcg/topup', { method: 'POST', body: { pack: Number(pack) } });
-      location.href = r.pay_url;
-    } catch (e: any) { toast(e?.message || $t('支付通道维护中'), 'warn'); }
-  });
-  document.body.appendChild(ovl);
-}
-async function confirmTopup(n: number) {
-  history.replaceState(null, '', location.pathname + location.hash);
-  let base = 0;
-  base = (await whoami())?.tokens ?? 0;
-  for (let i = 0; i < 4; i++) {
-    await new Promise((r) => setTimeout(r, 2500));
-    try {
-      const u = await whoami();
-      if ((u?.tokens ?? 0) >= base + n) return toast($tf('+{0} 枚通证已到账', [n]), 'ok');
-    } catch { /* 轮询失败下一轮再试 */ }
-  }
-  toast($t('支付宝确认中，稍后刷新即见'), 'info');
-}
-if (location.search.includes('topup=')) void confirmTopup(Number(new URLSearchParams(location.search).get('topup')) || 0);
 
 const scriptBtnEl = $('scriptBtn');
 if (scriptBtnEl) scriptBtnEl.onclick = scriptFromLog;
