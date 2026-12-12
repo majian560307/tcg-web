@@ -1111,7 +1111,7 @@ function showCardModal(c: CardDef, opts: { preview?: boolean } = {}) {
         <span class="badge" style="color:var(--r-{1})">{2} {3} · {4}</span></div>
       <button class="close-x" id="cmClose" style="width:34px;height:34px">✕</button>
     </div>
-    <div class="bigart" style="padding:{5}">{6}</div>
+    <div class="bigart" style="padding:{5};border-color:{14}">{6}</div>
     <div class="sec"><b>效果</b>{7}
       {8}
       {9}
@@ -1119,7 +1119,7 @@ function showCardModal(c: CardDef, opts: { preview?: boolean } = {}) {
     </div>
     {11}
     {12}
-    <div class="acts"><button id="cmDone">{13}</button></div>`, [$t(c.name), c.rarity, rarityDot(c.rarity), rarityZh(c.rarity), c.folder, c.poster ? '0' : '10px', art, ($t(c.desc) || '—').replace(/\n/g, '<br/>'), c.type === 'Monster' ? `<span style="color:var(--dim)"> ⚔${c.attack} ♥${c.health}</span>` : '', kw.length ? `<div style="color:var(--dim);margin-top:4px">${kw.join(' / ')}</div>` : '', c.skill ? `<div style="color:#8fe8ff;margin-top:6px">✦ ${$t(c.skill.text)}</div>` : '', film ? $tf('<div class="flavor">隐藏卡 · 出自《{0}》{1}。能力取自原片剧情，卡面即海报。</div>', [$t(film.title), $t(film.planeName) ? $tf('（{0} 位面）', [$t(film.planeName)]) : '']) : '', colSec, preview ? $t('关闭') : $t('完成')]);
+    <div class="acts"><button id="cmDone">{13}</button></div>`, [$t(c.name), c.rarity, rarityDot(c.rarity), rarityZh(c.rarity), c.folder, c.poster ? '0' : '10px', art, ($t(c.desc) || '—').replace(/\n/g, '<br/>'), c.type === 'Monster' ? `<span style="color:var(--dim)"> ⚔${c.attack} ♥${c.health}</span>` : '', kw.length ? `<div style="color:var(--dim);margin-top:4px">${kw.join(' / ')}</div>` : '', c.skill ? `<div style="color:#8fe8ff;margin-top:6px">✦ ${$t(c.skill.text)}</div>` : '', film ? $tf('<div class="flavor">隐藏卡 · 出自《{0}》{1}。能力取自原片剧情，卡面即海报。</div>', [$t(film.title), $t(film.planeName) ? $tf('（{0} 位面）', [$t(film.planeName)]) : '']) : '', colSec, preview ? $t('关闭') : $t('完成'), `var(--r-${c.rarity})`]);
   $('cardModal').classList.add('open');
   document.body.classList.add('modal-open');
   const again = () => { if (modalCard) showCardModal(modalCard, opts); };
