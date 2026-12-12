@@ -1108,15 +1108,16 @@
     .bg-core::after { background:linear-gradient(180deg, rgba(5,6,15,.26), transparent 20%, transparent 74%, rgba(5,6,15,.30)); }
     /* 导航条：原来挤成单行会把 .tabs 压成 2px 宽 —— 标签溢出到钱包底下，点哪都没反应。
        改成两行：第一行 品牌/钱包/规则，第二行 4 个标签整行均分（手机上永远全露）。 */
-    #topNav { flex-wrap:wrap; gap:6px 10px; padding:7px 10px; }
-    #topNav .brand { order:1; margin-right:auto; font-size:12.5px; letter-spacing:.08em; }
+    #topNav { flex-wrap:wrap; gap:6px 8px; padding:7px 8px; }
+    #topNav .brand { order:1; margin-right:auto; font-size:12px; letter-spacing:.06em; }
     #topNav .brand span { display:none; }
-    #topNav .wallet { order:2; font-size:11px; }
-    #topNav .wallet .w-colls { display:none; }   /* 手机上 360 宽塞不下，图鉴计数进个人中心看 */
-    #topNav .nav-rule { order:3; padding:6px 9px !important; font-size:11px !important; letter-spacing:0; }
-    #topNav .tabs { order:4; flex:1 0 100%; display:grid; grid-template-columns:repeat(4,1fr);
-      gap:5px; overflow:visible; }
-    #topNav .tabs button { padding:9px 0 !important; font-size:12.5px !important; letter-spacing:1px;
+    #topNav .wallet { order:2; font-size:10.5px; }
+    #topNav .wallet .w-colls { display:none; }   /* 手机上塞不下，图鉴计数进个人中心看 */
+    #topNav .nav-rule { order:3; padding:6px 8px !important; font-size:10.5px !important; letter-spacing:0; }
+    /* 标签一行放完（含我的传说=5 项）：换行会把顶栏撑到 4 行，首屏全被吃掉（12-13 实测） */
+    #topNav .tabs { order:4; flex:1 0 100%; display:grid; grid-template-columns:repeat(5,1fr);
+      gap:4px; overflow:visible; }
+    #topNav .tabs button { padding:8px 0 !important; font-size:11.5px !important; letter-spacing:0;
       text-align:center; white-space:nowrap; min-height:38px; }
     /* 手机触控高度：按钮一律 >=44（含开包） */
     .main-view button:not(.gcard):not(.pg-btn) { min-height:44px; }
@@ -1135,6 +1136,13 @@
     #view-profile > .home-card:last-child { order:5; }
     /* 竖屏去掉战场 6° 透视（透视会把右侧挤出屏幕） */
     .battle-plane { transform:none; }
+    /* 首屏标题/副语/账号条直接叠在霓虹背景图上：无遮罩时对比度崩（12-13 实测）→ 硬影打底 */
+    .page-head h1, .page-head .sub, .acct, .acct .who { text-shadow:0 2px 14px rgba(4,5,14,.95), 0 1px 3px rgba(4,5,14,.85); }
+    /* 统计格 2x2：手机上贴边截断（12-13 实测）——半宽弹性列 + 内收字号 */
+    .stat-strip { gap:8px; }
+    .stat-strip .stat { flex:1 1 calc(50% - 4px); min-width:0; padding:9px 12px; }
+    .stat-strip .stat .v { font-size:19px; }
+    .stat-strip .stat .k { letter-spacing:.5px; }
 
   }
 

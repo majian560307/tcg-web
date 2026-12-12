@@ -235,7 +235,7 @@ function renderNavWallet() {
   const el = $('navWallet'); if (!el) return;
   const owned = Object.keys(save.collection).length;
   el.innerHTML = $tf('◈ <b>{0}</b> · 💎 {1}<span class="w-colls"> · 图鉴 {2}/{3}</span>', [save.gold, save.dust, owned, COLLECTIBLE.length])
-    + (netUser && typeof netUser.tokens === 'number' ? ' · ' + $tf('🎫 通证 {0}', [netUser.tokens]) : '');
+    + (netUser && typeof netUser.tokens === 'number' ? ' · ' + $tf('🎫 {0}', [netUser.tokens]) : '');
 }
 
 /** 大厅数据格（独立函数：开包后要原地重画，不能重建整页，否则揭示结果被清掉） */
