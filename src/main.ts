@@ -883,7 +883,10 @@ function startOnlineMatch(m: MatchResult) {
   pendingAttack = -1;
   resetFxCache();
   prevSnap = null;
-  st = hydrateState({ turn: 0, activeSide: "player", phase: "playing", environment: currentVenue.id, player: emptySide("player"), enemy: emptySide("enemy"), log: [] });
+  // 挑战者要等房主推 state 才有牌面，空桌干等 30s 像「卡牌失踪」——先按同种子本地乐观发牌铺满，
+  // 房主第一次 push(_v≥1) 到达时整桌镜像照常覆盖（remoteVersion 初始 -1，必应用），引擎由房主驱动不冲突。
+  st = newBattle({ seed: netSeed, playerDeck: netPlayerDeck, enemyDeck: netPlayerDeck, environment: currentVenue.id, fieldCards: currentVenue ? venueCards(currentVenue) : [] });
+  startBattle(st);
   show("battle");
   render();
   prevSnap = snapshot(st);

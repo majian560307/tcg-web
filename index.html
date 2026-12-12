@@ -1372,6 +1372,8 @@
 
 
 
+
+
 /* ═════ 赛博包边皮肤 2026-12-12（桌面「包边原型」验收方案移植）═════
    零 DOM 改动：::before=下半渐黑遮罩(立绘通铺上直接浮字，原型 artShade→CSS 以适应可变宽高比)；
    ::after=包边 SVG data-URI（六档金属渐变；手牌/图鉴/开包走简化 LOD，去冠饰电路纹防拉伸变形）；
@@ -1399,7 +1401,8 @@
   border-radius:2px; background:linear-gradient(180deg,transparent,rgba(2,4,10,.55) 30%,rgba(1,3,8,.95) 68%,rgba(1,2,6,1));
 }
 .card::before { height:38%; background:linear-gradient(180deg,transparent,rgba(2,4,10,.35) 45%,rgba(1,3,8,.85) 82%,rgba(1,2,6,.98)); }
-.gcard::before { height:44%; } .pack-card::before { height:40%; }
+.gcard::before { height:34%; background:linear-gradient(180deg,transparent,rgba(2,4,10,.32) 44%,rgba(1,3,8,.78) 78%,rgba(1,2,6,.97)); }
+.pack-card::before { height:40%; }
 /* —— 包边层（盖过文字，HUD 牌再浮其上）—— */
 .card::after, .gcard::after, .pack-card::after {
   content:''; position:absolute; inset:0; z-index:6; pointer-events:none;
@@ -1487,6 +1490,7 @@
   .card::before { height:52%; }
 }
 </style>
+
 
 
 
