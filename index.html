@@ -1362,6 +1362,8 @@
 
 
 
+
+
 /* ═════ 赛博包边皮肤 2026-12-12（桌面「包边原型」验收方案移植）═════
    零 DOM 改动：::before=下半渐黑遮罩(立绘通铺上直接浮字，原型 artShade→CSS 以适应可变宽高比)；
    ::after=包边 SVG data-URI（六档金属渐变；手牌/图鉴/开包走简化 LOD，去冠饰电路纹防拉伸变形）；
@@ -1376,6 +1378,8 @@
 [style*="--r-Mythic"]{--neon:#ff4fd8;--neon-soft:#ff4fd8aa}
 /* —— 通铺立绘 + 渐黑遮罩 —— */
 .card, .gcard, .pack-card { position:relative; }
+/* 立绘 abs 后高度塌陷防御：gcard 原本靠流内立绘撑高(min-height:120 兜底) → 显式比例，与手机档 96×136、大卡 5/7 一致 */
+.gcard { aspect-ratio:5/7; min-height:0; height:auto; }
 .card::before, .gcard::before, .pack-card::before {
   content:''; position:absolute; left:2.5%; right:2.5%; bottom:2.5%; z-index:1; pointer-events:none;
   border-radius:2px; background:linear-gradient(180deg,transparent,rgba(2,4,10,.55) 30%,rgba(1,3,8,.95) 68%,rgba(1,2,6,1));
@@ -1461,6 +1465,7 @@
   .card::before { height:52%; }
 }
 </style>
+
 
 
 
