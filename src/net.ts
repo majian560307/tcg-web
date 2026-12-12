@@ -31,13 +31,13 @@ export const saveToken = (t: string) => t ? localStorage.setItem('tcg_token', t)
 
 export interface ScriptFrame { t?: string; d?: string; ok?: boolean; style?: string; title?: string; script?: string; tokens?: number; error?: string; message?: string }
 /** 战斗传说：NDJSON 直播流（tip/beat 陪伴帧 + token 逐字帧 + 末帧权威结果；非流式网关退化为单末帧也能吃） */
-export async function scriptStream(lines: string[], onFrame: (f: ScriptFrame) => void): Promise<ScriptFrame> {
+export async function scriptStream(lines: string[], players: { me: string; opp: string } | null, onFrame: (f: ScriptFrame) => void): Promise<ScriptFrame> {
   const headers: Record<string, string> = { 'content-type': 'application/json' };
   const t = loadToken();
   if (t) headers.Authorization = `Bearer ${t}`;
   let r: Response;
   try {
-    r = await fetch(serverBase() + '/api/tcg/script', { method: 'POST', headers, body: JSON.stringify({ lines, stream: 1 }) });
+    r = await fetch(serverBase() + '/api/tcg/script', { method: 'POST', headers, body: JSON.stringify({ lines, stream: 1, me: players?.me, opp: players?.opp }) });
   } catch {
     throw new Error($t('连不上账号中心（检查网络或服务地址）'));
   }

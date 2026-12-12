@@ -2167,7 +2167,7 @@ async function scriptFromLog(clicked?: HTMLElement | null) {
   const tipEl = ovl.querySelector('.ls-tip') as HTMLElement;
   let live = '';
   try {
-    const r = await scriptStream(st.log.map((x) => x.text), (f: ScriptFrame) => {
+    const r = await scriptStream(st.log.map((x) => x.text), { me: myName(), opp: $t(currentOpp.name) }, (f: ScriptFrame) => {
       if (f.t === 'token') {
         live += f.d || '';
         bodyEl.textContent = live;
