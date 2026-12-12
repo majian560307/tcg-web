@@ -20,7 +20,7 @@ import {
 import { pfxDebug } from './pfx';
 import { cardArtSVG, minionArtSVG, cardArtHTML } from './art';
 import { playTrack, unlockMusic, battleTrackFor, getMusicOn, setMusicOn } from './music';
-import { adminBanUser, adminResetUser, adminSaveUser, adminSetPass, adminUserDetail, adminUsers, api, applyWire, fetchLeaderboard, hydrateState, login as netLogin, logout as netLogout, myScripts, pullSave, pushSave, register as netRegister, reportResult, roomGet, roomLeave, roomPutState, roomResult, roomSendAction, scriptStream, serializeState, startMatchmaking, swapMirror, type AdminRow, type ArchItem, type LBRow, type MatchResult, type MatchSession, type NetUser, type ScriptFrame, whoami, wireAttack, wireEnd, wireFusion, wireHeroPower, wirePlay } from './net';
+import {adminBanUser, adminResetUser, adminSaveUser, adminSetPass, adminUserDetail, adminUsers, api, applyWire, fetchLeaderboard, hydrateState, login as netLogin, logout as netLogout, myScripts, pullSave, pushSave, register as netRegister, reportResult, roomGet, roomLeave, roomPutState, roomResult, roomSendAction, scriptStream, serializeState, startMatchmaking, swapMirror, type AdminRow, type ArchItem, type LBRow, type MatchResult, type MatchSession, type NetUser, type ScriptFrame, whoami, wireAttack, wireEnd, wireFusion, wireHeroPower, wirePlay, cinemaGrants} from './net';
 import { bootStart, bootGate, warmIdle } from './boot';
 
 /** 影片海报在 data 里是站根相对路径，得补上站点 base（/tcg/）；否则挂在子目录下全 404 */
@@ -35,7 +35,7 @@ const thumbOf = (u: string) => u
 import {
   type SaveData, loadSave, saveSave, grantNewbieGift,
   openPack, canOpenPack, craft, disenchant, checkDeck, resolveDeckCards, pityProgress,
-  redeemCinemaCode, recordMatch, CINEMA_GRANTS, CINEMA_FILMS, CINEMA_FOLDER, isCinemaCard,
+  recordMatch, CINEMA_GRANTS, CINEMA_FILMS, CINEMA_FOLDER, isCinemaCard,
   OPPONENTS, deckFromIds, pickVenue, venueCards,
   COLLECTIBLE, PACK_COST, DECK_SIZE, FIELD_SIZE, MAX_COPIES, CRAFT_COST, DISCARD_GAIN,
   emptySave, autoFillDeck,
@@ -795,6 +795,7 @@ async function gateGo(reg: boolean) {
   try {
     netUser = reg ? await netRegister(email, password) : await netLogin(email, password);
     renderNavWallet();
+    void syncCinemaGrants();
     ($('gateEmail') as HTMLInputElement).value = ''; ($('gatePass') as HTMLInputElement).value = '';
     $('gateMsg').textContent = '';
     updateGate();
@@ -861,7 +862,7 @@ async function refreshWhoami() {
   else if (netUser) netUser = null; // token 失效（如服务器库重置）
   renderNavWallet();
   updateGate();
-  if (netUser) { bindCloudUser(); void syncSaveWithCloud(); }
+  if (netUser) { bindCloudUser(); void syncSaveWithCloud(); void syncCinemaGrants(); }
   refreshAll();
 }
 
@@ -1538,26 +1539,14 @@ function renderPacksInto(host: HTMLElement) {
   };
 }
 
-// ── 电影院兑换 + 成就墙（Gemini 借鉴：解锁彩色/灰锁+日期的卡片墙；内容=我们的十刷成就）──
+// ── 电影院隐藏卡：服务器强权自动发放（观影成就达标即入账，兑换码退役）──
 function achDate(ts?: number): string {
   if (!ts) return '';
   const d = new Date(ts);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
-function renderCinemaInto(host: HTMLElement) {
-  host.innerHTML = $t(`
-    <div class="sec-head"><h2>电影院 · 成就兑换</h2><span class="sec-meta">一码一卡</span></div>
-    <div style="color:var(--dim);font-size:13px;line-height:1.8;margin-bottom:12px">
-      成就码在此兑换<span style="color:var(--gold)">隐藏卡</span>（卡面即原片海报），每个码限领一次。
-    </div>
-    <div style="display:flex;gap:10px"><input class="code" id="codeInput" placeholder="输入成就码 TICKET-XXXX-XXXX" />
-    <button id="redeemBtn">兑换</button></div>
-    <div class="pack-cards" id="redeemOut"></div>
-    <div class="ach-head"><h3>成就墙</h3><span class="cnt" id="achCnt"></span></div>
-    <div class="ach-grid" id="achGrid"></div>`);
-  const got = save.cinemaRedeemed.length;
-  $('achCnt').textContent = $tf('已点亮 {0} / {1} 部位面', [got, CINEMA_FILMS.length]);
-  $('achGrid').innerHTML = CINEMA_FILMS.map(f => {
+function cinemaGridHTML(): string {
+  return CINEMA_FILMS.map(f => {
     const c = CARD_BY_ID.get(f.cardId);
     const at = save.cinemaRedeemedAt?.[f.code];
     return $tf(`
@@ -1565,52 +1554,51 @@ function renderCinemaInto(host: HTMLElement) {
         {1}
         <div class="t">《{2}》</div>
         <div class="pl">{3}{4}</div>
-        <div class="cd" title="点击复制成就码" data-code="{5}">🎫 {6}</div>
-        <div class="st">{7}</div>
-      </div>`, [at ? 'got' : 'locked', f.poster ? `<img src="${thumbOf(assetUrl(f.poster))}" alt="${$t(f.title)}" loading="lazy" decoding="async" />` : '', $t(f.title), $t(f.planeName), c ? ` · ${rarityZh(c.rarity)}「${$t(c.name)}」` : '', f.code, f.code, at ? $tf('✦ 解锁于 {0}', [achDate(at)]) : $t('🔒 未点亮 · 码在影院成就页')]);
+        <div class="st">{5}</div>
+      </div>`, [at ? 'got' : 'locked', f.poster ? `<img src="${thumbOf(assetUrl(f.poster))}" alt="${$t(f.title)}" loading="lazy" decoding="async" />` : '', $t(f.title), $t(f.planeName), c ? ` · ${rarityZh(c.rarity)}「${$t(c.name)}」` : '', at ? $tf('✦ 解锁于 {0}', [achDate(at)]) : $t('🔒 未点亮')]);
   }).join('');
-  $('achGrid').onclick = (e) => {
-    const cell = (e.target as HTMLElement).closest('.cd') as HTMLElement | null;
-    if (!cell) return;
-    const code = cell.dataset.code!;
-    navigator.clipboard?.writeText(code).then(
-      () => toast($tf('成就码 {0} 已复制', [code]), 'ok'),
-      () => toast($tf('复制失败，手动记下：{0}', [code]), 'warn'));
-  };
-  const doRedeem = () => {
-    const r = redeemCinemaCode(save, ($('codeInput') as HTMLInputElement).value);
-    if (!r.ok) { toast(r.msg, 'warn'); return; }
-    save = persist(r.save);
-    $('redeemOut').innerHTML = r.cards.map(c => $tf(`
-      <div class="pack-card" style="border-color:var(--r-{0})">
-        {1}
-        <div class="n">{2}</div>
-        <div class="tag" style="color:var(--r-{3})">{4}</div>
-        <div class="tag new">已入收藏</div>
-      </div>`, [c.rarity, c.poster ? `<div class="art"><img class="art-poster" src="${thumbOf(c.poster)}" style="width:60px;border-radius:4px" loading="lazy" decoding="async" /></div>` : '', $t(c.name), c.rarity, rarityZh(c.rarity)])).join('');
-    ($('codeInput') as HTMLInputElement).value = '';
+}
+/** 拉取服务器发放的隐藏卡并入本地收藏：按兑换码幂等，多端各领一次本地存档即自洽 */
+async function syncCinemaGrants(): Promise<number> {
+  if (!netUser) return 0;
+  let added = 0;
+  try {
+    const { grants } = await cinemaGrants();
+    for (const g of grants) {
+      const f = CINEMA_FILMS.find(x => x.filmId === g.filmId);
+      if (!f || save.cinemaRedeemed.includes(f.code)) continue;
+      save = persist({
+        ...save,
+        collection: { ...save.collection, [f.cardId]: (save.collection[f.cardId] ?? 0) + 1 },
+        cinemaRedeemed: [...save.cinemaRedeemed, f.code],
+        cinemaRedeemedAt: { ...save.cinemaRedeemedAt, [f.code]: Date.now() },
+      });
+      added++;
+    }
+  } catch { /* 发放拉不到当下没发，登录/进个人中心会再试 */ }
+  if (added) {
     renderNavWallet();
     refreshStats();
+    if ($('pfStats')) $('pfStats').innerHTML = profileStatsHTML();
     SFX.pack();
-    toast(r.msg, 'ok');
-    // 刷新成就墙点亮状态（保留刚兑换的揭示卡）
-    const got2 = save.cinemaRedeemed.length;
-    $('achCnt').textContent = $tf('已点亮 {0} / {1} 部位面', [got2, CINEMA_FILMS.length]);
-    $('achGrid').innerHTML = CINEMA_FILMS.map(f => {
-      const c = CARD_BY_ID.get(f.cardId);
-      const at = save.cinemaRedeemedAt?.[f.code];
-      return $tf(`
-        <div class="ach-card {0}">
-          {1}
-          <div class="t">《{2}》</div>
-          <div class="pl">{3}{4}</div>
-          <div class="cd" title="点击复制成就码" data-code="{5}">🎫 {6}</div>
-          <div class="st">{7}</div>
-        </div>`, [at ? 'got' : 'locked', f.poster ? `<img src="${thumbOf(assetUrl(f.poster))}" alt="${$t(f.title)}" loading="lazy" decoding="async" />` : '', $t(f.title), $t(f.planeName), c ? ` · ${rarityZh(c.rarity)}「${$t(c.name)}」` : '', f.code, f.code, at ? $tf('✦ 解锁于 {0}', [achDate(at)]) : $t('🔒 未点亮 · 码在影院成就页')]);
-    }).join('');
+    toast($tf('电影院成就到货：{0} 张隐藏卡已入袋', [added]), 'ok');
+  }
+  return added;
+}
+function renderCinemaInto(host: HTMLElement) {
+  host.innerHTML = $t(`
+    <div class="sec-head"><h2>电影院 · 隐藏卡</h2><span class="sec-meta">自动到货</span></div>
+    <div style="color:var(--dim);font-size:13px;line-height:1.8;margin-bottom:14px">
+      隐藏卡由电影院悄悄送来，见到便知。
+    </div>
+    <div class="ach-head"><h3>成就墙</h3><span class="cnt" id="achCnt"></span></div>
+    <div class="ach-grid" id="achGrid"></div>`);
+  const paint = () => {
+    $('achCnt').textContent = $tf('已点亮 {0} / {1} 部位面', [save.cinemaRedeemed.length, CINEMA_FILMS.length]);
+    $('achGrid').innerHTML = cinemaGridHTML();
   };
-  $('redeemBtn').onclick = doRedeem;
-  $('codeInput').onkeydown = (e) => { if (e.key === 'Enter') doRedeem(); };
+  paint();
+  void syncCinemaGrants().then(n => { if (n) paint(); });
 }
 
 // ── 页 4 · 个人中心（Gemini profile 构图：身份横幅+签名卡+数据格+分区）──
@@ -1696,7 +1684,7 @@ function showWelcome() {
     <div style="color:var(--dim);font-size:14px;line-height:1.9;margin-bottom:18px">
       一套 <b style="color:var(--gold)">{0} 张</b>新手牌组已组好，直接开打就行。<br>
       每场固定 100 张进场：你的 {1} 张卡组 ＋ 宇宙借给双方的 {2} 张宇宙卡（双方相同、不占卡组名额）。<br>
-      另外随机抽了 <b style="color:var(--gold)">{3} 张散卡</b>给你——对战赢碎片、开包、找电影院领赠礼码，慢慢攒出自己的卡池。<br>
+      另外随机抽了 <b style="color:var(--gold)">{3} 张散卡</b>给你——对战赢碎片、开包、找电影院收片，慢慢攒出自己的卡池。<br>
       对面坐的都是虚拟玩家（程序代打）——按设定，他们同样是元宇宙玩家的分身，只不过学了真人那套：取网名、攒卡组。打赢一个换一个。
     </div>
     <div class="grid-cards">{4}</div>`, [DECK_SIZE, DECK_SIZE, FIELD_SIZE, cards.length, cards.map(c => `

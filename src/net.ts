@@ -112,6 +112,10 @@ export const logout = () => saveToken('');
 
 export interface ArchItem { id: number; style: string; title: string; body: string; created_at: string }
 /** 我的传说：历次生成的战斗传说（服务端 tcg_scripts 档案，含正文） */
+export function cinemaGrants(): Promise<{ grants: { filmId: string; grantedAt: string }[] }> {
+  return api('/api/tcg/grants');
+}
+
 export async function myScripts(): Promise<ArchItem[]> {
   const r = await api<{ items?: ArchItem[] }>('/api/tcg/scripts');
   return r.items || [];
