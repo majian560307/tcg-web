@@ -815,9 +815,9 @@
   #log .system { color:var(--cyan); }
   #log .enemy { color:#ff8aa6; }
   #log .player { color:#7fffd0; }
-  @media (max-width:1180px) { /* 窄屏让位：日志回到底部横条 */
+  @media (max-width:1180px) { /* 窄屏让位：日志回到底部横条（表头保留——写剧本按钮是入口） */
     #log { position:static; width:auto; max-height:88px; transform:none; clip-path:none; border-radius:0; }
-    #log .lg-head { display:none; }
+    #log .lg-head { display:flex !important; font-size:9px; padding-bottom:1px; margin-bottom:2px; }
     #view-battle { grid-template-rows:1fr auto auto auto; }
   }
   .traps { position:absolute; top:2px; right:2px; color:var(--magenta); font-size:12px; letter-spacing:2px; text-shadow:0 0 8px rgba(255,45,149,.8); }
