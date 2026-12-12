@@ -20,16 +20,7 @@ import {
 import { pfxDebug } from './pfx';
 import { cardArtSVG, minionArtSVG, cardArtHTML } from './art';
 import { playTrack, unlockMusic, battleTrackFor, getMusicOn, setMusicOn } from './music';
-import {
-  type NetUser, type MatchSession, type MatchResult, type LBRow,
-  whoami, login as netLogin, register as netRegister, logout as netLogout,
-  reportResult, fetchLeaderboard, startMatchmaking,
-  roomGet, roomPutState, roomSendAction, roomResult, roomLeave,
-  serializeState, hydrateState, swapMirror, wireEnd, wirePlay, wireAttack, wireHeroPower, wireFusion, applyWire,
-  pullSave, pushSave, adminUsers, adminUserDetail, adminSaveUser, adminResetUser, adminBanUser, adminSetPass,
-  api, scriptStream,
-  type AdminRow, type ScriptFrame,
-} from './net';
+import { adminBanUser, adminResetUser, adminSaveUser, adminSetPass, adminUserDetail, adminUsers, api, applyWire, fetchLeaderboard, hydrateState, login as netLogin, logout as netLogout, myScripts, pullSave, pushSave, register as netRegister, reportResult, roomGet, roomLeave, roomPutState, roomResult, roomSendAction, scriptStream, serializeState, startMatchmaking, swapMirror, type AdminRow, type ArchItem, type LBRow, type MatchResult, type MatchSession, type NetUser, type ScriptFrame, whoami, wireAttack, wireEnd, wireFusion, wireHeroPower, wirePlay } from './net';
 import { bootStart, bootGate, warmIdle } from './boot';
 
 /** 影片海报在 data 里是站根相对路径，得补上站点 base（/tcg/）；否则挂在子目录下全 404 */
@@ -2199,6 +2190,58 @@ async function scriptFromLog(clicked?: HTMLElement | null) {
 const scriptBtnEl = $('scriptBtn');
 if (scriptBtnEl) scriptBtnEl.onclick = (e) => scriptFromLog(e.currentTarget as HTMLElement);
 $('overScriptBtn').onclick = (e) => scriptFromLog(e.currentTarget as HTMLElement);
+
+$('overArchiveBtn').onclick = () => void openArchive();
+if ($('navArch')) $('navArch').onclick = () => void openArchive();
+
+function archDate(s0: string) {
+  const d = new Date(s0.replace(' ', 'T') + 'Z');
+  return isNaN(d.getTime()) ? '' : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+async function openArchive() {
+  let items: ArchItem[];
+  try { items = await myScripts(); } catch (e: any) {
+    if (e?.status === 401) toast($t('先登录电影院账号再进场'), 'warn');
+    else toast(e?.message || $t('传说档案没取回来'), 'warn');
+    return;
+  }
+  const ovl = document.createElement('div');
+  ovl.className = 'scriptOvl';
+  const panel = document.createElement('div');
+  panel.className = 'archPanel';
+  panel.innerHTML = `<h3>${$t('我的传说')}</h3><div class="archList">`
+    + (items.length ? items.map((it, i) => `<button type="button" class="archRow" data-i="${i}"><span class="at">${esc(it.title || $t('无题一页'))}</span><span class="as">${esc(it.style || '')}</span><span class="ad">${archDate(it.created_at)}</span></button>`).join('')
+      : `<div class="archEmpty">${$t('还没有一页传说——打完一局点「战斗传说」让神谕师落笔')}</div>`)
+    + `</div><button type="button" class="archClose" data-act="close">${$t('收起')}</button>`;
+  ovl.appendChild(panel);
+  document.body.appendChild(ovl);
+  const close = () => ovl.remove();
+  ovl.addEventListener('click', (ev) => {
+    const t = ev.target as HTMLElement;
+    if (t === ovl || t.dataset.act === 'close') return close();
+    const row = (t as HTMLElement).closest('.archRow') as HTMLElement | null;
+    if (row) showArchView(items[Number(row.dataset.i)], close);
+  });
+}
+function showArchView(it: ArchItem, onBack: () => void) {
+  const ovl = document.createElement('div');
+  ovl.className = 'scriptOvl';
+  ovl.style.zIndex = '130';
+  ovl.innerHTML = `<div class="scriptPage"><div class="seal">${$t('神谕师')}</div>`
+    + `<div class="stag">${esc(it.style || '')}</div><pre>${it.body ? esc(it.body) : $t('这一页正文没存下来——那是存档上线前的老传说了')}</pre>`
+    + `<div class="sfoot"><span style="flex:1">${archDate(it.created_at)}</span>`
+    + `<button type="button" data-act="copy">${$t('复制文本')}</button>`
+    + `<button type="button" class="ghost" data-act="back">${$t('返回')}</button></div>`;
+  document.body.appendChild(ovl);
+  ovl.addEventListener('click', (ev) => {
+    const t = ev.target as HTMLElement;
+    if (t === ovl) { ovl.remove(); onBack(); }
+    else if (t.dataset.act === 'back') ovl.remove();
+    else if (t.dataset.act === 'copy') {
+      navigator.clipboard?.writeText(it.body).then(() => { t.textContent = $t('已复制'); }, () => {});
+    }
+  });
+}
 
 $('navLang').onclick = () => {
   const i = LOCALES.findIndex((l) => l.id === curLocale());

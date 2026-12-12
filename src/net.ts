@@ -110,6 +110,13 @@ export async function whoami(): Promise<NetUser | null> {
 }
 export const logout = () => saveToken('');
 
+export interface ArchItem { id: number; style: string; title: string; body: string; created_at: string }
+/** 我的传说：历次生成的战斗传说（服务端 tcg_scripts 档案，含正文） */
+export async function myScripts(): Promise<ArchItem[]> {
+  const r = await api<{ items?: ArchItem[] }>('/api/tcg/scripts');
+  return r.items || [];
+}
+
 // ────────── 存档上云（与电影院 App 共用 /api/save；云端是权威，本地是缓存）──────────
 export interface CloudSave { data: any; updated_at: string | null }
 
