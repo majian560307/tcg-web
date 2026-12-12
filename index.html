@@ -1378,6 +1378,8 @@
 
 
 
+
+
 /* ═════ 赛博包边皮肤 2026-12-12（桌面「包边原型」验收方案移植）═════
    零 DOM 改动：::before=下半渐黑遮罩(立绘通铺上直接浮字，原型 artShade→CSS 以适应可变宽高比)；
    ::after=包边 SVG data-URI（六档金属渐变；手牌/图鉴/开包走简化 LOD，去冠饰电路纹防拉伸变形）；
@@ -1445,6 +1447,7 @@
   position:absolute; inset:0; width:100%; height:100%; max-height:none; object-fit:cover; border-radius:2px; border:0;
 }
 .gcard .art img.art-poster { width:100%; height:100%; max-height:none; object-fit:cover; border-radius:2px; }
+.gcard .art { bottom:2.5% !important; }  /* 立绘铺满整卡：下半部=渐黑过渡后的立绘，而非卡底板 */
 /* —— 文字浮在暗部上（自下往上叠：数值牌→状态→描述→卡名）—— */
 .card>.cost, .card>.n, .card>.d, .card>.sk, .card>.s { position:absolute; z-index:4; }
 .card>.n {
