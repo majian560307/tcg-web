@@ -77,7 +77,7 @@ export function applyEffect(
     case 'Heal5': {
       const heal = Math.round(baseVal * envHealMult(st, ctx.healChannel));
       me.health = Math.min(me.maxHealth, me.health + heal);
-      logLine(st, side, $tf('{0}分身获得 {1} 点治疗。', [sideName(side), heal]));
+      logLine(st, side, $tf('{0}获得 {1} 点治疗。', [sideName(side), heal]));
       (st.fxq ??= []).push({ t: 'heal', side, v: heal });
       break;
     }
@@ -87,7 +87,7 @@ export function applyEffect(
       // 火山环境：名字含 fire 的牌 +2（C# 1416 行原文如此）
       if (env?.id === 'Vulcano' && /fire|flame|blaze|cinder|inferno|spark/i.test(card.id ?? '')) dmg += 2; // 原 C# 按名字含 fire 判定；改按 id，免得翻译后失效
       foe.health -= dmg;
-      logLine(st, side, $tf('{0}对敌方分身造成 {1} 点伤害。', [sideName(side), dmg]));
+      logLine(st, side, $tf('{0}对敌方玩家造成 {1} 点伤害。', [sideName(side), dmg]));
       (st.fxq ??= []).push({ t: 'strike', side, v: dmg, from: null, to: 'hero' });
       break;
     }

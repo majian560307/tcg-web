@@ -841,5 +841,10 @@
  "等房主把牌桌推过来…": "Waiting for the host to push the table over…",
  "对方的卡组一直没进场": "Their deck never arrived",
  "对方的牌桌还没推过来，再等等…": "Their table hasn't arrived yet — hang on…",
- "对方的牌桌一直没推过来": "Their table never arrived"
+ "对方的牌桌一直没推过来": "Their table never arrived",
+ "不能直打玩家！必须先摧毁拥有嘲讽的敌方角色。": "Can't hit the player directly! Destroy the enemy Taunt minion first.",
+ "「{0}」直击{1}，造成 {2} 点伤害！": "\"{0}\" strikes {1} directly for {2} damage!",
+ "吸血：{0}回复 {1} 点。": "Lifesteal: {0} heals {1}.",
+ "{0}获得 {1} 点治疗。": "{0} heals {1}.",
+ "{0}对敌方玩家造成 {1} 点伤害。": "{0} deals {1} damage to the enemy player."
 }

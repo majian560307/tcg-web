@@ -122,7 +122,7 @@ export function attack(st: BattleState, side: Side, attackerIndex: number, targe
 
   if (target === 'hero') {
     if (taunts.length > 0) {
-      logLine(st, 'system', $t('不能直打分身！必须先摧毁拥有嘲讽的敌方角色。'));
+      logLine(st, 'system', $t('不能直打玩家！必须先摧毁拥有嘲讽的敌方角色。'));
       return false;
     }
     fireSkills(st, side, 'onAttack', atk, { target: 'hero' }); // 技能先于伤害（可加攻）
@@ -131,7 +131,7 @@ export function attack(st: BattleState, side: Side, attackerIndex: number, targe
     // 直打英雄
     foe.health -= atk.attack;
     healLifesteal(st, side, atk.attack, atk, 'hero');
-    logLine(st, side, $tf('「{0}」攻击{1}分身，造成 {2} 点伤害！', [$t(atk.name), sideName(foeSide), atk.attack]));
+    logLine(st, side, $tf('「{0}」直击{1}，造成 {2} 点伤害！', [$t(atk.name), sideName(foeSide), atk.attack]));
     if (foe.health <= 0) { checkGameOver(st); afterAttack(atk); return true; }
     fireSkills(st, foeSide, 'onHeroDamaged', null, { attacker: atk }); // 受击方技能
     cleanupDeaths(st);
@@ -200,7 +200,7 @@ function healLifesteal(st: BattleState, side: Side, dmg: number, source?: Minion
   const p = st[side];
   const before = p.health;
   p.health = Math.min(p.maxHealth, p.health + dmg);
-  logLine(st, side, $tf('吸血：{0}分身回复 {1} 点。', [sideName(side), dmg]));
+  logLine(st, side, $tf('吸血：{0}回复 {1} 点。', [sideName(side), dmg]));
   // 演出：红色粒子从被打的目标一路吸进自己血条（实回值，满血时不虚标）
   (st.fxq ??= []).push({ t: 'lifesteal', side, v: p.health - before, from: victim });
 }
