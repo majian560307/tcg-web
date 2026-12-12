@@ -1099,7 +1099,7 @@ function showCardModal(c: CardDef, opts: { preview?: boolean } = {}) {
         <span><button id="cmAdd" {7}>进牌组 +1</button>
         <button id="cmDel" {8}>移出 −1</button></span>
       </div>
-    </div>`, [own, MAX_COPIES, inDeck, film ? $t(' · <span style="color:var(--gold)">不在抽卡池，凭成就码兑换</span>') : '', hidden
+    </div>`, [own, MAX_COPIES, inDeck, film ? $t(' · <span style="color:var(--gold)">不在抽卡池</span>') : '', hidden
             ? $t('<span style="color:var(--gold);font-size:12.5px;letter-spacing:.04em">院线隐藏卡 · 不可合成 / 不可分解</span>')
             : $tf(`<button id="cmCraft" {0} title="{1}">合成 💎{2}</button>
           <button id="cmDispel" {3}>分解 +💎{4}</button>`, [craftable ? '' : 'disabled', craftable ? '' : $tf('粉尘不足 💎{0}', [CRAFT_COST[c.rarity]]), CRAFT_COST[c.rarity], own ? '' : 'disabled', DISCARD_GAIN[c.rarity]]), save.deck.length, DECK_SIZE, inDeck >= Math.min(own, MAX_COPIES) || save.deck.length >= DECK_SIZE ? 'disabled' : '', inDeck ? '' : 'disabled']);
@@ -1241,8 +1241,8 @@ const RULE_SECS: RuleSec[] = [
       </ul>
       <h3>合成 / 分解</h3>
       <p>重复卡分解成粉尘，粉尘合成缺的卡：稀有度越高，合成越贵、分解越赚。同名卡最多带 2 份。</p>
-      <h3>隐藏卡（影院限定）</h3>
-      <p>隐藏卡<b>抽不到、合不了、也分不掉</b>。唯一入口是去平行宇宙电影院看片，同一部片刷满 10 次解锁成就码，用成就码在个人中心兑换——数值比同费金卡高一档（+1/+1）。</p>`),
+      <h3>隐藏卡</h3>
+      <p>隐藏卡<b>抽不到、合不了、也分不掉</b>。怎么来的不写在这儿——数值比同费金卡高一档（+1/+1）。</p>`),
   },
   {
     id: 'online', label: $t('联机与分身'), html: $t(`
@@ -1297,7 +1297,7 @@ function renderCollectionPage() {
   const owned = COLLECTIBLE.filter(c => (save.collection[c.id] ?? 0) > 0);
   host.innerHTML = $tf(`
     <div class="home-card">
-      <div class="sec-head"><h2>全卡图鉴</h2><span class="sec-meta">点卡看详情：合成 💎→收藏 / 分解 收藏→💎 / 进牌组（隐藏卡只能院线成就码兑换）</span></div>
+      <div class="sec-head"><h2>全卡图鉴</h2><span class="sec-meta">点卡看详情：合成 💎→收藏 / 分解 收藏→💎 / 进牌组</span></div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
         <span style="font-size:12px;color:var(--dim);font-family:Consolas,monospace">图鉴 <b style="color:var(--cyan);font-size:16px">{0}</b> / {1}</span>
         <span style="font-size:12px;color:var(--dim)">{2}%</span>
@@ -1546,9 +1546,9 @@ function achDate(ts?: number): string {
 }
 function renderCinemaInto(host: HTMLElement) {
   host.innerHTML = $t(`
-    <div class="sec-head"><h2>电影院 · 成就兑换</h2><span class="sec-meta">十刷成就码 → 隐藏卡</span></div>
+    <div class="sec-head"><h2>电影院 · 成就兑换</h2><span class="sec-meta">一码一卡</span></div>
     <div style="color:var(--dim);font-size:13px;line-height:1.8;margin-bottom:12px">
-      在<span style="color:var(--gold)">平行宇宙电影院</span>把同一部片看到 <b style="color:var(--gold)">10 次</b>，自动获得观影成就，成就码在此兑换该片的<span style="color:var(--gold)">隐藏卡</span>（卡面即原片海报）。每个码只能领一次。
+      成就码在此兑换<span style="color:var(--gold)">隐藏卡</span>（卡面即原片海报），每个码限领一次。
     </div>
     <div style="display:flex;gap:10px"><input class="code" id="codeInput" placeholder="输入成就码 TICKET-XXXX-XXXX" />
     <button id="redeemBtn">兑换</button></div>
