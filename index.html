@@ -800,6 +800,17 @@
   #log .lg-head { display:flex; align-items:center; gap:8px; }
   #scriptBtn { margin-left:auto; font:600 9px var(--font-head); letter-spacing:.14em; color:#16110a; background:linear-gradient(180deg,#f2d68c,#c99a3d); border:0; border-radius:3px; padding:4px 8px; cursor:pointer; white-space:nowrap; }
   #scriptBtn:disabled { opacity:.55; cursor:wait; }
+  .topupOvl { position:fixed; inset:0; background:rgba(4,4,10,.78); backdrop-filter:blur(3px); display:flex; align-items:center; justify-content:center; z-index:121; }
+  .topupCard { width:min(300px,86vw); background:linear-gradient(170deg,#141824,#0c0f18); border:1px solid rgba(201,154,61,.5); border-radius:10px; padding:18px 20px 14px; text-align:center; color:#e8e2d2; }
+  .tp-t { font-family:"Noto Serif SC","Songti SC",serif; font-weight:700; font-size:17px; color:#f2d68c; letter-spacing:.08em; }
+  .tp-s { color:#8b8fa3; font-size:11px; margin:3px 0 12px; }
+  .tp-p { display:flex; align-items:center; gap:8px; width:100%; margin:6px 0; padding:9px 12px; background:#1a1f2e; border:1px solid rgba(201,154,61,.32); border-radius:6px; color:#e8e2d2; font-size:13px; font-weight:600; cursor:pointer; }
+  .tp-p:hover { border-color:#c99a3d; background:#20263a; }
+  .tp-p b { font-family:"Noto Serif SC",serif; font-size:20px; color:#f2d68c; }
+  .tp-p span { color:#8b8fa3; font-size:10px; }
+  .tp-p i { margin-left:auto; font-style:normal; color:#f2d68c; font-weight:700; }
+  .tp-n { color:#63697f; font-size:10px; margin:9px 0 8px; }
+  .topupCard .ghost { background:none; border:1px solid #3a3f52; color:#8b8fa3; border-radius:5px; padding:4px 16px; cursor:pointer; font-size:11px; }
   .scriptOvl { position:fixed; inset:0; background:rgba(4,4,10,.82); backdrop-filter:blur(3px); display:flex; align-items:center; justify-content:center; z-index:120; }
   .scriptPage { position:relative; display:flex; flex-direction:column; max-width:600px; width:92%; max-height:86vh; background:#f6efdb; color:#191309; padding:30px 36px 22px; font-family:"Noto Serif SC","Songti SC",SimSun,serif; box-shadow:0 30px 80px rgba(0,0,0,.65); }
   .scriptPage::before { content:""; position:absolute; inset:7px; border:1px solid rgba(25,19,9,.28); pointer-events:none; }
@@ -1752,7 +1763,7 @@
     <button id="fleeBtn">逃跑</button>
   </div>
   <span id="hint"></span>
-  <div id="log"><div class="lg-head">REPLAY_LOG // 对局回放<button id="scriptBtn" type="button">🎭 写一页剧本 · 1 通证</button></div><div id="logBody"></div></div>
+  <div id="log"><div class="lg-head">REPLAY_LOG // 对局回放<button id="scriptBtn" type="button">🎬 开一场平行首映 · 1通证</button></div><div id="logBody"></div></div>
   <div id="over"><div class="box"><h1 id="overT"></h1><p id="overD"></p><p id="overR" style="color:var(--gold);margin-top:8px"></p><div class="btns"><button id="overHistBtn">看复盘</button><button id="againBtn">再来一局</button><button id="homeBtn">返回大厅</button></div></div></div>
 </div>
 

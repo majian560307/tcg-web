@@ -24,7 +24,7 @@ export function setServerBase(u: string) {
 }
 
 // ────────── 账号 ──────────
-export interface NetUser { id: number; email: string; name: string; emailVerified?: boolean; isAdmin?: boolean }
+export interface NetUser { id: number; email: string; name: string; emailVerified?: boolean; isAdmin?: boolean; tokens?: number }
 
 export const loadToken = () => localStorage.getItem('tcg_token') || '';
 export const saveToken = (t: string) => t ? localStorage.setItem('tcg_token', t) : localStorage.removeItem('tcg_token');
