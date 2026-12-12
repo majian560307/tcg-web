@@ -813,6 +813,9 @@
   .topupCard .ghost { background:none; border:1px solid #3a3f52; color:#8b8fa3; border-radius:5px; padding:4px 16px; cursor:pointer; font-size:11px; }
   .scriptOvl { position:fixed; inset:0; background:rgba(4,4,10,.82); backdrop-filter:blur(3px); display:flex; align-items:center; justify-content:center; z-index:120; }
   .scriptPage { position:relative; display:flex; flex-direction:column; max-width:600px; width:92%; max-height:86vh; background:#f6efdb; color:#191309; padding:30px 36px 22px; font-family:"Noto Serif SC","Songti SC",SimSun,serif; box-shadow:0 30px 80px rgba(0,0,0,.65); }
+  .ls-tip { color:#9a8f77; display:block; padding-top:2px; }
+  .ls-cur { font-style:normal; color:#8a1f1f; animation:lsBlink 1s steps(1,end) infinite; }
+  @keyframes lsBlink { 50% { opacity:0; } }
   .scriptPage::before { content:""; position:absolute; inset:7px; border:1px solid rgba(25,19,9,.28); pointer-events:none; }
   .scriptPage .seal { position:absolute; top:14px; right:16px; width:44px; height:44px; border:2px solid #a3261f; color:#a3261f; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; letter-spacing:.1em; transform:rotate(14deg); opacity:.85; z-index:2; }
   .scriptPage .stag { flex:0 0 auto; display:inline-block; align-self:flex-start; background:#191309; color:#f6efdb; font-size:10px; letter-spacing:.2em; padding:3px 9px; margin-bottom:14px; }

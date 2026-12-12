@@ -27,8 +27,8 @@ import {
   roomGet, roomPutState, roomSendAction, roomResult, roomLeave,
   serializeState, hydrateState, swapMirror, wireEnd, wirePlay, wireAttack, wireHeroPower, wireFusion, applyWire,
   pullSave, pushSave, adminUsers, adminUserDetail, adminSaveUser, adminResetUser, adminBanUser, adminSetPass,
-  api,
-  type AdminRow,
+  api, scriptStream,
+  type AdminRow, type ScriptFrame,
 } from './net';
 import { bootStart, bootGate, warmIdle } from './boot';
 
@@ -2121,34 +2121,7 @@ async function switchLang(l: Locale) {
 }
 
 /** 战报 → 神谕师：一键把战斗记录写成剧本一页（随机风格，服务端扣 1 通证，失败不扣） */
-async function scriptFromLog() {
-  const btn = $('scriptBtn') as HTMLButtonElement;
-  if (!btn || btn.disabled) return;
-  if (!st || st.log.length < 3) { toast($t('战斗记录太短，先打满两个回合再写'), 'warn'); return; }
-  btn.disabled = true;
-  const label = btn.textContent || '';
-  btn.textContent = $t('神谕师落笔中…');
-  try {
-    const r = await api('/api/tcg/script', { method: 'POST', body: { lines: st.log.map((x) => x.text) } });
-    showScriptPage(r);
-  } catch (e: any) {
-    if (e?.status === 401) toast($t('先登录电影院账号再进场'), 'warn');
-    else if (e?.status === 402) toast($t('通证不足，去影院大厅补一张'), 'warn');
-    else toast(e?.message || $t('神谕师没接住这单'), 'warn');
-  } finally {
-    btn.disabled = false;
-    btn.textContent = label;
-  }
-}
-
-function showScriptPage(r: { style: string; title: string; script: string; tokens: number }) {
-  const ovl = document.createElement('div');
-  ovl.className = 'scriptOvl';
-  ovl.innerHTML = `<div class="scriptPage"><div class="seal">${$t('神谕师')}</div>`
-    + `<div class="stag">${esc(r.style)}</div><pre>${esc(r.script)}</pre>`
-    + `<div class="sfoot"><span style="flex:1">${$tf('已消耗 1 通证 · 剩余 {0}', [r.tokens])}</span>`
-    + `<button type="button" data-act="copy">${$t('复制文本')}</button>`
-    + `<button type="button" class="ghost" data-act="close">${$t('收起')}</button></div></div>`;
+function bindScriptPage(ovl: HTMLElement, r: { script: string }) {
   ovl.addEventListener('click', (ev) => {
     const t = ev.target as HTMLElement;
     if (t === ovl) ovl.remove();
@@ -2157,7 +2130,67 @@ function showScriptPage(r: { style: string; title: string; script: string; token
       navigator.clipboard?.writeText(r.script).then(() => { t.textContent = $t('已复制'); }, () => {});
     }
   });
+}
+function finishScriptPage(ovl: HTMLElement, r: { style: string; title: string; script: string; tokens: number }) {
+  const page = ovl.querySelector('.scriptPage') as HTMLElement;
+  page.innerHTML = `<div class="seal">${$t('神谕师')}</div>`
+    + `<div class="stag">${esc(r.style)}</div><pre>${esc(r.script)}</pre>`
+    + `<div class="sfoot"><span style="flex:1">${$tf('已消耗 1 通证 · 剩余 {0}', [r.tokens])}</span>`
+    + `<button type="button" data-act="copy">${$t('复制文本')}</button>`
+    + `<button type="button" class="ghost" data-act="close">${$t('收起')}</button></div>`;
+}
+function showScriptPage(r: { style: string; title: string; script: string; tokens: number }) {
+  const ovl = document.createElement('div');
+  ovl.className = 'scriptOvl';
+  ovl.innerHTML = `<div class="scriptPage"></div>`;
   document.body.appendChild(ovl);
+  finishScriptPage(ovl, r);
+  bindScriptPage(ovl, r);
+}
+async function scriptFromLog() {
+  const btn = $('scriptBtn') as HTMLButtonElement;
+  if (!btn || btn.disabled) return;
+  if (!st || st.log.length < 3) { toast($t('战斗记录太短，先打满两个回合再写'), 'warn'); return; }
+  btn.disabled = true;
+  const label = btn.textContent || '';
+  btn.textContent = $t('神谕师落笔中…');
+  // 直播中的传说页：放映厅开场 → 陪伴文案 → 逐字落笔 → 末帧定稿
+  const ovl = document.createElement('div');
+  ovl.className = 'scriptOvl';
+  ovl.innerHTML = `<div class="scriptPage"><div class="seal">${$t('神谕师')}</div>`
+    + `<div class="stag"></div><pre><span class="ls-body"></span><span class="ls-tip">${$t('放映机升温中…')}</span><i class="ls-cur">&#9612;</i></pre></div>`;
+  document.body.appendChild(ovl);
+  const stag = ovl.querySelector('.stag') as HTMLElement;
+  const bodyEl = ovl.querySelector('.ls-body') as HTMLElement;
+  const tipEl = ovl.querySelector('.ls-tip') as HTMLElement;
+  let live = '';
+  try {
+    const r = await scriptStream(st.log.map((x) => x.text), (f: ScriptFrame) => {
+      if (f.t === 'token') {
+        live += f.d || '';
+        bodyEl.textContent = live;
+        if (tipEl.style.display !== 'none') tipEl.style.display = 'none';
+      } else if (f.t === 'tip' || f.t === 'beat') {
+        if (!live) { tipEl.textContent = f.d || ''; tipEl.style.display = ''; }
+      }
+    });
+    if (r.ok && r.script) {
+      finishScriptPage(ovl, r as { style: string; title: string; script: string; tokens: number });
+      bindScriptPage(ovl, { script: r.script });
+    } else {
+      ovl.remove();
+      toast(r.error || $t('神谕师没接住这单'), 'warn');
+    }
+  } catch (e: any) {
+    ovl.remove();
+    if (e?.status === 401) toast($t('先登录电影院账号再进场'), 'warn');
+    else if (e?.status === 402) toast($t('通证不足，去影院大厅补一张'), 'warn');
+    else toast(e?.message || $t('神谕师没接住这单'), 'warn');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+    void stag;
+  }
 }
 
 const scriptBtnEl = $('scriptBtn');

@@ -29,6 +29,48 @@ export interface NetUser { id: number; email: string; name: string; emailVerifie
 export const loadToken = () => localStorage.getItem('tcg_token') || '';
 export const saveToken = (t: string) => t ? localStorage.setItem('tcg_token', t) : localStorage.removeItem('tcg_token');
 
+export interface ScriptFrame { t?: string; d?: string; ok?: boolean; style?: string; title?: string; script?: string; tokens?: number; error?: string; message?: string }
+/** 战斗传说：NDJSON 直播流（tip/beat 陪伴帧 + token 逐字帧 + 末帧权威结果；非流式网关退化为单末帧也能吃） */
+export async function scriptStream(lines: string[], onFrame: (f: ScriptFrame) => void): Promise<ScriptFrame> {
+  const headers: Record<string, string> = { 'content-type': 'application/json' };
+  const t = loadToken();
+  if (t) headers.Authorization = `Bearer ${t}`;
+  let r: Response;
+  try {
+    r = await fetch(serverBase() + '/api/tcg/script', { method: 'POST', headers, body: JSON.stringify({ lines, stream: 1 }) });
+  } catch {
+    throw new Error($t('连不上账号中心（检查网络或服务地址）'));
+  }
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
+    throw Object.assign(new Error(err.error || err.msg || `HTTP ${r.status}`), { status: r.status, payload: err });
+  }
+  const reader = r.body!.getReader();
+  const dec = new TextDecoder();
+  let buf = '';
+  let final: ScriptFrame | null = null;
+  const eat = (ln: string) => {
+    if (!ln.trim()) return;
+    let o: ScriptFrame;
+    try { o = JSON.parse(ln); } catch { return; }
+    if (o.t) onFrame(o);
+    else final = o;
+  };
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    const k = buf.lastIndexOf('\n');
+    if (k < 0) continue;
+    const whole = buf.slice(0, k);
+    buf = buf.slice(k + 1);
+    for (const ln of whole.split('\n')) eat(ln);
+  }
+  if (buf.trim()) eat(buf);
+  if (!final) throw Object.assign(new Error($t('流中断了（未扣费，再试一次）')), { status: 0 });
+  return final;
+}
+
 export async function api<T = any>(path: string, opts: { method?: string; body?: any; auth?: boolean } = {}): Promise<T> {
   const headers: Record<string, string> = { 'content-type': 'application/json' };
   if (opts.auth !== false) {
