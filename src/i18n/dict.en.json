@@ -846,5 +846,15 @@
  "「{0}」直击{1}，造成 {2} 点伤害！": "\"{0}\" strikes {1} directly for {2} damage!",
  "吸血：{0}回复 {1} 点。": "Lifesteal: {0} heals {1}.",
  "{0}获得 {1} 点治疗。": "{0} heals {1}.",
- "{0}对敌方玩家造成 {1} 点伤害。": "{0} deals {1} damage to the enemy player."
+ "{0}对敌方玩家造成 {1} 点伤害。": "{0} deals {1} damage to the enemy player.",
+ "🎭 写一页剧本 · 1 通证": "🎭 Write a one-page script · 1 token",
+ "神谕师落笔中…": "The Oracle is writing…",
+ "战斗记录太短，先打满两个回合再写": "Battle log too short — play two full rounds first",
+ "通证不足": "Not enough tokens",
+ "神谕师没接住这单": "The Oracle dropped this one",
+ "神谕师": "The Oracle",
+ "已消耗 1 通证 · 剩余 {0}": "Spent 1 token · {0} left",
+ "复制文本": "Copy text",
+ "收起": "Close",
+ "已复制": "Copied"
 }

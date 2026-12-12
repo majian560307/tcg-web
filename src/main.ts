@@ -27,6 +27,7 @@ import {
   roomGet, roomPutState, roomSendAction, roomResult, roomLeave,
   serializeState, hydrateState, swapMirror, wireEnd, wirePlay, wireAttack, wireHeroPower, wireFusion, applyWire,
   pullSave, pushSave, adminUsers, adminUserDetail, adminSaveUser, adminResetUser, adminBanUser, adminSetPass,
+  api,
   type AdminRow,
 } from './net';
 import { bootStart, bootGate, warmIdle } from './boot';
@@ -2118,6 +2119,49 @@ async function switchLang(l: Locale) {
   repaintAll();
   toast(LOCALES.find((x) => x.id === l)!.label);
 }
+
+/** 战报 → 神谕师：一键把战斗记录写成剧本一页（随机风格，服务端扣 1 通证，失败不扣） */
+async function scriptFromLog() {
+  const btn = $('scriptBtn') as HTMLButtonElement;
+  if (!btn || btn.disabled) return;
+  if (!st || st.log.length < 3) { toast($t('战斗记录太短，先打满两个回合再写'), 'warn'); return; }
+  btn.disabled = true;
+  const label = btn.textContent || '';
+  btn.textContent = $t('神谕师落笔中…');
+  try {
+    const r = await api('/api/tcg/script', { method: 'POST', body: { lines: st.log.map((x) => x.text) } });
+    showScriptPage(r);
+  } catch (e: any) {
+    if (e?.status === 401) toast($t('先登录电影院账号再进场'), 'warn');
+    else if (e?.status === 402) toast($t('通证不足'), 'warn');
+    else toast(e?.message || $t('神谕师没接住这单'), 'warn');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+}
+
+function showScriptPage(r: { style: string; title: string; script: string; tokens: number }) {
+  const ovl = document.createElement('div');
+  ovl.className = 'scriptOvl';
+  ovl.innerHTML = `<div class="scriptPage"><div class="seal">${$t('神谕师')}</div>`
+    + `<div class="stag">${esc(r.style)}</div><pre>${esc(r.script)}</pre>`
+    + `<div class="sfoot"><span style="flex:1">${$tf('已消耗 1 通证 · 剩余 {0}', [r.tokens])}</span>`
+    + `<button type="button" data-act="copy">${$t('复制文本')}</button>`
+    + `<button type="button" class="ghost" data-act="close">${$t('收起')}</button></div></div>`;
+  ovl.addEventListener('click', (ev) => {
+    const t = ev.target as HTMLElement;
+    if (t === ovl) ovl.remove();
+    else if (t.dataset.act === 'close') ovl.remove();
+    else if (t.dataset.act === 'copy') {
+      navigator.clipboard?.writeText(r.script).then(() => { t.textContent = $t('已复制'); }, () => {});
+    }
+  });
+  document.body.appendChild(ovl);
+}
+
+const scriptBtnEl = $('scriptBtn');
+if (scriptBtnEl) scriptBtnEl.onclick = scriptFromLog;
 
 $('navLang').onclick = () => {
   const i = LOCALES.findIndex((l) => l.id === curLocale());

@@ -796,6 +796,20 @@
             mask-image:linear-gradient(180deg,transparent 0,#000 17px,#000 calc(100% - 26px),transparent 100%);
   }
   #logBody::-webkit-scrollbar { width:0; height:0; }
+  /* 战报→神谕师：写剧本按钮 + 剧本页（纸面反色，与赛博UI对撞） */
+  #log .lg-head { display:flex; align-items:center; gap:8px; }
+  #scriptBtn { margin-left:auto; font:600 9px var(--font-head); letter-spacing:.14em; color:#16110a; background:linear-gradient(180deg,#f2d68c,#c99a3d); border:0; border-radius:3px; padding:4px 8px; cursor:pointer; white-space:nowrap; }
+  #scriptBtn:disabled { opacity:.55; cursor:wait; }
+  .scriptOvl { position:fixed; inset:0; background:rgba(4,4,10,.82); backdrop-filter:blur(3px); display:flex; align-items:center; justify-content:center; z-index:120; }
+  .scriptPage { position:relative; max-width:600px; width:92%; max-height:86vh; overflow:auto; background:#f6efdb; color:#191309; padding:30px 36px 22px; font-family:"Noto Serif SC","Songti SC",SimSun,serif; box-shadow:0 30px 80px rgba(0,0,0,.65); }
+  .scriptPage::before { content:""; position:absolute; inset:7px; border:1px solid rgba(25,19,9,.28); pointer-events:none; }
+  .scriptPage .seal { position:absolute; top:14px; right:16px; width:44px; height:44px; border:2px solid #a3261f; color:#a3261f; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; letter-spacing:.1em; transform:rotate(14deg); opacity:.85; }
+  .scriptPage .stag { display:inline-block; background:#191309; color:#f6efdb; font-size:10px; letter-spacing:.2em; padding:3px 9px; margin-bottom:14px; }
+  .scriptPage pre { white-space:pre-wrap; word-break:break-word; font-family:inherit; font-size:14px; line-height:1.95; margin:0; }
+  .scriptPage .sfoot { display:flex; align-items:center; gap:10px; margin-top:18px; border-top:1px dashed rgba(25,19,9,.4); padding-top:12px; font-size:11px; color:#5a4c33; }
+  .scriptPage .sfoot button { font-family:inherit; font-size:12px; background:#191309; color:#f6efdb; border:0; padding:6px 14px; cursor:pointer; letter-spacing:.1em; }
+  .scriptPage .sfoot button.ghost { background:transparent; color:#191309; border:1px solid #191309; }
+  @media (max-width:760px) { .scriptPage { padding:22px 18px 16px; } .scriptPage pre { font-size:13px; line-height:1.85; } }
   #log .lg-head { flex:0 0 auto; color:var(--cyan); font-size:10px; letter-spacing:2px; border-bottom:1px solid var(--line); padding-bottom:3px; margin-bottom:4px; }
   #log div { padding:1px 0; font-family:"Consolas",monospace; }
   #log .system { color:var(--cyan); }
@@ -1737,7 +1751,7 @@
     <button id="fleeBtn">逃跑</button>
   </div>
   <span id="hint"></span>
-  <div id="log"><div class="lg-head">REPLAY_LOG // 对局回放</div><div id="logBody"></div></div>
+  <div id="log"><div class="lg-head">REPLAY_LOG // 对局回放<button id="scriptBtn" type="button">🎭 写一页剧本 · 1 通证</button></div><div id="logBody"></div></div>
   <div id="over"><div class="box"><h1 id="overT"></h1><p id="overD"></p><p id="overR" style="color:var(--gold);margin-top:8px"></p><div class="btns"><button id="overHistBtn">看复盘</button><button id="againBtn">再来一局</button><button id="homeBtn">返回大厅</button></div></div></div>
 </div>
 
