@@ -27,8 +27,8 @@ export const GACHA_POOL: CardDef[] = COLLECTIBLE.filter((c) => !isCinemaCard(c))
 // 内部字段仍叫 gold（存档兼容），对外 UI 一律显示「碎片」。锚点：20 碎片 = 1 张卡。
 export const PACK_COST = 100; // 一包（5 张）= 100 碎片
 export const PACK_SIZE = 5;
-export const WIN_GOLD = 120; // 胜利奖励
-export const LOSS_GOLD = 60; // 失败安慰（减半，别让玩家白打）
+export const WIN_GOLD = 12; // 胜利奖励（12-13 经济改轨：120→12）
+export const LOSS_GOLD = 0; // 失败安慰取消（12-13 只有赢才给）
 
 /**
  * 统一保底：按「张」计数，不按包。
@@ -173,7 +173,7 @@ export function grantNewbieGift(s: SaveData, rng: () => number = Math.random): S
   for (const id of picks) next.collection[id] = (next.collection[id] ?? 0) + 1;
   next.welcomeCards = [...picks];
   next.deck = starterDeckIds();
-  next.gold = PACK_COST * 2 + WIN_GOLD; // 320 碎片：够开 3 包 + 余量
+  next.gold = PACK_COST * 2 + 120; // 320 碎片：够开 3 包 + 余量（固定值，与胜奖脱钩）
   next.dust = 300; // 够合成一张稀有体验合成机制
   next.onboarded = true;
   return next;
@@ -314,7 +314,7 @@ export function redeemCinemaCode(s: SaveData, code: string): CinemaResult {
   return { ok: true, save: next, msg: $tf('院线成就达成，领取隐藏卡 {0} 张', [cards.length]), cards };
 }
 
-// ── 对战结算：胜/负发碎片（120/60）+ 落一条复盘档案（最多留 20 场）──
+// ── 对战结算：胜/负发碎片（12/0，只有赢才给）+ 落一条复盘档案（最多留 20 场）──
 export function recordMatch(s: SaveData, won: boolean, rec?: { opp: string; turns: number; log: { side: string; text: string }[] }): SaveData {
   const gold = won ? WIN_GOLD : LOSS_GOLD;
   const next: SaveData = { ...s, wins: s.wins + (won ? 1 : 0), losses: s.losses + (won ? 0 : 1), gold: s.gold + gold };

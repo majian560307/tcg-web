@@ -234,7 +234,8 @@ function renderNavWallet() {
   }
   const el = $('navWallet'); if (!el) return;
   const owned = Object.keys(save.collection).length;
-  el.innerHTML = $tf('◈ <b>{0}</b> · 💎 {1}<span class="w-colls"> · 图鉴 {2}/{3}</span>', [save.gold, save.dust, owned, COLLECTIBLE.length]);
+  el.innerHTML = $tf('◈ <b>{0}</b> · 💎 {1}<span class="w-colls"> · 图鉴 {2}/{3}</span>', [save.gold, save.dust, owned, COLLECTIBLE.length])
+    + (netUser && typeof netUser.tokens === 'number' ? ' · ' + $tf('🎫 通证 {0}', [netUser.tokens]) : '');
 }
 
 /** 大厅数据格（独立函数：开包后要原地重画，不能重建整页，否则揭示结果被清掉） */
@@ -793,6 +794,7 @@ async function gateGo(reg: boolean) {
   ($('gateLogin') as HTMLButtonElement).disabled = ($('gateReg') as HTMLButtonElement).disabled = true;
   try {
     netUser = reg ? await netRegister(email, password) : await netLogin(email, password);
+    renderNavWallet();
     ($('gateEmail') as HTMLInputElement).value = ''; ($('gatePass') as HTMLInputElement).value = '';
     $('gateMsg').textContent = '';
     updateGate();
@@ -857,6 +859,7 @@ async function refreshWhoami() {
   const u = await whoami();
   if (u) netUser = u;
   else if (netUser) netUser = null; // token 失效（如服务器库重置）
+  renderNavWallet();
   updateGate();
   if (netUser) { bindCloudUser(); void syncSaveWithCloud(); }
   refreshAll();
@@ -1226,7 +1229,7 @@ const RULE_SECS: RuleSec[] = [
     id: 'economy', label: $t('碎片与抽卡'), html: $t(`
       <h3>碎片（◈）</h3>
       <ul>
-        <li>胜利 <b>+120</b>，失败 <b>+60</b>（输了也有，别白打）。</li>
+        <li>胜利 <b>+12</b>，失败不给——攒碎片只看出赢。</li>
         <li>一包 <b>5 张卡 = 100 碎片</b>。</li>
         <li>新号有一笔新手礼碎片，够先开几包凑卡组。</li>
       </ul>
@@ -1249,7 +1252,7 @@ const RULE_SECS: RuleSec[] = [
       <p>联机胜场计入全服排行榜（胜场 / 连胜 / 胜率三榜）。单机对局不计入。</p>
       <h3>逃跑与断线</h3>
       <ul>
-        <li>联机中逃跑或断线<b>算一局失败</b>，仍给 60 碎片。</li>
+        <li>联机中逃跑或断线<b>算一局失败</b>，不发碎片。</li>
         <li>单机随时可逃，不计胜负、不扣奖励。</li>
       </ul>
       <h3>操作捷径</h3>
@@ -2123,6 +2126,7 @@ function bindScriptPage(ovl: HTMLElement, r: { script: string }) {
   });
 }
 function finishScriptPage(ovl: HTMLElement, r: { style: string; title: string; script: string; tokens: number }) {
+  if (netUser) { netUser.tokens = r.tokens; renderNavWallet(); }
   const page = ovl.querySelector('.scriptPage') as HTMLElement;
   page.innerHTML = `<div class="seal">${$t('神谕师')}</div>`
     + `<div class="stag">${esc(r.style)}</div><pre>${esc(r.script)}</pre>`
