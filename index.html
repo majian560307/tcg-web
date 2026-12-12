@@ -1382,6 +1382,8 @@
 
 
 
+
+
 /* ═════ 赛博包边皮肤 2026-12-12（桌面「包边原型」验收方案移植）═════
    零 DOM 改动：::before=下半渐黑遮罩(立绘通铺上直接浮字，原型 artShade→CSS 以适应可变宽高比)；
    ::after=包边 SVG data-URI（六档金属渐变；手牌/图鉴/开包走简化 LOD，去冠饰电路纹防拉伸变形）；
@@ -1411,7 +1413,7 @@
 .card .n, .gcard .n, .pack-card .n, .card .d, .gcard .d { text-shadow:0 1px 6px rgba(0,0,0,.85), 0 0 2px rgba(0,0,0,.9); }
 /* 手牌减负（用户 12-13：放大态才该看到文字；数字不许被包边盖住）：
    常态只留卡名，说明/技能隐藏、hover 放大后显示；文字数字 z=7 浮在包边带(z6)上 */
-.card .cost, .card .n, .card .d, .card .sk, .card .pw, .card .hp { z-index:7; position:relative; }
+.card>.cost, .card>.n, .card>.d, .card>.sk, .card>.s { z-index:7 !important; }
 .card .d, .card .sk { display:none; }
 .card:hover .d, .card:hover .sk { display:block; }
 .card::before { height:30%; 
