@@ -2147,9 +2147,11 @@ function showScriptPage(r: { style: string; title: string; script: string; token
   finishScriptPage(ovl, r);
   bindScriptPage(ovl, r);
 }
-async function scriptFromLog() {
-  const btn = $('scriptBtn') as HTMLButtonElement;
-  if (!btn || btn.disabled) return;
+let scriptBusy = false;
+async function scriptFromLog(clicked?: HTMLElement | null) {
+  const btn = (clicked || $('scriptBtn')) as HTMLButtonElement;
+  if (!btn || btn.disabled || scriptBusy) return;
+  scriptBusy = true;
   if (!st || st.log.length < 3) { toast($t('战斗记录太短，先打满两个回合再写'), 'warn'); return; }
   btn.disabled = true;
   const label = btn.textContent || '';
@@ -2187,6 +2189,7 @@ async function scriptFromLog() {
     else if (e?.status === 402) toast($t('通证不足，去影院大厅补一张'), 'warn');
     else toast(e?.message || $t('神谕师没接住这单'), 'warn');
   } finally {
+    scriptBusy = false;
     btn.disabled = false;
     btn.textContent = label;
     void stag;
@@ -2194,7 +2197,8 @@ async function scriptFromLog() {
 }
 
 const scriptBtnEl = $('scriptBtn');
-if (scriptBtnEl) scriptBtnEl.onclick = scriptFromLog;
+if (scriptBtnEl) scriptBtnEl.onclick = (e) => scriptFromLog(e.currentTarget as HTMLElement);
+$('overScriptBtn').onclick = (e) => scriptFromLog(e.currentTarget as HTMLElement);
 
 $('navLang').onclick = () => {
   const i = LOCALES.findIndex((l) => l.id === curLocale());
