@@ -5,7 +5,7 @@
   <link rel="preload" as="image" href="lobby-bg-m.webp" media="(max-width:760px)" fetchpriority="high" />
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>平行宇宙大乱斗 · 衍月之痕</title>
+<title>平行宇宙大乱斗 · 衍月之痕 · b1212c</title>
 <style>
   :root {
     --bg: #05060f; --bg2:#0a0e1c; --panel: rgba(9,14,30,.58); --line: rgba(212,168,67,.22);
@@ -1394,10 +1394,10 @@
 .gcard { aspect-ratio:5/7; min-height:0; height:auto; }
 /* MiniMax 小巧思（用户点赞）：鼠标落点卡片放大浮出画面。纯 transform 不碰布局；transform-origin 必带（tilt-card 占 rotate） */
 .gcard, .pack-card { transition:transform .16s ease-out, box-shadow .16s ease-out; }
-.gcard:hover{ transform:translateY(-8px) scale(1.8) !important !important; transform-origin:center 38%; z-index:40;
+.gcard:hover{ transform:translateY(-8px) scale(1.8) !important; transform-origin:center 38%; z-index:40;
   box-shadow:0 22px 60px rgba(0,0,0,.8), 0 0 22px var(--neon-soft); }
-.pack-card:hover{ transform:scale(1.45) !important !important; z-index:20; box-shadow:0 18px 44px rgba(0,0,0,.75), 0 0 18px var(--neon-soft); }
-.card:hover{ transform:translateY(-18px) scale(1.22) !important !important; }
+.pack-card:hover{ transform:scale(1.45) !important; z-index:20; box-shadow:0 18px 44px rgba(0,0,0,.75), 0 0 18px var(--neon-soft); }
+.card:hover { z-index:60; transform:translateY(-26px) scale(1.7) !important; rotate:0deg !important; transform-origin:center 88%; }
 .card::before, .gcard::before, .pack-card::before {
   content:''; position:absolute; left:2.5%; right:2.5%; bottom:2.5%; z-index:1; pointer-events:none;
   border-radius:2px; background:linear-gradient(180deg,transparent,rgba(2,4,10,.55) 30%,rgba(1,3,8,.95) 68%,rgba(1,2,6,1));
@@ -1492,6 +1492,9 @@
   .card::before { height:52%; }
 }
 </style>
+
+
+
 
 
 
