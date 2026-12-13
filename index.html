@@ -1638,11 +1638,14 @@
 .cinemaOrbit:before,.cinemaOrbit:after{content:'';position:absolute;inset:-3%;border:1px solid #ffdb89bd;transform:rotate(45deg);animation:orbitSpin 34s linear infinite}
 .cinemaOrbit:after{inset:1%;border-color:#fbc16588;animation-duration:23s;animation-direction:reverse}
 @keyframes orbitSpin{to{transform:rotate(405deg)}}
-#cinemaFan>div{grid-area:1/1;width:var(--w);filter:drop-shadow(0 15px 16px #02030ac9);transition:translate .25s}
-#cinemaFan>div:first-child{transform:translate(-72%,9%) rotate(-14deg) scale(.89)}
-#cinemaFan>div:last-child{transform:translate(72%,9%) rotate(14deg) scale(.89)}
-#cinemaFan>div:nth-child(2){z-index:1;filter:drop-shadow(0 0 15px #ffcf7466) drop-shadow(0 16px 12px #0009)}
-#cinemaFan>div:is(:hover,:focus-within){z-index:2;translate:0 -8px}
+@keyframes filmFloat{0%,100%{translate:0 0;rotate:0deg}30%{translate:0 -11px;rotate:-.5deg}70%{translate:0 8px;rotate:.4deg}}
+@media(prefers-reduced-motion:reduce){#cinemaFan>div,.cinemaOrbit:before,.cinemaOrbit:after{animation:none}}
+#cinemaFan>div{grid-area:1/1;width:var(--w);filter:drop-shadow(0 15px 16px #02030ac9);animation:filmFloat 7.6s ease-in-out infinite}
+#cinemaFan .filmCard{transition:translate .25s}
+#cinemaFan>div:first-child{transform:translate(-72%,9%) rotate(-14deg) scale(.89);animation-delay:-1.3s;animation-duration:8.7s}
+#cinemaFan>div:last-child{transform:translate(72%,9%) rotate(14deg) scale(.89);animation-delay:-4.1s;animation-duration:9.4s}
+#cinemaFan>div:nth-child(2){z-index:1;filter:drop-shadow(0 0 15px #ffcf7466) drop-shadow(0 16px 12px #0009);animation-delay:-2.7s}
+#cinemaFan>div:is(:hover,:focus-within) .filmCard{translate:0 -8px}
 #view-home .filmCard{position:relative;display:block;width:100%;padding:0;margin:0;aspect-ratio:5/7;letter-spacing:0;color:#fff;background:var(--ink);border:0;--edge:polygon(7% 0,93% 0,100% 5%,100% 95%,93% 100%,7% 100%,0 95%,0 5%);clip-path:var(--edge);text-shadow:0 1px 5px #000}
 .filmArt,.filmArt:after{position:absolute;inset:3px;clip-path:var(--edge);background:#11182b}
 .filmArt :is(img,svg){height:100%!important;width:100%!important;object-fit:cover;display:block}
@@ -1665,7 +1668,7 @@
 #cinemaOwned .filmInfo{inset:50% 4px auto 68px;transform:translateY(-50%);font-size:14px}
 #view-home summary{cursor:pointer;line-height:44px;color:#ffda91}
 @media(max-aspect-ratio:1/1),(max-width:760px){
-#view-home{padding:14px 4vw 48px}.cinemaStage{grid-template-columns:100%;gap:12px}.cinemaArena{--w:min(36vw,25vh);min-height:calc(var(--w)*2.08)}
+.cinemaArena{--w:min(36vw,25vh);min-height:calc(var(--w)*2.08)}
 .cinemaTitle{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px}.cinemaTitle>div:first-child{display:none}.cinemaTitle .acct{font-size:11px;gap:4px}
 #view-home .cinemaSide{padding:16px}.cinemaSide h2{margin:5px 0}.cinemaDeck{margin:8px 0;padding:6px}.cinemaSide .desc{font-size:12px;margin:0}
 #cinemaOwned{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#view-home .cinemaShelf{padding:12px}#cinemaOwned .filmInfo{font-size:12px;left:53px}#cinemaOwned .filmArt{width:48px}.filmInfo{font-size:12px}.filmInfo small{font-size:10px;letter-spacing:-.4px}
