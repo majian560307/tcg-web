@@ -47,7 +47,7 @@ function mount(): void {
   host = document.createElement('div');
   host.id = 'boot';
   host.innerHTML = $t(`
-    <div class="bmark">衍月之痕</div>
+    <div class="bmark">时空碎片</div>
     <div class="bsub">平行宇宙大乱斗 · 整备中</div>
     <div class="btrack"><div class="bfill"></div></div>
     <div class="bnum">0/0</div>
