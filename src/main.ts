@@ -275,7 +275,30 @@ function curveHTML(deck: CardDef[]) {
 }
 
 // ── 页 1 · 对战大厅 ──
+function renderCinemaStage() {
+  const fan = $('cinemaFan'), shelf = $('cinemaOwned');
+  fan.replaceChildren(); shelf.replaceChildren();
+  function mount(c: CardDef, large: boolean) {
+    const btn = document.createElement('button');
+    btn.className = 'filmCard';
+    btn.style.setProperty('--ink', `var(--r-${c.rarity})`);
+    btn.innerHTML = `<span class="filmArt">${cardArtHTML(c, large ? 260 : 64)}</span>
+      <span class="filmCost">${c.cost}</span><span class="filmInfo"><b>${$t(c.name)}</b>
+      <small>${rarityDot(c.rarity)}${rarityZh(c.rarity)}${large && c.type === 'Monster' ? `　⚔ ${c.attack}　♥ ${c.health}` : ''}</small></span>`;
+    btn.onclick = () => showCardModal(c, { preview: true });
+    tiltCard(btn);
+    const slot = document.createElement('div');
+    slot.append(btn); (large ? fan : shelf).append(slot);
+  }
+  for (const name of ['冰霜关主', '衍月·食梦少女', '死亡预告片']) {
+    const card = ALL_CARDS.find(c => c.name === name);
+    if (card) mount(card, true);
+  }
+  COLLECTIBLE.filter(c => save.collection[c.id] > 0).slice(-4).forEach(c => mount(c, false));
+}
+
 function renderLobby() {
+  renderCinemaStage();
   renderAcctBar();
   $('homeStats').innerHTML = homeStatsHTML();
   renderFxToggles();

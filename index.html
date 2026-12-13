@@ -1627,6 +1627,48 @@
 }
 @media (prefers-reduced-motion:reduce) { .avatar::after { animation:none; } }
 /* ═════ 影院鎏金·段末 ═════ */
+#view-home{max-width:1440px;padding:3vh 5vw 60px;overflow:clip}
+.cinemaTitle{display:grid;grid-template-columns:1fr auto;align-items:center;color:#f7d693;letter-spacing:.32em;font-size:12px;text-shadow:0 3px 8px #000}
+.cinemaTitle h1{grid-column:1;font:600 clamp(32px,4vw,60px)/1.3 var(--sk-serif);letter-spacing:.16em;color:#ffe6ae}
+.cinemaTitle .acct{grid-area:1/2/3/3;letter-spacing:normal;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cinemaStage{display:grid;grid-template-columns:minmax(0,1fr) min(38vw,415px);align-items:center;gap:2vw;margin:1vh 0 3vh}
+.cinemaArena,#cinemaFan{display:grid;place-items:center;position:relative}
+.cinemaArena{--w:min(18vw,27vh,268px);min-height:max(48vh,calc(var(--w)*1.92));background:radial-gradient(ellipse,#ffca7877,transparent 66%);isolation:isolate}
+.cinemaOrbit{position:absolute;width:calc(var(--w)*1.45);aspect-ratio:1;border:1px solid #ffdf9a;outline:2px dotted #f7c27199;outline-offset:16px;border-radius:50%;box-shadow:0 0 35px #ffbd4555;pointer-events:none}
+.cinemaOrbit:before,.cinemaOrbit:after{content:'';position:absolute;inset:-3%;border:1px solid #ffdb89bd;transform:rotate(45deg)}
+.cinemaOrbit:after{inset:1%;transform:rotate(52deg);border-color:#fbc16588}
+#cinemaFan>div{grid-area:1/1;width:var(--w);filter:drop-shadow(0 15px 16px #02030ac9);transition:translate .25s}
+#cinemaFan>div:first-child{transform:translate(-78%,9%) rotate(-14deg) scale(.89)}
+#cinemaFan>div:last-child{transform:translate(78%,9%) rotate(14deg) scale(.89)}
+#cinemaFan>div:nth-child(2){z-index:1;filter:drop-shadow(0 0 15px #ffcf7466) drop-shadow(0 16px 12px #0009)}
+#cinemaFan>div:is(:hover,:focus-within){z-index:2;translate:0 -8px}
+#view-home .filmCard{position:relative;display:block;width:100%;padding:0;margin:0;aspect-ratio:5/7;letter-spacing:0;color:#fff;background:var(--ink);border:0;--edge:polygon(7% 0,93% 0,100% 5%,100% 95%,93% 100%,7% 100%,0 95%,0 5%);clip-path:var(--edge);text-shadow:0 1px 5px #000}
+.filmArt,.filmArt:after{position:absolute;inset:3px;clip-path:var(--edge);background:#11182b}
+.filmArt :is(img,svg){height:100%!important;width:100%!important;object-fit:cover;display:block}
+.filmArt:after{content:'';inset:0;background:linear-gradient(transparent 54%,#060718ef 93%);box-shadow:inset 0 0 0 4px #070917aa,inset 0 0 0 5px var(--ink)}
+.filmCost{position:absolute;top:4%;left:5%;font:bold clamp(15px,1.7vw,26px) Georgia;background:#0b1527;color:var(--ink);border:1px solid;width:1.65em;line-height:1.6;clip-path:polygon(0 0,100% 0,100% 75%,75% 100%,0 100%)}
+.filmInfo{position:absolute;inset:auto 4% 7%;font:clamp(14px,1.42vw,22px) var(--sk-serif)}
+.filmInfo small{display:block;margin-top:5px;color:var(--ink);font:clamp(11px,1vw,14px) sans-serif}
+#view-home .cinemaSide{padding:clamp(18px,2.2vw,32px);margin:0;min-width:0}
+.cinemaSide h2{font-size:clamp(21px,2vw,30px);letter-spacing:.04em;margin:12px 0;color:#ffe3ac}
+.cinemaDeck,.cinemaLinks{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.cinemaDeck{background:#05091c88;border:1px solid #dfbb784d;padding:12px;margin:16px 0;line-height:1.8;font-size:13px}
+#view-home :is(.cinemaLinks button,#lobbyDeckBtn){min-height:44px;padding:6px 10px;font-size:13px;letter-spacing:0;width:auto;color:#f4d493;background:transparent;border:1px solid #eed09d44}
+#view-home #battleBtn{width:100%;min-height:58px;font-size:21px;letter-spacing:.25em;margin:0 0 10px}
+.cinemaSide .cinemaLinks button{flex:1}
+#view-home .cinemaShelf{padding:12px 24px 22px;margin-bottom:20px}
+#cinemaOwned{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:10px}
+#cinemaOwned button.filmCard{height:76px;aspect-ratio:auto;clip-path:none;background:#070b17;border:1px solid #ccb78044;text-align:left}
+#cinemaOwned .filmArt{width:58px;inset:0 auto 0 0;clip-path:none}
+#cinemaOwned .filmCost{left:0;top:0;font-size:13px;text-align:center}
+#cinemaOwned .filmInfo{inset:50% 4px auto 68px;transform:translateY(-50%);font-size:14px}
+#view-home summary{cursor:pointer;line-height:44px;color:#ffda91}
+@media(max-aspect-ratio:1/1),(max-width:760px){
+#view-home{padding:14px 4vw 48px}.cinemaStage{grid-template-columns:100%;gap:12px}.cinemaArena{--w:min(31vw,22vh);min-height:calc(var(--w)*2.03)}
+.cinemaTitle{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px}.cinemaTitle>div:first-child{display:none}.cinemaTitle .acct{font-size:11px;gap:4px}
+#view-home .cinemaSide{padding:16px}.cinemaSide h2{margin:5px 0}.cinemaDeck{margin:8px 0;padding:6px}.cinemaSide .desc{font-size:12px;margin:0}
+#cinemaOwned{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#view-home .cinemaShelf{padding:12px}#cinemaOwned .filmInfo{font-size:12px;left:53px}#cinemaOwned .filmArt{width:48px}.filmInfo{font-size:12px}.filmInfo small{font-size:10px;letter-spacing:-.4px}
+}
 </style>
 
 
@@ -1666,32 +1708,21 @@
 
 <!-- ═══ 页 1 · 对战大厅：模式卡横排 + 出战确认条 ═══ -->
 <div id="view-home" class="main-view">
-  <div class="page-head">
-    <h1>对战大厅</h1>
-    <div class="sub">一场对局，两种来路：匹配到真人最好，等不到人就让你自己的分身坐到你对面。</div>
-    <div class="acct" id="acctBar"></div>
-  </div>
-  <div class="stat-strip" id="homeStats"></div>
-  <div class="mode-grid">
-    <div class="home-card mode-card start-card">
-      <div class="mode-tag">唯一模式 · 开始对局</div>
-      <h2>开始对局</h2>
+  <div class="cinemaTitle"><div>✦　平行宇宙大乱斗</div><h1>时空碎片</h1><div class="acct" id="acctBar"></div></div>
+  <div class="cinemaStage">
+    <div class="cinemaArena"><div class="cinemaOrbit" aria-hidden="true"></div><div id="cinemaFan"></div></div>
+    <section class="home-card cinemaSide">
+      <div class="mode-tag">◆　对战大厅</div>
+      <h2>准备好，开启下一幕？</h2>
       <div class="desc" id="startDesc">登录后先找真人对手（约 5 秒）；匹配不到真人时，系统从你自己的分身里挑一位坐到你对面。</div>
-      <div class="mode-foot">胜场奖励：◈碎片 · 联机计入全服排行榜 · 单机随时可逃不计胜负</div>
+      <div class="cinemaDeck"><div><b>出战卡组</b><div id="lobbyDeckDesc"></div></div><button id="lobbyDeckBtn">前往牌组构筑</button></div>
       <button id="battleBtn">开始对战</button>
-      <button id="rankBtn" class="ghost">全服排行榜</button>
-    </div>
-    <div class="home-card mode-card">
-      <div class="mode-tag" style="color:var(--gold)">备战 · 构筑</div>
-      <h2>出战卡组</h2>
-      <div class="desc" id="lobbyDeckDesc"></div>
-      <div class="curve mini" id="lobbyCurve"></div>
-      <div class="mode-foot">同名上限 2 份 · 每场 80+20 张进场</div>
-      <button id="lobbyDeckBtn">前往牌组构筑</button>
-      <button id="lobbyCollBtn" class="ghost">浏览卡牌图鉴</button>
-      <button id="lobbyPackBtn" class="ghost">开包抽卡</button>
-    </div>
+      <div class="cinemaLinks"><button id="rankBtn" class="ghost">全服排行榜</button><button id="lobbyPackBtn" class="ghost">开包抽卡</button></div>
+    </section>
   </div>
+  <section class="home-card cinemaShelf"><div class="cinemaLinks"><h2>我的收藏</h2><button id="lobbyCollBtn" class="ghost">浏览卡牌图鉴</button></div><div id="cinemaOwned"></div></section>
+  <div class="stat-strip" id="homeStats"></div>
+  <details class="home-card"><summary>备战 · 构筑</summary><div class="curve mini" id="lobbyCurve"></div><div class="mode-foot">同名上限 2 份 · 每场 80+20 张进场</div><div class="mode-foot">胜场奖励：◈碎片 · 联机计入全服排行榜 · 单机随时可逃不计胜负</div></details>
   <div class="home-card rules-brief">
     <div class="sec-head">
       <h2>三十秒学会</h2>
